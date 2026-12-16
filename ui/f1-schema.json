@@ -1,0 +1,559 @@
+[
+  {
+    "key": "VICTORY_MENU_DLSS",
+    "label": "DLSS",
+    "values": [
+      [
+        "quality",
+        "QUALITY"
+      ],
+      [
+        "balanced",
+        "BALANCED"
+      ],
+      [
+        "performance",
+        "PERFORMANCE"
+      ],
+      [
+        "dlaa",
+        "DLAA (NATIVE)"
+      ],
+      [
+        "off",
+        "OFF"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_MENU_FRAMEGEN",
+    "label": "FRAME GENERATION",
+    "values": [
+      [
+        "0",
+        "OFF"
+      ],
+      [
+        "2",
+        "2X"
+      ],
+      [
+        "3",
+        "3X"
+      ],
+      [
+        "4",
+        "4X"
+      ],
+      [
+        "5",
+        "5X"
+      ],
+      [
+        "6",
+        "6X (MOST)"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_MENU_FG_TYPE",
+    "label": "FRAME GEN TYPE",
+    "values": [
+      [
+        "auto",
+        "AUTO"
+      ],
+      [
+        "dlss",
+        "DLSS"
+      ],
+      [
+        "fsr",
+        "FSR 3 (OLDER CARDS)"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_MFG_UNLOCKER",
+    "label": "MFG UNLOCKER (MOD, RTX 20/30)",
+    "values": [
+      [
+        "",
+        "OFF"
+      ],
+      [
+        "1",
+        "ON"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_MENU_FPS",
+    "label": "FRAME RATE CAP",
+    "values": [
+      [
+        "1000",
+        "NONE"
+      ],
+      [
+        "120",
+        "120"
+      ],
+      [
+        "60",
+        "60"
+      ],
+      [
+        "30",
+        "30 (THE GAME)"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_FULLSCREEN",
+    "label": "FULLSCREEN (NO BORDER)",
+    "values": [
+      [
+        "",
+        "OFF"
+      ],
+      [
+        "1",
+        "ON"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_MOUSE_CAPTURE",
+    "label": "MOUSE CAPTURE",
+    "values": [
+      [
+        "",
+        "OFF"
+      ],
+      [
+        "1",
+        "ON"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_MNK",
+    "label": "MOUSE AND KEYBOARD",
+    "values": [
+      [
+        "",
+        "OFF"
+      ],
+      [
+        "1",
+        "ON"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_IME_ENGLISH",
+    "label": "ENGLISH KEYBOARD",
+    "values": [
+      [
+        "",
+        "OFF"
+      ],
+      [
+        "1",
+        "ON"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_MENU_CONSOLE",
+    "label": "CONSOLE",
+    "values": [
+      [
+        "series-x",
+        "SERIES X"
+      ],
+      [
+        "series-s",
+        "SERIES S (FASTER)"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_MENU_RES",
+    "label": "SERIES X PICTURE",
+    "values": [
+      [
+        "1440",
+        "2560X1440"
+      ],
+      [
+        "1080to1440",
+        "1080P TO 1440P"
+      ],
+      [
+        "4k",
+        "3840X2160"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_MENU_S_RES",
+    "label": "SERIES S PICTURE",
+    "values": [
+      [
+        "1080",
+        "1920X1080 (DLAA)"
+      ],
+      [
+        "720",
+        "1280X720 (THE GAME)"
+      ],
+      [
+        "626",
+        "1113X626"
+      ],
+      [
+        "540",
+        "960X540 (FASTEST)"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_DLSS_PRESET",
+    "label": "DLSS MODEL",
+    "values": [
+      [
+        "",
+        "DEFAULT"
+      ],
+      [
+        "k",
+        "K"
+      ],
+      [
+        "j",
+        "J"
+      ],
+      [
+        "m",
+        "M"
+      ],
+      [
+        "l",
+        "L"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_AMBIENT",
+    "label": "LIGHT ESTIMATE",
+    "values": [
+      [
+        "0.8",
+        "0.8"
+      ],
+      [
+        "1",
+        "1"
+      ],
+      [
+        "0.5",
+        "0.5"
+      ],
+      [
+        "",
+        "OFF"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_AMBIENT_SPECULAR",
+    "label": "REFLECTION ESTIMATE",
+    "values": [
+      [
+        "1",
+        "ON"
+      ],
+      [
+        "",
+        "OFF"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_AMBIENT_AIR",
+    "label": "FOG CAP",
+    "values": [
+      [
+        "1.5",
+        "1.5"
+      ],
+      [
+        "1",
+        "1"
+      ],
+      [
+        "2",
+        "2"
+      ],
+      [
+        "",
+        "NONE"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_BVH_BUILDER",
+    "label": "RAY TRACING (SLOW, BROKEN)",
+    "values": [
+      [
+        "",
+        "OFF"
+      ],
+      [
+        "1",
+        "ON"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_WATER_LIGHT",
+    "label": "WATER LIGHT",
+    "values": [
+      [
+        "",
+        "ON"
+      ],
+      [
+        "0",
+        "OFF"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_LEAVE_OUT",
+    "label": "HEAT HAZE AND DECAL DEFRAG",
+    "values": [
+      [
+        "02384a60fda6f2d0,731a39171b568298",
+        "LEFT OUT"
+      ],
+      [
+        "",
+        "RUN (SLOWER, SMEARS)"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_EARLY_DEPTH",
+    "label": "EARLY DEPTH TEST",
+    "values": [
+      [
+        "1",
+        "ON"
+      ],
+      [
+        "",
+        "OFF"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_WC_NO_BACK",
+    "label": "SKIP BIG COPY-BACKS",
+    "values": [
+      [
+        "1",
+        "ON"
+      ],
+      [
+        "",
+        "OFF"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_SOFT_VIEWS",
+    "label": "SOFT VIEWS (NO CUT FREEZES)",
+    "values": [
+      [
+        "copies",
+        "ON"
+      ],
+      [
+        "",
+        "OFF"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_TEXTURE_NO_WAIT",
+    "label": "TEXTURE NO WAIT",
+    "values": [
+      [
+        "1",
+        "ON"
+      ],
+      [
+        "",
+        "OFF"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_RELAY",
+    "label": "RELAY (SPEED, TRIANGLES)",
+    "values": [
+      [
+        "2",
+        "2"
+      ],
+      [
+        "1",
+        "1"
+      ],
+      [
+        "0",
+        "0 OFF"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_CARD_STEPS",
+    "label": "CARD STEPS",
+    "values": [
+      [
+        "2",
+        "2"
+      ],
+      [
+        "1",
+        "1"
+      ],
+      [
+        "0",
+        "0 OFF"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_INDIRECT_BATCH",
+    "label": "INDIRECT BATCH",
+    "values": [
+      [
+        "2",
+        "2"
+      ],
+      [
+        "1",
+        "1"
+      ],
+      [
+        "0",
+        "0 OFF"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_CARD_BUFFERS_MIN_KB",
+    "label": "CARD COMPARES FROM (KB)",
+    "values": [
+      [
+        "64",
+        "64"
+      ],
+      [
+        "1024",
+        "1024"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_PORT_CONSTANTS",
+    "label": "CONSTANTS HEAP IN PLACE",
+    "values": [
+      [
+        "",
+        "OFF"
+      ],
+      [
+        "1",
+        "ON"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_THIN",
+    "label": "THIN LISTS (HEADS MAY BE MISSING)",
+    "values": [
+      [
+        "1",
+        "ON"
+      ],
+      [
+        "",
+        "OFF"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_JOIN_PARTS",
+    "label": "JOIN PARTS",
+    "values": [
+      [
+        "8",
+        "8"
+      ],
+      [
+        "",
+        "1 (OFF)"
+      ]
+    ],
+    "live": false
+  },
+  {
+    "key": "VICTORY_ASYNC_SUBMIT",
+    "label": "ASYNC SUBMIT (FRAME GEN WITHOUT THIN)",
+    "values": [
+      [
+        "",
+        "OFF"
+      ],
+      [
+        "1",
+        "ON"
+      ]
+    ],
+    "live": false
+  }
+]

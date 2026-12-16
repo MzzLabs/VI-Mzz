@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mzzlabs.local/contracts/graphics-preparation-v1.json",
+  "title": "MZZ Graphics Preparation status v1",
+  "type": "object",
+  "required": [
+    "schema", "runtime_sha", "translator", "cache_sha", "mode", "phase",
+    "state", "started_unix", "updated_unix", "elapsed_s", "shaders",
+    "recipes", "pipelines", "library", "coverage", "message", "last_error"
+  ],
+  "properties": {
+    "schema": { "const": 1 },
+    "runtime_sha": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "translator": { "type": "string", "minLength": 64 },
+    "cache_sha": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "mode": { "enum": ["used", "all", "resume", "rebuild"] },
+    "phase": { "enum": ["idle", "scan", "translate", "pipelines", "final"] },
+    "state": { "enum": ["idle", "running", "done", "failed", "cancelled"] },
+    "started_unix": { "type": "integer", "minimum": 0 },
+    "updated_unix": { "type": "integer", "minimum": 0 },
+    "elapsed_s": { "type": "number", "minimum": 0 },
+    "shaders": {
+      "type": "object",
+      "required": ["known", "translated", "refused"],
+      "properties": {
+        "known": { "type": "integer", "minimum": 0 },
+        "translated": { "type": "integer", "minimum": 0 },
+        "refused": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "recipes": {
+      "type": "object",
+      "required": ["known", "compatible", "selected"],
+      "properties": {
+        "known": { "type": "integer", "minimum": 0 },
+        "compatible": { "type": "integer", "minimum": 0 },
+        "selected": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "pipelines": {
+      "type": "object",
+      "required": ["made", "loaded", "waiting", "failed"],
+      "properties": {
+        "made": { "type": "integer", "minimum": 0 },
+        "loaded": { "type": "integer", "minimum": 0 },
+        "waiting": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "library": {
+      "type": "object",
+      "required": ["ready", "total", "bytes"],
+      "properties": {
+        "ready": { "type": "integer", "minimum": 0 },
+        "total": { "type": "integer", "minimum": 0 },
+        "bytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": ["num", "den", "label"],
+      "properties": {
+        "num": { "type": "integer", "minimum": 0 },
+        "den": { "type": "integer", "minimum": 0 },
+        "label": { "enum": ["partial", "complete", "unknown"] }
+      }
+    },
+    "message": { "type": "string", "maxLength": 512 },
+    "last_error": { "type": ["string", "null"], "maxLength": 2048 }
+  },
+  "additionalProperties": false
+}

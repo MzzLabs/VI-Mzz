@@ -1,0 +1,30 @@
+{
+  "ambient": "0.8",
+  "ambient_air": "1.5",
+  "ambient_specular": "1",
+  "card_steps": "2",
+  "console": "series-s",
+  "dlss": "quality",
+  "dlss_model": "",
+  "f1_profile": {
+    "VICTORY_MENU_CONSOLE": "series-s",
+    "VICTORY_MENU_DLSS": "quality",
+    "VICTORY_MENU_FPS": "1000",
+    "VICTORY_MENU_FRAMEGEN": "0",
+    "VICTORY_MENU_S_RES": "720"
+  },
+  "fps_cap": "1000",
+  "framegen": "0",
+  "fullscreen": "1",
+  "held_levels": "0",
+  "join_parts": "8",
+  "profile": "stable",
+  "ray_tracing": "0",
+  "relay": "2",
+  "s_res": "720",
+  "schema_version": 4,
+  "submit_frames": "1",
+  "texture_no_wait": "1",
+  "thin": "1",
+  "water_light": "1"
+}

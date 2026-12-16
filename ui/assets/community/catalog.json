@@ -1,0 +1,430 @@
+{
+  "updated": "2026-12-11T19:27:51.452Z",
+  "trackerUpdated": "2026-12-11T19:41:12.270Z",
+  "sourceCommit": "2b6902b9cc61077f0736109d11716fbbd572b22f",
+  "records": [
+    {
+      "id": "vodka",
+      "name": "VODKA",
+      "repo": "skuza-oss/vodka",
+      "url": "https://github.com/skuza-oss/vodka",
+      "avatar": "vodka.png",
+      "testers": 248,
+      "modes": {
+        "on": {
+          "score": 90.8,
+          "fps": 26.4,
+          "reports": 143,
+          "byVendor": {
+            "NVIDIA": {
+              "reports": 136,
+              "fps": 25.7
+            }
+          },
+          "byOs": {
+            "Windows": {
+              "reports": 133,
+              "fps": 25.7
+            },
+            "Linux": {
+              "reports": 4,
+              "fps": 27.6
+            }
+          },
+          "crashesPerHour": 0.06
+        },
+        "off": {
+          "score": 92.1,
+          "fps": 31.7,
+          "reports": 116,
+          "byVendor": {
+            "NVIDIA": {
+              "reports": 110,
+              "fps": 31.7
+            }
+          },
+          "byOs": {
+            "Windows": {
+              "reports": 112,
+              "fps": 31.7
+            }
+          },
+          "crashesPerHour": 0.24
+        }
+      }
+    },
+    {
+      "id": "cnf",
+      "name": "LarpCity",
+      "repo": "git.larpcity.xyz/larpcity/larp",
+      "url": "https://git.larpcity.xyz/larpcity/larp",
+      "avatar": "larpcity.png",
+      "testers": 1420,
+      "modes": {
+        "off": {
+          "score": 90.4,
+          "fps": 29,
+          "reports": 694,
+          "byVendor": {
+            "NVIDIA": {
+              "reports": 556,
+              "fps": 28.3
+            },
+            "AMD": {
+              "reports": 94,
+              "fps": 30.9
+            }
+          },
+          "byOs": {
+            "Windows": {
+              "reports": 631,
+              "fps": 28.5
+            },
+            "Linux": {
+              "reports": 20,
+              "fps": 27.3
+            }
+          },
+          "crashesPerHour": 0.62
+        },
+        "on": {
+          "score": 86.8,
+          "fps": 23.6,
+          "reports": 771,
+          "byVendor": {
+            "NVIDIA": {
+              "reports": 609,
+              "fps": 22.8
+            },
+            "AMD": {
+              "reports": 149,
+              "fps": 25.9
+            }
+          },
+          "byOs": {
+            "Windows": {
+              "reports": 705,
+              "fps": 23.6
+            },
+            "Linux": {
+              "reports": 53,
+              "fps": 27.7
+            }
+          },
+          "crashesPerHour": 0.31
+        }
+      }
+    },
+    {
+      "id": "minixs",
+      "name": "MiniXS",
+      "repo": "Androtim/MiniXS",
+      "url": "https://github.com/Androtim/MiniXS",
+      "avatar": "minixs.png",
+      "testers": 144,
+      "modes": {
+        "on": {
+          "score": 87.1,
+          "fps": 24.6,
+          "reports": 114,
+          "byVendor": {
+            "NVIDIA": {
+              "reports": 68,
+              "fps": 23.4
+            },
+            "AMD": {
+              "reports": 38,
+              "fps": 27.3
+            }
+          },
+          "byOs": {
+            "Windows": {
+              "reports": 101,
+              "fps": 25.2
+            },
+            "Linux": {
+              "reports": 5,
+              "fps": 31
+            }
+          },
+          "crashesPerHour": 0.22
+        },
+        "off": {
+          "score": 90.3,
+          "fps": 23.9,
+          "reports": 56,
+          "byVendor": {
+            "NVIDIA": {
+              "reports": 35,
+              "fps": 24.2
+            },
+            "AMD": {
+              "reports": 10,
+              "fps": 32.5
+            }
+          },
+          "byOs": {
+            "Windows": {
+              "reports": 42,
+              "fps": 24.2
+            },
+            "Linux": {
+              "reports": 3,
+              "fps": 33.5
+            }
+          },
+          "crashesPerHour": 0.69
+        }
+      }
+    },
+    {
+      "id": "larp-amd",
+      "name": "larp-amd",
+      "repo": "iceboerg00/larp-amd",
+      "url": "https://github.com/iceboerg00/larp-amd",
+      "avatar": "larp-amd.jpg",
+      "testers": 648,
+      "modes": {
+        "on": {
+          "score": 86.2,
+          "fps": 24,
+          "reports": 358,
+          "byVendor": {
+            "NVIDIA": {
+              "reports": 88,
+              "fps": 24.1
+            },
+            "AMD": {
+              "reports": 262,
+              "fps": 24
+            }
+          },
+          "byOs": {
+            "Windows": {
+              "reports": 322,
+              "fps": 24
+            },
+            "Linux": {
+              "reports": 28,
+              "fps": 26.3
+            }
+          },
+          "crashesPerHour": 0.32
+        },
+        "off": {
+          "score": 88.1,
+          "fps": 27.5,
+          "reports": 305,
+          "byVendor": {
+            "NVIDIA": {
+              "reports": 98,
+              "fps": 27
+            },
+            "AMD": {
+              "reports": 176,
+              "fps": 27.5
+            }
+          },
+          "byOs": {
+            "Windows": {
+              "reports": 271,
+              "fps": 27.2
+            },
+            "Linux": {
+              "reports": 4,
+              "fps": 27.8
+            }
+          },
+          "crashesPerHour": 0.73
+        }
+      }
+    },
+    {
+      "id": "victory-bogdy",
+      "name": "victory-bogdy",
+      "repo": "ByBogdy/victory-bogdy",
+      "url": "https://github.com/ByBogdy/victory-bogdy",
+      "avatar": "victory-bogdy.png",
+      "testers": 76,
+      "modes": {
+        "off": {
+          "score": 74.4,
+          "fps": 17.5,
+          "reports": 46,
+          "byVendor": {
+            "NVIDIA": {
+              "reports": 4,
+              "fps": 15.8
+            },
+            "AMD": {
+              "reports": 32,
+              "fps": 26.3
+            }
+          },
+          "byOs": {
+            "Windows": {
+              "reports": 35,
+              "fps": 19.2
+            }
+          },
+          "crashesPerHour": 0.93
+        },
+        "on": {
+          "score": 84.8,
+          "fps": 23.3,
+          "reports": 44,
+          "byVendor": {
+            "NVIDIA": {
+              "reports": 5,
+              "fps": 13.6
+            },
+            "AMD": {
+              "reports": 32,
+              "fps": 22.2
+            }
+          },
+          "byOs": {
+            "Windows": {
+              "reports": 34,
+              "fps": 22.2
+            },
+            "Linux": {
+              "reports": 3,
+              "fps": 28.4
+            }
+          },
+          "crashesPerHour": 0.17
+        }
+      }
+    },
+    {
+      "id": "justcity",
+      "name": "JustCity",
+      "repo": "JustNowaa/JustCity",
+      "url": "https://github.com/JustNowaa/JustCity",
+      "avatar": "justcity.png",
+      "testers": 37,
+      "modes": {
+        "off": {
+          "score": 80.8,
+          "fps": 23.2,
+          "reports": 25,
+          "byVendor": {
+            "NVIDIA": {
+              "reports": 18,
+              "fps": 22.3
+            }
+          },
+          "byOs": {
+            "Windows": {
+              "reports": 19,
+              "fps": 22.3
+            }
+          },
+          "crashesPerHour": 0.39
+        }
+      }
+    },
+    {
+      "id": "victory-xmem",
+      "name": "VIctory-xmem",
+      "repo": "lobomfz/VIctory-xmem",
+      "url": "https://github.com/lobomfz/VIctory-xmem",
+      "avatar": "victory-xmem.png",
+      "testers": 213,
+      "modes": {
+        "off": {
+          "score": 80.5,
+          "fps": 22,
+          "reports": 121,
+          "byVendor": {
+            "NVIDIA": {
+              "reports": 5,
+              "fps": 15.9
+            },
+            "AMD": {
+              "reports": 99,
+              "fps": 22
+            }
+          },
+          "byOs": {
+            "Windows": {
+              "reports": 33,
+              "fps": 17
+            },
+            "Linux": {
+              "reports": 72,
+              "fps": 22.1
+            }
+          },
+          "crashesPerHour": 0.23
+        },
+        "on": {
+          "score": 73.1,
+          "fps": 18.4,
+          "reports": 115,
+          "byVendor": {
+            "NVIDIA": {
+              "reports": 3,
+              "fps": 13.7
+            },
+            "AMD": {
+              "reports": 104,
+              "fps": 18.3
+            }
+          },
+          "byOs": {
+            "Windows": {
+              "reports": 16,
+              "fps": 17.4
+            },
+            "Linux": {
+              "reports": 91,
+              "fps": 19.4
+            }
+          },
+          "crashesPerHour": 0.26
+        }
+      }
+    },
+    {
+      "id": "kestrel-next",
+      "name": "kestrel-next",
+      "repo": "niansi12580/kestrel-next",
+      "url": "https://github.com/niansi12580/kestrel-next",
+      "avatar": "kestrel-next.png",
+      "testers": 20,
+      "modes": {},
+      "reported": [
+        "off",
+        "on"
+      ]
+    },
+    {
+      "id": "victory-rx580",
+      "name": "victory-rx580",
+      "repo": "bymsec/victory-rx580",
+      "url": "https://github.com/bymsec/victory-rx580",
+      "avatar": "victory-rx580.png",
+      "testers": 37,
+      "modes": {},
+      "reported": [
+        "off",
+        "on"
+      ]
+    },
+    {
+      "id": "larp",
+      "name": "Smoothlarp",
+      "repo": "a76374915-coder/smoothlarp",
+      "url": "https://github.com/a76374915-coder/smoothlarp",
+      "avatar": "larp.png",
+      "testers": 18,
+      "modes": {},
+      "reported": [
+        "off",
+        "on"
+      ]
+    }
+  ]
+}

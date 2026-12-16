@@ -1,0 +1,556 @@
+{
+  "version": 1,
+  "source": "Save Garage (GPL-3.0), PSNProfiles et GamesRadar, vérifié le 2026-12-10",
+  "trophies": [
+    {
+      "id": "vice_got_a_price",
+      "name": "Vice Got a Price!",
+      "description_fr": "Obtenir tous les autres trophées du jeu.",
+      "description_en": "Earn every other trophy in the game.",
+      "grade": "platinum",
+      "hidden": false,
+      "verify": "platinum",
+      "reason": "platinum"
+    },
+    {
+      "id": "just_like_paradise",
+      "name": "Just Like Paradise",
+      "description_fr": "Terminer la mission d’ouverture, Gone Fishing.",
+      "description_en": "Finish the opening mission, Gone Fishing.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "opening",
+      "reason": "story"
+    },
+    {
+      "id": "paradise_lost",
+      "name": "Paradise Lost",
+      "description_fr": "Terminer le chapitre 1 de l’histoire.",
+      "description_en": "Finish Chapter 1 of the story.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "chapter_not_finished:1",
+      "reason": "story"
+    },
+    {
+      "id": "tits_ass_drug_money",
+      "name": "T**s Ass Drug Money",
+      "description_fr": "Terminer le chapitre 2 de l’histoire.",
+      "description_en": "Finish Chapter 2 of the story.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "chapter_after:2",
+      "reason": "story"
+    },
+    {
+      "id": "vice_city_baby",
+      "name": "Vice City, Baby!",
+      "description_fr": "Terminer le chapitre 3 de l’histoire.",
+      "description_en": "Finish Chapter 3 of the story.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "chapter_after:3",
+      "reason": "story"
+    },
+    {
+      "id": "top_of_the_world_ma",
+      "name": "Top Of The World, Ma",
+      "description_fr": "Terminer le chapitre 4 de l’histoire.",
+      "description_en": "Finish Chapter 4 of the story.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "chapter_after:4",
+      "reason": "story"
+    },
+    {
+      "id": "you_gotta_know",
+      "name": "You Gotta Know When to Get Off",
+      "description_fr": "Terminer la dernière mission de l’histoire.",
+      "description_en": "Finish the final story mission.",
+      "grade": "gold",
+      "hidden": true,
+      "verify": "story_final",
+      "reason": "story"
+    },
+    {
+      "id": "trust",
+      "name": "Trust",
+      "description_fr": "Terminer la mission Breakfast Run.",
+      "description_en": "Finish the mission Breakfast Run.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "story"
+    },
+    {
+      "id": "break_the_bank",
+      "name": "Break the Bank",
+      "description_fr": "Terminer The Cartel Heist.",
+      "description_en": "Finish The Cartel Heist.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "story"
+    },
+    {
+      "id": "family_matters",
+      "name": "Family Matters",
+      "description_fr": "Terminer la mission Child’s Play.",
+      "description_en": "Finish the mission Child's Play.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "story"
+    },
+    {
+      "id": "dwnfall",
+      "name": "DWNFALL",
+      "description_fr": "Terminer la mission Headliners.",
+      "description_en": "Finish the mission Headliners.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "story"
+    },
+    {
+      "id": "hi_jacked",
+      "name": "Hi-Jacked",
+      "description_fr": "Terminer la mission VCIA Takedown.",
+      "description_en": "Finish the mission VCIA Takedown.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "story"
+    },
+    {
+      "id": "snow_storm",
+      "name": "Snow Storm",
+      "description_fr": "Terminer la mission Operation Savage Glory.",
+      "description_en": "Finish the mission Operation Savage Glory.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "story"
+    },
+    {
+      "id": "a_long_road",
+      "name": "A Long Road",
+      "description_fr": "Atteindre 100 % de complétion du jeu.",
+      "description_en": "Reach 100% completion.",
+      "grade": "gold",
+      "hidden": false,
+      "verify": "completion:100",
+      "reason": "hundred"
+    },
+    {
+      "id": "cunning_stunts",
+      "name": "Cunning Stunts",
+      "description_fr": "Réaliser 250 cascades uniques à travers Leonida.",
+      "description_en": "Complete 250 unique stunts across Leonida.",
+      "grade": "silver",
+      "hidden": false,
+      "verify": "none",
+      "reason": null
+    },
+    {
+      "id": "master_of_none",
+      "name": "Master of None",
+      "description_fr": "Jouer une manche de chaque type d’activité de la carte.",
+      "description_en": "Play one round of every activity type on the map.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": "oneoff"
+    },
+    {
+      "id": "the_shootist",
+      "name": "The Shootist",
+      "description_fr": "Obtenir une médaille d’or à chaque défi de stand de tir.",
+      "description_en": "Earn a gold medal at every shooting-range challenge.",
+      "grade": "silver",
+      "hidden": false,
+      "verify": "none",
+      "reason": null
+    },
+    {
+      "id": "top_fun",
+      "name": "Top Fun",
+      "description_fr": "Gagner une course de drones sur chaque site Top Fun.",
+      "description_en": "Win a drone race at each Top Fun venue.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": null
+    },
+    {
+      "id": "earn_cash_not_kudos",
+      "name": "Earn Cash, Not Kudos",
+      "description_fr": "Gagner 20 courses différentes.",
+      "description_en": "Win 20 different races.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": null
+    },
+    {
+      "id": "baited_my_tackle",
+      "name": "Baited My Tackle",
+      "description_fr": "Battre Cal à son défi de pêche.",
+      "description_en": "Beat Cal in his fishing challenge.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "oneoff"
+    },
+    {
+      "id": "stick_fiddler",
+      "name": "Stick Fiddler",
+      "description_fr": "Terminer n’importe quel jeu d’arcade.",
+      "description_en": "Finish any one arcade game.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": null
+    },
+    {
+      "id": "road_to_rehabilitation",
+      "name": "Road to Rehabilitation",
+      "description_fr": "Terminer la dernière mission d’Andy.",
+      "description_en": "Finish Andy's last mission.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "story"
+    },
+    {
+      "id": "this_was_no_boat_accident",
+      "name": "This Was No Boat Accident",
+      "description_fr": "Terminer la dernière mission de Kenton.",
+      "description_en": "Finish Kenton's last mission.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "story"
+    },
+    {
+      "id": "the_lone_rider",
+      "name": "The Lone Rider",
+      "description_fr": "Terminer la dernière mission de Billy.",
+      "description_en": "Finish Billy's last mission.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "story"
+    },
+    {
+      "id": "strangers_and_freaks",
+      "name": "Strangers & Freaks",
+      "description_fr": "Terminer huit fils de missions d’inconnus.",
+      "description_en": "Finish eight stranger mission strands.",
+      "grade": "silver",
+      "hidden": false,
+      "verify": "none",
+      "reason": "story"
+    },
+    {
+      "id": "supply_and_demand",
+      "name": "Supply & Demand",
+      "description_fr": "Terminer la dernière mission de Randy.",
+      "description_en": "Finish Randy's last mission.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "story"
+    },
+    {
+      "id": "spin_on_this",
+      "name": "Spin On This!",
+      "description_fr": "Terminer la dernière mission de Tyrone.",
+      "description_en": "Finish Tyrone's last mission.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "story"
+    },
+    {
+      "id": "positive_mental_attitude",
+      "name": "Positive Mental Attitude",
+      "description_fr": "Méditer à chaque point de méditation.",
+      "description_en": "Meditate at every meditation spot.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": null
+    },
+    {
+      "id": "fair_game",
+      "name": "Fair Game",
+      "description_fr": "Chasser un animal unique pour Bret.",
+      "description_en": "Hunt a unique animal for Bret.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": null
+    },
+    {
+      "id": "dont_touch_my_deck",
+      "name": "Don't Touch My Deck",
+      "description_fr": "Collecter et compléter trois sets de cartes entiers.",
+      "description_en": "Collect and complete three full card sets.",
+      "grade": "silver",
+      "hidden": false,
+      "verify": "none",
+      "reason": "cards"
+    },
+    {
+      "id": "you_wainker",
+      "name": "You WAiNKer!",
+      "description_fr": "Utiliser l’application WAiNK à 100 endroits différents.",
+      "description_en": "Use the WAiNK app at 100 different spots.",
+      "grade": "silver",
+      "hidden": false,
+      "verify": "none",
+      "reason": "waink"
+    },
+    {
+      "id": "one_last_thing",
+      "name": "One Last Thing",
+      "description_fr": "Accomplir 50 défis de la carte.",
+      "description_en": "Complete 50 of the map's challenges.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": null
+    },
+    {
+      "id": "hot_together",
+      "name": "Hot Together",
+      "description_fr": "Atteindre 4 étoiles avec ton partenaire, puis semer la police ensemble.",
+      "description_en": "Reach 4 stars with your partner, then lose the cops together.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": "oneoff"
+    },
+    {
+      "id": "retail_therapy",
+      "name": "Retail Therapy",
+      "description_fr": "Enchaîner trois braquages de magasin sans perdre le niveau de recherche.",
+      "description_en": "Chain three shop robberies without the wanted level dropping.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": "oneoff"
+    },
+    {
+      "id": "whip_it_good",
+      "name": "Whip It Good",
+      "description_fr": "Monter dans 100 véhicules différents ou les scanner.",
+      "description_en": "Get in or scan 100 different vehicles.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": null
+    },
+    {
+      "id": "gunslinger",
+      "name": "Gunslinger",
+      "description_fr": "Placer cinq éliminations pendant un seul Combat Focus.",
+      "description_en": "Line up five kills inside one Combat Focus.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": "oneoff"
+    },
+    {
+      "id": "catch_me_if_you_can",
+      "name": "Catch Me If You Can",
+      "description_fr": "Voler un avion de passagers au départ, à l’aéroport.",
+      "description_en": "Steal a departing passenger jet at the airport.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "oneoff"
+    },
+    {
+      "id": "challenging_tank",
+      "name": "Challenging Tank",
+      "description_fr": "Voler un char Rhino et l’utiliser au combat.",
+      "description_en": "Steal a Rhino tank and use it in combat.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "oneoff"
+    },
+    {
+      "id": "sneakthief",
+      "name": "Sneakthief",
+      "description_fr": "Nettoyer une bijouterie sans alarme ni témoin.",
+      "description_en": "Clear a jewelry store with no alarms or witnesses.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": "oneoff"
+    },
+    {
+      "id": "maximum_withdrawal",
+      "name": "Maximum Withdrawal",
+      "description_fr": "Forcer cinq coffres de banque et s’échapper à chaque fois.",
+      "description_en": "Crack five bank vaults and get away each time.",
+      "grade": "silver",
+      "hidden": false,
+      "verify": "none",
+      "reason": null
+    },
+    {
+      "id": "a_classic_blitz_play",
+      "name": "A Classic Blitz Play",
+      "description_fr": "Attaquer un fourgon blindé et semer la poursuite.",
+      "description_en": "Hit an armored truck and lose the pursuit.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": "oneoff"
+    },
+    {
+      "id": "the_goodtime_state",
+      "name": "The Goodtime State",
+      "description_fr": "Révéler chaque région de la carte.",
+      "description_en": "Reveal every region of the map.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": null
+    },
+    {
+      "id": "pest_control",
+      "name": "Pest Control",
+      "description_fr": "Frapper une opération illégale pour chaque gang.",
+      "description_en": "Hit one illegal operation for every gang.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": "gangs"
+    },
+    {
+      "id": "in_the_beginning",
+      "name": "In The Beginning…",
+      "description_fr": "Commander un cocktail avec vue sur Ocean Beach.",
+      "description_en": "Order a cocktail overlooking Ocean Beach.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "oneoff"
+    },
+    {
+      "id": "capital_offense",
+      "name": "Capital Offense",
+      "description_fr": "Traverser la vitrine d’un showroom en voiture.",
+      "description_en": "Drive a car through a showroom window.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "oneoff"
+    },
+    {
+      "id": "lets_go_bowling",
+      "name": "Let's Go Bowling",
+      "description_fr": "Braquer le bowling Kolt & Associates et s’échapper.",
+      "description_en": "Rob the Kolt & Associates bowling alley and escape.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "oneoff"
+    },
+    {
+      "id": "personal_best",
+      "name": "Personal Best",
+      "description_fr": "Maximiser la Force de Jason et de Lucia.",
+      "description_en": "Max out Strength for both Jason and Lucia.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "gym"
+    },
+    {
+      "id": "actions_speak_louder",
+      "name": "Actions Speak Louder",
+      "description_fr": "Atteindre 500 actions qui modifient ton profil criminel.",
+      "description_en": "Reach 500 actions that change your Criminal Profile.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "mirror"
+    },
+    {
+      "id": "bad_luck_i_guess",
+      "name": "Bad Luck, I Guess",
+      "description_fr": "Réussir quelque chose à la deuxième tentative.",
+      "description_en": "Succeed at something on a second attempt.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "oneoff"
+    },
+    {
+      "id": "the_truth_is_out_there",
+      "name": "The Truth Is Out There",
+      "description_fr": "Trouver un événement étrange à Leonida.",
+      "description_en": "Find a strange event in Leonida.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "oneoff"
+    },
+    {
+      "id": "ten_pin",
+      "name": "Ten Pin",
+      "description_fr": "Éliminer une cible avec un drive-by au corps à corps.",
+      "description_en": "Take out a target with a melee drive-by.",
+      "grade": "bronze",
+      "hidden": true,
+      "verify": "none",
+      "reason": "oneoff"
+    },
+    {
+      "id": "dime_on_the_dollar",
+      "name": "Dime on the Dollar",
+      "description_fr": "Blanchir 250 000 $ en billets marqués via tes contacts.",
+      "description_en": "Launder $250,000 in Marked Bills through your contacts.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": null
+    },
+    {
+      "id": "treat_yo_self",
+      "name": "Treat Yo Self",
+      "description_fr": "Dépenser 100 000 $ dans les boutiques du jeu.",
+      "description_en": "Spend $100,000 across the shops in the game.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": "money"
+    },
+    {
+      "id": "little_boxes",
+      "name": "Little Boxes",
+      "description_fr": "Acheter toutes les propriétés de garage de la carte.",
+      "description_en": "Buy every garage property on the map.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": "money"
+    },
+    {
+      "id": "on_the_spot",
+      "name": "On the Spot",
+      "description_fr": "Enregistrer dix véhicules via Scooter Bros.",
+      "description_en": "Register ten vehicles through Scooter Bros.",
+      "grade": "bronze",
+      "hidden": false,
+      "verify": "none",
+      "reason": "oneoff"
+    }
+  ]
+}

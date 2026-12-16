@@ -1,0 +1,92 @@
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #05060A;
+  color: #f2f3f7;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  user-select: none;
+}
+body {
+  display: grid;
+  place-items: center;
+  cursor: default;
+}
+.splash-card {
+  width: 300px;
+  height: 300px;
+  box-sizing: border-box;
+  padding: 24px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  position: relative;
+  border: 1px solid rgba(244, 196, 81, .72);
+  border-radius: 22px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 24%, rgba(41, 52, 78, .96) 0, rgba(15, 22, 38, .98) 48%, rgba(7, 11, 20, 1) 100%),
+    linear-gradient(155deg, #182136 0%, #0c1322 58%, #070b14 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .10),
+    inset 0 -1px 0 rgba(244, 196, 81, .08);
+}
+.splash-card::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: 21px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .055), transparent 36%);
+}
+.splash-card > * { position: relative; z-index: 1; }
+.splash-card img {
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .35));
+}
+.splash-name {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: #f4f5f8;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+}
+.splash-bar {
+  width: 190px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .10);
+}
+.splash-bar i {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: #f4c451;
+  animation: splash-slide 1.15s ease-in-out infinite;
+}
+.splash-step {
+  min-height: 14px;
+  max-width: 236px;
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: center;
+  color: #a6adbd;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@keyframes splash-slide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(270%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-bar i { animation-duration: 2.4s; }
+}

@@ -1,0 +1,110 @@
+{
+  "bindings": [
+    {
+      "key": "MoveUp",
+      "label": "MOVE FORWARD"
+    },
+    {
+      "key": "MoveDown",
+      "label": "MOVE BACK"
+    },
+    {
+      "key": "MoveLeft",
+      "label": "MOVE LEFT"
+    },
+    {
+      "key": "MoveRight",
+      "label": "MOVE RIGHT"
+    },
+    {
+      "key": "RT",
+      "label": "RT (SHOOT, ACCELERATE)"
+    },
+    {
+      "key": "LT",
+      "label": "LT (AIM, BRAKE)"
+    },
+    {
+      "key": "A",
+      "label": "A (CONFIRM)"
+    },
+    {
+      "key": "B",
+      "label": "B (BACK)"
+    },
+    {
+      "key": "X",
+      "label": "X"
+    },
+    {
+      "key": "Y",
+      "label": "Y (CAR IN OR OUT)"
+    },
+    {
+      "key": "LB",
+      "label": "LB"
+    },
+    {
+      "key": "RB",
+      "label": "RB"
+    },
+    {
+      "key": "LS",
+      "label": "LEFT STICK CLICK"
+    },
+    {
+      "key": "RS",
+      "label": "RIGHT STICK CLICK"
+    },
+    {
+      "key": "Menu",
+      "label": "MENU"
+    },
+    {
+      "key": "View",
+      "label": "VIEW"
+    },
+    {
+      "key": "DpadUp",
+      "label": "D-PAD UP"
+    },
+    {
+      "key": "DpadDown",
+      "label": "D-PAD DOWN"
+    },
+    {
+      "key": "DpadLeft",
+      "label": "D-PAD LEFT"
+    },
+    {
+      "key": "DpadRight",
+      "label": "D-PAD RIGHT"
+    },
+    {
+      "key": "Sensitivity",
+      "label": "MOUSE SENSITIVITY"
+    }
+  ],
+  "namedKeys": [
+    "MOUSE1",
+    "MOUSE2",
+    "MOUSE3",
+    "MOUSE4",
+    "MOUSE5",
+    "BACKSPACE",
+    "TAB",
+    "ENTER",
+    "SHIFT",
+    "CTRL",
+    "ALT",
+    "ESC",
+    "SPACE",
+    "LEFT",
+    "UP",
+    "RIGHT",
+    "DOWN"
+  ],
+  "step": "0.015",
+  "min": "0.015",
+  "max": "1.5"
+}

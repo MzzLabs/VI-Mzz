@@ -1,0 +1,7 @@
+/src-tauri/target/
+/ui/assets/ultimate-local/
+
+/MazzAI.md
+/deploy-local.ps1
+/package-low-latency.mjs
+/refresh-final.mjs

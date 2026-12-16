@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" role="img" aria-label="VI Mzz Launcher">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10151f"/><stop offset=".55" stop-color="#1a2230"/><stop offset="1" stop-color="#080a0f"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f4c451"/><stop offset="1" stop-color="#c98a2e"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="1200" fill="url(#bg)"/>
+  <circle cx="720" cy="250" r="240" fill="#f4c451" opacity=".06"/>
+  <circle cx="150" cy="980" r="300" fill="#4da3ff" opacity=".05"/>
+  <text x="70" y="560" font-family="Segoe UI Variable Display, Segoe UI, sans-serif" font-size="150" font-weight="800" fill="#f2f5fa" letter-spacing="-6">VI</text>
+  <text x="70" y="710" font-family="Segoe UI Variable Display, Segoe UI, sans-serif" font-size="150" font-weight="800" fill="url(#gold)" letter-spacing="-6">MZZ</text>
+  <text x="76" y="800" font-family="Segoe UI Variable, Segoe UI, sans-serif" font-size="34" fill="#aeb8c8" letter-spacing="12">LAUNCHER 1.0</text>
+  <rect x="76" y="860" width="180" height="3" fill="url(#gold)"/>
+  <text x="76" y="920" font-family="Segoe UI, sans-serif" font-size="22" fill="#7f8b9d" letter-spacing="4">MZZLABS</text>
+</svg>
