@@ -10,6 +10,16 @@ use windows::core::Interface;
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
+fn same_shortcut_target(actual: &Path, expected: &Path) -> bool {
+    if actual.as_os_str().eq_ignore_ascii_case(expected.as_os_str()) {
+        return true;
+    }
+    match (actual.canonicalize(), expected.canonicalize()) {
+        (Ok(actual), Ok(expected)) => actual.as_os_str().eq_ignore_ascii_case(expected.as_os_str()),
+        _ => false,
+    }
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct ShortcutResult {
     pub path: String,
@@ -175,7 +185,7 @@ pub(crate) fn upgrade_desktop_identities() {
     for (name, id) in [("VI Mzz Launcher.lnk", LAUNCHER_ID), ("Grand Theft Auto VI.lnk", GAME_ID)] {
         let path = desktop.join(name);
         let Some((target, args)) = read_shortcut(&path) else { continue };
-        if !Path::new(&target).as_os_str().eq_ignore_ascii_case(exe.as_os_str()) ||
+        if !same_shortcut_target(Path::new(&target), &exe) ||
             (id == GAME_ID && !args.split_whitespace().any(|arg| arg == "--launch-game")) ||
             (id == LAUNCHER_ID && !args.is_empty()) {
             continue;
@@ -313,14 +323,13 @@ fn create_in(desktop: &Path, game_exe: &Path, runtime_exe: &Path, launcher_exe: 
         let (game_target, game_args) = verify(&game_lnk)?;
         let (launcher_target, _) = verify(&launcher_lnk)?;
         let expected_target = target.display().to_string();
-        if !game_target.eq_ignore_ascii_case(&expected_target) {
+        if !same_shortcut_target(Path::new(&game_target), target) {
             return Err(format!("Le raccourci du jeu pointe vers « {game_target} » au lieu de « {expected_target} »."));
         }
         if game_args.trim() != arguments.trim() {
             return Err(format!("Le raccourci du jeu a « {game_args} » comme arguments au lieu de « {arguments} »."));
         }
-        let expected_launcher = launcher_exe.display().to_string();
-        if !launcher_target.eq_ignore_ascii_case(&expected_launcher) {
+        if !same_shortcut_target(Path::new(&launcher_target), launcher_exe) {
             return Err(format!("Le raccourci du launcher pointe vers « {launcher_target} »."));
         }
         Ok(())

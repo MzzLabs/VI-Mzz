@@ -319,9 +319,10 @@ pub fn runtime_associate_nvidia(profile: String) -> Result<Association, String> 
 #[cfg(test)]
 mod rev2_association_report {
     #[test]
+    #[ignore = "requires a Windows NVIDIA test machine and a renderer path"]
     fn report_current_renderer_association() {
         let settings = crate::Settings {
-            runtime_path: r"C:\Users\Example\AppData\Local\MzzLabs\VI Mzz Launcher\runtimes\378efa2993d6362be386ebd663c3eba6f40b01fa650f848619ae48208c47a1c8\bin\Grand Theft Auto VI.exe".into(),
+            runtime_path: std::env::var("MZZ_TEST_RENDERER").expect("set MZZ_TEST_RENDERER"),
             ..Default::default()
         };
         let report = match super::inspect_selected(&settings) {
@@ -331,11 +332,8 @@ mod rev2_association_report {
             ),
             Err(e) => format!("NVIDIA inspect error: {e}"),
         };
-        std::fs::write("E:/Mzz-Dev/launcher-runtime-manager/nvidia-association.txt", report).unwrap();
+        println!("{report}");
         let discovered = super::platform::discover("Grand Theft Auto VI.exe").unwrap_or_default();
-        std::fs::write(
-            "E:/Mzz-Dev/launcher-runtime-manager/nvidia-discovered.txt",
-            format!("{discovered:#?}"),
-        ).unwrap();
+        println!("{discovered:#?}");
     }
 }
