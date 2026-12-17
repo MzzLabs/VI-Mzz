@@ -2254,6 +2254,9 @@ fn open_launcher_release() -> Result<(), String> {
 
 #[tauri::command]
 fn update_apply_launcher(installer: String, sha256: String, signature: String) -> Result<(), String> {
+    if any_game_running() || preload_status().state == "running" {
+        return Err("Ferme le jeu ou termine la préparation graphique avant de mettre à jour le launcher.".into());
+    }
     update_manager::apply_launcher(&app_paths().updates_dir, Path::new(&installer), &sha256, &signature)
 }
 

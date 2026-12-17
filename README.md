@@ -1,4 +1,4 @@
-# VI Mzz Launcher 1.1.45
+# VI Mzz Launcher 1.1.46
 
 Windows x64 launcher for managing installed runtimes and graphics profiles. The user supplies the game installation. Check the version of any installer against this checkout.
 
