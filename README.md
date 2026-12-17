@@ -34,5 +34,6 @@ Use the [native session contract](docs/larp-native-session.md). The [Balanced re
 
 The launcher checks the signed stable manifest and falls back to the public GitHub release. When the release supplies a Windows x64 installer, the sidebar shows the update to users on an older version. The GitHub button opens the release for manual installation. Installation from within the launcher requires a trusted signature and SHA-256.
 
-Maintainers can run **Windows release** on a stable version tag. The workflow tests and builds the installer. Publish the verified installer with its SHA-256 checksum in a stable GitHub release. Local artwork can be supplied as cover.png, game-icon.png, ultimate.png and vintage.png under the launcher data folder artwork. These assets stay on the user's PC.
+Maintainers can run **Windows release** on a stable version tag. Enable publish to test, build and publish the Windows installer with its SHA-256 checksum. Local artwork can be supplied as cover.png, game-icon.png, ultimate.png and vintage.png under the launcher data folder artwork. These assets stay on the user's PC.
+
 
