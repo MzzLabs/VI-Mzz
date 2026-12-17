@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "channel": "stable",
+  "generated_at": "2026-12-17T06:53:35.9769473Z",
+  "launcher": {
+    "version": "1.1.46",
+    "url": "https://github.com/MzzLabs/VI-Mzz/releases/download/v1.1.46/VI.Mzz.Launcher_1.1.46_x64-setup.exe",
+    "sha256": "868875caa87145f2b0f7f1247f386343da4a1b399f4c5c9550583b0074b7ccba",
+    "size": 5284930,
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVUlnUFFCUmhuY1ZEa2U2cHpHTXJEUHpXVHpQZDdkOW9yeUNKdEhJcnMvUjIvZnl5SzJiK2ZMbjUzL3ozMUFkL3FaT2hGL0dEcTZLZUJ2Qmo1UStLaVBWdEVldzhDZ3dRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NDkwNDAwCWZpbGU6VkkuTXp6LkxhdW5jaGVyXzEuMS40Nl94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4xLjQ2CklianZlN2JJWDkvVGdnTFNDSkJEMGVXeU4xVURUbGJrTUdqMzlrUzhLY3J3UjJudFlrcTBJM0hSUitjYTJLMVcvSDRCMXJIdlJIZnJPeTNCM01SSUJBPT0K",
+    "notes": "Mise à jour signée du launcher Windows, y compris en mode portable."
+  }
+}
