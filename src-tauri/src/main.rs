@@ -4926,6 +4926,32 @@ fn runtime_disabled(settings: &Settings) -> bool {
 
 /// Keep the normal renderer environment filter. Only these two experiments
 /// can request a session-local recorder, never a caller-supplied output path.
+fn configure_007(cmd: &mut Command, mode: &str) {
+    let (release, burst) = match mode.trim() {
+        "queue" => ("1", "0"),
+        "stream" => ("0", "1"),
+        "combined" => ("1", "1"),
+        _ => ("0", "0"),
+    };
+    cmd.env("MZZ_RELEASE_FULL_QUEUE", release)
+        .env("MZZ_STORAGE_BURST", burst)
+        .env("MZZ_TRACE_RESOURCES", "1");
+}
+
+#[test]
+fn isolated_007_switches() {
+    for (mode, release, burst) in [("queue", "1", "0"), ("stream", "0", "1"),
+        ("combined\n", "1", "1"), ("other", "0", "0")] {
+        let mut cmd = Command::new("unused");
+        configure_007(&mut cmd, mode);
+        let vars: BTreeMap<_,_> = cmd.get_envs().map(|(k,v)|
+            (k.to_str().unwrap(),v.unwrap().to_str().unwrap())).collect();
+        assert_eq!(vars["MZZ_RELEASE_FULL_QUEUE"], release);
+        assert_eq!(vars["MZZ_STORAGE_BURST"], burst);
+        assert_eq!(vars["MZZ_TRACE_RESOURCES"], "1");
+    }
+}
+
 fn configure_measurement(cmd: &mut Command, split: bool) {
     // Explicitly set these after renderer_command has removed inherited overrides.
     cmd.env("LARP_SENDPREP", if split { "1" } else { "0" })
@@ -5038,6 +5064,10 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
         if let Some(split) = arm {
             cmd.env("LARP_FLIGHT_RECORDER", evidence.join("flight.csv"));
             configure_measurement(&mut cmd, split);
+            if manifest.as_ref().is_some_and(|entry| entry.build_id == "mzz-007-rc1-lmb063") {
+                let mode = fs::read_to_string(root.join("mzz007-mode.txt")).unwrap_or_default();
+                configure_007(&mut cmd, &mode);
+            }
         }
         cmd.env("MZZ_CRASH_DUMP_DIR", evidence);
         let native = Path::new(&profile.data_dir).join("7952987A").join("settings.ini");
