@@ -132,7 +132,7 @@ mod platform {
             else { Ok(address) }
         }
 
-        fn application(&self, path: &str) -> Result<Option<(Handle, String)>, String> {
+        fn application_record(&self, path: &str) -> Result<Option<(Handle, App)>, String> {
             type Find = unsafe extern "C" fn(Handle, *const u16, *mut Handle, *mut App) -> i32;
             // SAFETY: the ID selects FindApplicationByName; the initialized V1 buffer is writable.
             let find: Find = unsafe { transmute(self.api(0xEEE5_66B2)?) };
@@ -142,7 +142,11 @@ mod platform {
             let status = unsafe { find(self.session, wide(path)?.as_ptr(), &mut profile, &mut app) };
             if status == NOT_FOUND { return Ok(None); }
             result(status, "recherche du chemin complet")?;
-            Ok(Some((profile, text(&app.name))))
+            Ok(Some((profile, app)))
+        }
+
+        fn application(&self, path: &str) -> Result<Option<(Handle, String)>, String> {
+            Ok(self.application_record(path)?.map(|(profile, app)| (profile, text(&app.name))))
         }
 
         fn profile_name(&self, profile: Handle) -> Result<String, String> {
@@ -232,6 +236,34 @@ mod platform {
             suggested_profile: None,
             suggested_applications: Vec::new(),
         })
+    }
+
+    pub fn detach(exe: &Path, expected_profile: &str, expected_application: &str, backup: &Path) -> Result<Association, String> {
+        use std::os::windows::ffi::OsStrExt;
+        let _guard = WRITE.lock().map_err(|_| "Session DRS indisponible.")?;
+        let path = path_string(exe)?;
+        let drs = Drs::open()?;
+        let Some((profile, app)) = drs.application_record(&path)? else { return inspect(exe) };
+        let name = text(&app.name);
+        if app.predefined != 0 || !drs.profile_name(profile)?.eq_ignore_ascii_case(expected_profile)
+            || !name.eq_ignore_ascii_case(expected_application) {
+            return Err("L’association NVIDIA a changé ou elle est prédéfinie.".into());
+        }
+        let uses_name = !same_path(&name, &path);
+        if uses_name && !Path::new(&path).file_name().is_some_and(|value| value.eq_ignore_ascii_case(std::ffi::OsStr::new(&name))) {
+            return Err("Le pilote a retourné une autre application.".into());
+        }
+        type SaveFile = unsafe extern "C" fn(Handle, *const u16) -> i32;
+        type Delete = unsafe extern "C" fn(Handle, Handle, *const u16) -> i32;
+        // SAFETY: the documented functions use the current session and its application handle.
+        let export: SaveFile = unsafe { transmute(drs.api(0x2BE2_5DF8)?) };
+        let delete: Delete = unsafe { transmute(drs.api(0x2C69_4BC6)?) };
+        let save: SessionCall = unsafe { transmute(drs.api(0xFCBC_7E14)?) };
+        let backup: Vec<_> = backup.as_os_str().encode_wide().chain(Some(0)).collect();
+        result(unsafe { export(drs.session, backup.as_ptr()) }, "export de sauvegarde DRS")?;
+        result(unsafe { delete(drs.session, profile, app.name.as_ptr()) }, "retrait de l’association")?;
+        result(unsafe { save(drs.session) }, "enregistrement de l’association")?;
+        inspect(exe)
     }
 
     pub fn associate(exe: &Path, desired: &str) -> Result<Association, String> {
@@ -336,4 +368,22 @@ mod rev2_association_report {
         let discovered = super::platform::discover("Grand Theft Auto VI.exe").unwrap_or_default();
         println!("{discovered:#?}");
     }
+}
+
+#[cfg(windows)]
+#[tauri::command(async)]
+pub fn runtime_detach_nvidia(profile: String, application: String) -> Result<Association, String> {
+    let _guard = crate::data_library::lock_idle()?;
+    let settings = crate::load_settings();
+    let dir = crate::app_paths().backups_dir.join("nvidia");
+    std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+    let backup = dir.join(format!("drs-{}.txt", crate::launcher_state::now_iso().replace(':', "-")));
+    platform::detach(Path::new(&settings.runtime_path), &profile, &application, &backup)
+}
+
+#[cfg(not(windows))]
+#[tauri::command(async)]
+pub fn runtime_detach_nvidia(profile: String, application: String) -> Result<Association, String> {
+    let _ = (profile, application);
+    Err("NVIDIA DRS est disponible uniquement sous Windows.".into())
 }

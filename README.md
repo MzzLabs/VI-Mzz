@@ -1,5 +1,7 @@
 # VI Mzz Launcher 1.1.46
 
+[Installation Windows, migration et catalogue de runtimes](docs/installation-windows.md)
+
 Windows x64 launcher for managing installed runtimes and graphics profiles. The user supplies the game installation. Check the version of any installer against this checkout.
 
 ## First launch

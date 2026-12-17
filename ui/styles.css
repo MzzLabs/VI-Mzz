@@ -1169,3 +1169,12 @@ button.home-edition[hidden], button.home-edition:empty { display: none !importan
 button.home-edition { cursor: pointer; background: transparent; color: #e7eaff; }
 .ultimate-pack-art-fallback { margin: 0; padding: 1.25rem 1rem; }
 .home-edition[data-edition="ultimate"] { border-color: #b98c45; color: #f5cb6b; }
+
+.launcher-update-dialog { width: min(520px, calc(100vw - 48px)); padding: 0; color: var(--text); background: #151623; border: 1px solid #474056; border-radius: 20px; box-shadow: 0 24px 70px #000b; }
+.launcher-update-dialog::backdrop { background: #090a15a8; backdrop-filter: blur(7px); }
+.launcher-update-content { padding: 28px; }
+.launcher-update-content h2 { margin: 0 0 10px; }
+.launcher-update-content p { margin: 10px 0; }
+.launcher-update-notes { white-space: pre-wrap; max-height: 180px; overflow: auto; color: var(--muted); }
+.launcher-update-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+.launcher-update-content progress { width: 100%; accent-color: var(--gold); }

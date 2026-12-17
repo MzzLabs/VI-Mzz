@@ -504,19 +504,20 @@ pub fn activate(paths: &AppPaths, record: &RuntimeRecord) -> Result<(), String> 
         "activated_at": crate::launcher_state::now_iso(),
     });
     fs::create_dir_all(&paths.runtimes_dir).map_err(|e| e.to_string())?;
-    if let Some(previous) = current {
-        let _ = fs::write(paths.runtimes_dir.join("active.previous.json"), serde_json::to_vec_pretty(&previous).unwrap_or_default());
+    if let Some(previous) = current.filter(|value| {
+        value.get("path") != pointer.get("path") || value.get("sha256") != pointer.get("sha256")
+    }) {
+        let bytes = serde_json::to_vec_pretty(&previous).map_err(|error| error.to_string())?;
+        crate::atomic_write(&paths.runtimes_dir.join("active.previous.json"), &bytes)?;
     }
-    fs::write(paths.runtimes_dir.join("active.json"), serde_json::to_vec_pretty(&pointer).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())
+    let bytes = serde_json::to_vec_pretty(&pointer).map_err(|error| error.to_string())?;
+    crate::atomic_write(&paths.runtimes_dir.join("active.json"), &bytes)
 }
 
-pub fn rollback(paths: &AppPaths) -> Result<serde_json::Value, String> {
-    let previous = fs::read(paths.runtimes_dir.join("active.previous.json")).map_err(|_| "aucun runtime précédent".to_string())?;
-    let value = serde_json::from_slice::<serde_json::Value>(&previous).map_err(|e| e.to_string())?;
-    fs::write(paths.runtimes_dir.join("active.json"), serde_json::to_vec_pretty(&value).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())?;
-    Ok(value)
+pub fn previous(paths: &AppPaths) -> Result<serde_json::Value, String> {
+    let previous = fs::read(paths.runtimes_dir.join("active.previous.json"))
+        .map_err(|_| "Aucun runtime précédent.".to_string())?;
+    serde_json::from_slice(&previous).map_err(|error| error.to_string())
 }
 
 #[cfg(test)]

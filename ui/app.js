@@ -827,6 +827,11 @@ async function refreshAll() {
     if ($("update-url") && !$("update-url").dataset.userEdited) $("update-url").value = defaultUrl;
   } catch {}
   window.mzzApplyLanguage?.(state.settings.language === "en" ? "en" : "fr");
+  if (!updateCheckStarted) {
+    updateCheckStarted = true;
+    startupUpdate = checkForUpdates({ silent: true });
+    refreshRuntimeFeed();
+  }
   await window.splashStep?.("Vérification des caches, sauvegardes et profils…");
   await Promise.all([refreshCache(), refreshSaves(), refreshPreparation(false)]);
   if (document.body.dataset.section === "settings" && $("tab-avance").classList.contains("active")) refreshCertification();
@@ -834,10 +839,6 @@ async function refreshAll() {
   await Promise.all([refreshRuntimes(false), refreshHomeProgress(), refreshRuntimeUi(false)]);
   await refreshMonitors(false);
   await window.splashStep?.("Préparation de l’interface…");
-  if (!updateCheckStarted) {
-    updateCheckStarted = true;
-    setTimeout(() => checkForUpdates({ silent: true }), 2500);
-  }
   populateProfiles(state.profiles);
   await window.bootMark?.("profiles_done");
   fillSettings(state.settings);
@@ -1386,8 +1387,10 @@ $("play").addEventListener("click", async () => {
 
 let lastUpdate = null;
 let updateLastChecked = null;
-let updateTimer = null;
 let updateCheckStarted = false;
+let startupUpdate;
+let launcherInstallRunning = false;
+let runtimeFeed = [];
 let windowSizeTimer = null;
 let windowPositionTimer = null;
 
@@ -1440,28 +1443,17 @@ async function checkForUpdates({ silent = false } = {}) {
       if (!silent) $("update-result").textContent = `Erreur : ${result.error}`;
       $("open-release").hidden = true;
       $("download-update").hidden = true;
-      $("apply-update").hidden = true;
       setUpdateBell(false);
       return;
     }
     setUpdateBell(result.available, result.latest);
+    if (result.available && silent && typeof mainWindowReady !== "undefined" && mainWindowReady && document.body.dataset.section === "home" && state.settings.onboarding_done) showLauncherUpdate();
     $("download-update").hidden = !result.available || !result.launcher_url;
     $("open-release").hidden = !result.available || Boolean(result.launcher_url);
-    $("apply-update").hidden = true;
-    const runtimeRow = $("update-runtime-row");
-    const runtimeUrl = result.runtime_url || "";
-    const installedSha = String(state?.runtime?.sha256 || "").toLowerCase();
-    const offeredSha = String(result.runtime_sha256 || "").toLowerCase();
-    const runtimeAvailable = Boolean(runtimeUrl)
-      && (!state?.runtime?.valid || !installedSha || installedSha !== offeredSha);
-    if (runtimeRow) runtimeRow.hidden = !runtimeAvailable;
-    if (runtimeAvailable) {
-      $("update-runtime-name").textContent = `${result.runtime_version || "Mzz Engine"} · ${(result.runtime_size / 1048576).toFixed(1)} Mo`;
-      $("update-runtime-detail").textContent = `${result.runtime_notes || "Composant runtime signé."} · SHA ${String(result.runtime_sha256).slice(0, 12)}…`;
-    }
     $("update-result").textContent = result.unpublished ? "Aucune mise à jour publiée sur le canal stable." : result.available
       ? `Mise à jour disponible : ${result.latest} (installé ${result.current}). ${result.notes}`
       : `À jour (${result.current}). Canal ${result.channel}.`;
+    if (result.available && !silent) showLauncherUpdate();
     if (result.available && !silent) toast(`Mise à jour ${result.latest} disponible.`);
   } catch (error) {
     if (!silent) $("update-result").textContent = String(error?.message ?? error);
@@ -1547,30 +1539,6 @@ function rememberWindowPosition() {
 window.addEventListener("resize", rememberWindowSize);
 try { appWindow?.onMoved?.(() => rememberWindowPosition()); } catch {}
 
-function renderUpdateDownload(status) {
-  $("update-progress").hidden = status.state === "idle";
-  const ratio = status.total ? Math.min(100, Math.round((status.current / status.total) * 100)) : 0;
-  $("update-bar").style.width = `${ratio}%`;
-  $("update-state").textContent = status.state === "done" ? "Téléchargement terminé" : status.state === "failed" ? "Échec du téléchargement" : status.state === "paused" ? "Téléchargement en pause" : "Téléchargement en cours";
-  $("update-detail").textContent = status.error || status.message || "—";
-}
-
-async function pollUpdateDownload() {
-  clearTimeout(updateTimer);
-  try {
-    const status = await invoke("download_status");
-    renderUpdateDownload(status);
-    if (status.state === "running") updateTimer = setTimeout(pollUpdateDownload, 500);
-    if (status.state === "done") {
-      $("apply-update").hidden = false;
-      $("update-detail").textContent = "Fichier téléchargé. Vérification avant installation…";
-      try {
-        const verdict = await invoke("update_verify", { path: status.destination, sha256: lastUpdate?.launcher_sha256 || "", signature: lastUpdate?.launcher_signature || "", publicKey: "" });
-        $("update-detail").textContent = `Intégrité : ${verdict}. L’installation reste une action explicite.`;
-      } catch (error) { $("update-detail").textContent = `Vérification refusée : ${error?.message ?? error}`; $("apply-update").hidden = true; }
-    }
-  } catch (error) { $("update-detail").textContent = String(error?.message ?? error); }
-}
 $("update-url")?.addEventListener("input", (event) => { event.target.dataset.userEdited = "1"; });
 $("check-update")?.addEventListener("click", () => checkForUpdates({ silent: false }));
 $("update-bell")?.addEventListener("click", (event) => {
@@ -1582,8 +1550,7 @@ $("update-popover-close")?.addEventListener("click", () => toggleUpdatePopover(f
 $("update-popover-check-btn")?.addEventListener("click", () => checkForUpdates({ silent: false }));
 $("update-popover-view")?.addEventListener("click", () => {
   toggleUpdatePopover(false);
-  goSettings("avance");
-  setTimeout(() => $("update-result")?.scrollIntoView({ block: "nearest" }), 150);
+  showLauncherUpdate();
 });
 document.addEventListener("click", (event) => {
   const panel = $("update-popover");
@@ -1601,44 +1568,93 @@ $("open-release")?.addEventListener("click", async () => {
   catch (error) { toast(String(error)); }
 });
 
-$("download-update")?.addEventListener("click", async () => {
-  if (!lastUpdate?.launcher_url) return;
-  const name = lastUpdate.launcher_url.split("/").pop().split("?")[0] || "VI-Mzz-Launcher-setup.exe";
-  try {
-    const status = await invoke("download_start", { url: lastUpdate.launcher_url, filename: name, expectedSha256: lastUpdate.launcher_sha256, kind: "update" });
-    renderUpdateDownload(status);
-    pollUpdateDownload();
-  } catch (error) { $("update-detail").textContent = String(error?.message ?? error); }
+$("download-update")?.addEventListener("click", showLauncherUpdate);
+
+function showLauncherUpdate() {
+  const update = lastUpdate;
+  if (!update?.available || !update.launcher_url || !update.launcher_signature) return;
+  const dialog = $("launcher-update-dialog");
+  if (dialog.open) return;
+  $("launcher-update-version").textContent = `${update.current} → ${update.latest}`;
+  $("launcher-update-notes").textContent = update.notes || "";
+  $("launcher-update-notes").hidden = !update.notes;
+  $("launcher-update-progress").hidden = true;
+  $("launcher-update-feedback").textContent = "";
+  $("launcher-update-install").onclick = () => installLauncherUpdate(update);
+  dialog.showModal();
+}
+
+$("launcher-update-later").onclick = () => $("launcher-update-dialog").close();
+$("launcher-update-dialog").addEventListener("cancel", event => {
+  if (launcherInstallRunning) event.preventDefault();
 });
 
-$("install-runtime-update")?.addEventListener("click", async () => {
-  if (!lastUpdate?.runtime_url) return;
-  const ok = await confirmAction("Installer le runtime", `<p><b>${escapeHtml(lastUpdate.runtime_version || "Mzz Engine")}</b> sera téléchargé, vérifié par SHA-256 et signature, puis installé dans la bibliothèque versionnée.</p><p class="modal-note">Le runtime actif ne sera remplacé qu’après une installation réussie. Aucun fichier du jeu n’est modifié pendant le téléchargement.</p>`, "Installer et activer", true);
-  if (!ok) return;
-  busy = true;
-  updateHome();
+async function installLauncherUpdate(update) {
+  if (launcherInstallRunning) return;
+  const action = $("launcher-update-install");
+  const later = $("launcher-update-later");
+  const progress = $("launcher-update-progress");
+  const feedback = $("launcher-update-feedback");
+  launcherInstallRunning = action.disabled = later.disabled = true;
+  progress.hidden = false;
+  progress.removeAttribute("value");
+  feedback.textContent = "Téléchargement…";
   try {
-    const record = await invoke("runtime_install_url", { url: lastUpdate.runtime_url, sha256: lastUpdate.runtime_sha256, signature: lastUpdate.runtime_signature, translator: lastUpdate.runtime_translator, cacheSha: lastUpdate.runtime_cache_sha, contract: lastUpdate.runtime_contract });
-    state = await invoke("runtime_activate_managed", { id: record.id });
-    await refreshAll();
-    toast(`Runtime ${record.version} installé et activé.`);
+    let status = await invoke("download_start", {
+      url: update.launcher_url,
+      filename: `VI-Mzz-Launcher-${update.launcher_sha256.slice(0, 16)}.exe`,
+      expectedSha256: update.launcher_sha256, kind: "update"
+    });
+    while (status.state === "running") {
+      if (status.total) progress.value = 100 * status.current / status.total;
+      await new Promise(resolve => setTimeout(resolve, 350));
+      status = await invoke("download_status");
+    }
+    if (status.state !== "done") throw new Error(status.error || status.message || "Téléchargement interrompu.");
+    progress.value = 100;
+    feedback.textContent = "Vérification de la signature et ouverture de l’installateur…";
+    await invoke("update_apply_launcher", {
+      installer: status.destination, sha256: update.launcher_sha256, signature: update.launcher_signature
+    });
   } catch (error) {
-    toast(`Runtime : ${error?.message ?? error}`);
+    feedback.textContent = launcherError(error);
   } finally {
-    busy = false;
-    updateHome();
+    launcherInstallRunning = action.disabled = later.disabled = false;
   }
-});
+}
 
-$("apply-update")?.addEventListener("click", async () => {
-  const status = await invoke("download_status");
-  const ok = await confirmAction("Installer la mise à jour", "<p>Le launcher va être fermé et remplacé par l’installateur téléchargé.</p><p class=\"modal-note\">Le jeu ne sera pas lancé automatiquement. L’installateur doit avoir été vérifié.</p>", "Installer", true);
-  if (!ok) return;
+async function refreshRuntimeFeed() {
+  const status = $("runtime-feed-status");
+  const select = $("runtime-feed-version");
+  const install = $("install-runtime-update");
   try {
-    await invoke("update_apply_launcher", { installer: status.destination, sha256: lastUpdate?.launcher_sha256 || "", signature: lastUpdate?.launcher_signature || "" });
-    toast("Installateur lancé. Le launcher peut être fermé.");
-  } catch (error) { toast(`Mise à jour : ${error?.message ?? error}`); }
-});
+    runtimeFeed = await invoke("mzz_runtime_catalog");
+    select.replaceChildren(...runtimeFeed.map((release, index) => new Option(release.version, index)));
+    select.hidden = install.hidden = runtimeFeed.length === 0;
+    status.textContent = runtimeFeed.length ? "Versions publiées · Installation à la demande" : "Aucune version publiée dans le catalogue.";
+  } catch (error) {
+    status.textContent = launcherError(error);
+  }
+}
+$("refresh-runtime-feed").onclick = refreshRuntimeFeed;
+$("install-runtime-update").onclick = async () => {
+  const release = runtimeFeed[Number($("runtime-feed-version").value)];
+  if (!release || busy) return;
+  const button = $("install-runtime-update");
+  button.disabled = true;
+  $("runtime-feed-status").textContent = `Installation de ${release.version}…`;
+  try {
+    const record = await invoke("runtime_install_url", {
+      url: release.url, sha256: release.sha256, signature: release.signature
+    });
+    await refreshRuntimes();
+    $("runtime-feed-status").textContent = `${record.version} installé · Sélectionne « Utiliser cette version » pour le lancer.`;
+  } catch (error) {
+    $("runtime-feed-status").textContent = launcherError(error);
+  } finally {
+    button.disabled = false;
+  }
+};
 
 $("stop-game").addEventListener("click", async () => {
   if (busy) return;
@@ -2055,6 +2071,7 @@ function renderRuntimePage() {
   const settings = state.settings;
   $("rt-install-default").hidden = Boolean(state.runtime.valid);
   $("rt-nvidia-profile").disabled = !state.runtime.valid;
+  $("rt-nvidia-detach").disabled = !state.runtime.valid || isGameActive();
   const preload = $("rt-native-preload");
   preload.hidden = true;
   if (state.runtime.valid) {
@@ -2101,7 +2118,7 @@ function renderRuntimePage() {
   const installed = current || !state.runtime.valid ? runtimeEntries : [
     { name: t("runtime.recorded"), path: settings.runtime_path, source: "recorded" }, ...runtimeEntries
   ];
-  const cards = installed.map(entry => {
+  const cards = installed.filter(entry => entry.path === settings.runtime_path || !parked.has(entry.path.toLowerCase())).map(entry => {
     const active = entry.path.toLowerCase() === settings.runtime_path.toLowerCase();
     const disabled = parked.has(String(entry.path || "").toLowerCase());
     const entrySha = knownSha(entry);
@@ -2111,21 +2128,17 @@ function renderRuntimePage() {
     if (tested) badges.push(`<span class="badge green">${escapeHtml(t('runtime.gameplayTested'))}</span>`);
     if (candidate) badges.push(`<span class="badge">${escapeHtml(t('runtime.gameplayCandidate'))}</span>`);
     const source = entry.source === "managed" ? t('runtime.managed') : entry.source === "candidates" ? t('runtime.candidate') : entry.source === "disabled" ? t("runtime.parked") : t('runtime.recorded');
-    const action = active ? `<span class="verify-pill"><i></i><span>Actif</span></span>` : disabled
-      ? `<button class="ghost small" data-enable="${escapeHtml(entry.path)}">Réactiver</button>`
+    const action = active ? `<span class="verify-pill"><i></i><span>Utilisée pour jouer</span></span>`
       : entry.source === "managed" && entry.id
-        ? `<button class="ghost small" data-managed="${escapeHtml(entry.id)}">Activer</button>`
-        : `<button class="ghost small" data-runtime="${escapeHtml(entry.path)}">${escapeHtml(t('runtime.use'))}</button>`;
-    const park = !active && !disabled && entry.path
-      ? `<button class="ghost small" data-disable="${escapeHtml(entry.path)}">Désactiver</button>`
-      : "";
+        ? `<button class="ghost small" data-managed="${escapeHtml(entry.id)}">Utiliser cette version</button>`
+        : `<button class="ghost small" data-runtime="${escapeHtml(entry.path)}">Utiliser cette version</button>`;
     const managedHere = !active && entry.source === "managed" && entry.id && entry.path.toLowerCase().includes("\\runtimes\\");
     const retire = managedHere ? `<button class="ghost small" data-retire="${escapeHtml(entry.id)}">Archiver</button>
       <button class="ghost small" data-retire="${escapeHtml(entry.id)}" data-delete-runtime>Supprimer</button>` : "";
     return `<article class="runtime-card${disabled ? " parked" : ""}">
       <div class="runtime-card-head">
         <div><b>${escapeHtml(entry.name)}</b><small>${escapeHtml([runtimeVersion(entry), source].filter(Boolean).join(" · "))}</small></div>
-        <span class="runtime-actions">${action}${park}${retire}</span>
+        <span class="runtime-actions">${action}${retire}</span>
       </div>
       <div class="runtime-badges">${badges.join("")}</div>
     </article>`;
@@ -2160,24 +2173,13 @@ function renderRuntimePage() {
       } catch (error) { toast(String(error?.message ?? error)); }
     });
   });
-  list.querySelectorAll("button[data-disable]").forEach(button => {
-    button.addEventListener("click", async () => {
-      try {
-        state = await invoke("set_runtime_disabled", { path: button.dataset.disable, disabled: true });
-        await refreshRuntimes();
-        toast("Runtime désactivé : ses fichiers et son cache restent en place.");
-      } catch (error) { toast(String(error?.message ?? error)); }
-    });
-  });
-  list.querySelectorAll("button[data-enable]").forEach(button => {
-    button.addEventListener("click", async () => {
-      try {
-        state = await invoke("set_runtime_disabled", { path: button.dataset.enable, disabled: false });
-        await refreshRuntimes();
-        toast("Runtime réactivé.");
-      } catch (error) { toast(String(error?.message ?? error)); }
-    });
-  });
+  const archived = installed.filter(entry => entry.path !== settings.runtime_path && parked.has(entry.path.toLowerCase()));
+  $("rt-preserved").hidden = archived.length === 0;
+  $("rt-preserved-list").replaceChildren(...archived.map(entry => {
+    const item = document.createElement("li");
+    item.textContent = [entry.name, runtimeVersion(entry), entry.path].filter(Boolean).join(" · ");
+    return item;
+  }));
 }
 
 async function chooseRuntime(path) {
@@ -2274,6 +2276,26 @@ $("rt-vodka-setup").addEventListener("click", async () => {
       toast(t("settings.saved"));
     }
   } catch (error) { toast(launcherError(error)); }
+});
+$("rt-nvidia-detach").addEventListener("click", async () => {
+  try {
+    const current = await invoke("runtime_nvidia_profile");
+    if (!current.profile || !current.registered_application) {
+      toast("Aucune association NVIDIA spécifique.");
+      return;
+    }
+    const label = escapeHtml(current.registered_application);
+    const profile = escapeHtml(current.profile);
+    if (!await confirmAction("Rétablir les réglages NVIDIA par défaut",
+      `<p>Retirer <b>${label}</b> du profil <b>${profile}</b> ? Une sauvegarde DRS sera créée.</p>`,
+      "Retirer l’association", true)) return;
+    const updated = await invoke("runtime_detach_nvidia", {
+      profile: current.profile, application: current.registered_application
+    });
+    toast(updated.profile ? `Association NVIDIA restante : ${updated.profile}` : "Réglages NVIDIA par défaut.");
+  } catch (error) {
+    toast(launcherError(error));
+  }
 });
 $("rt-nvidia-profile").addEventListener("click", async () => {
   try {

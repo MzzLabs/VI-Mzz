@@ -277,6 +277,7 @@
               <button class="ghost" id="rt-copy-path" data-i18n="common.copyPath">Copier le chemin</button>
               <button class="ghost" id="rt-vodka-setup" type="button" hidden>Composants VODKA</button>
               <button class="ghost" id="rt-nvidia-profile" type="button">Profil NVIDIA</button>
+              <button class="ghost" id="rt-nvidia-detach" type="button">Rétablir NVIDIA par défaut</button>
               <button class="ghost" id="rt-native-preload" type="button" hidden>Précompiler les pipelines</button>
             </div>
           </section>
@@ -295,7 +296,20 @@
             <div class="local-library-column">
               <section class="runtime-library">
                 <h2 data-i18n="runtime.localVersions">Runtimes installés</h2>
-                <div id="rt-list" class="runtime-grid"></div>
+                <section class="panel" aria-labelledby="runtime-versions-title">
+            <h3 id="runtime-versions-title">Versions de Mzz Engine</h3>
+            <div class="setting-row">
+              <div class="setting-copy"><b>Runtime recommandé</b><small id="runtime-feed-status">Vérification du catalogue…</small></div>
+              <select id="runtime-feed-version" aria-label="Version de Mzz Engine" hidden></select>
+              <button class="ghost" id="install-runtime-update" type="button" hidden>Installer</button>
+              <button class="ghost small" id="refresh-runtime-feed" type="button">Vérifier</button>
+            </div>
+          </section>
+          <div id="rt-list" class="runtime-grid"></div>
+          <details class="panel" id="rt-preserved" hidden>
+            <summary>Versions mises de côté</summary>
+            <ul id="rt-preserved-list"></ul>
+          </details>
               </section>
               <section class="runtime-library graphics-library" id="graphics-section" tabindex="-1">
                 <div class="library-heading">
@@ -742,9 +756,7 @@
               <h3 data-i18n="settings.updates">Mises à jour</h3>
               <div class="setting-row"><div class="setting-copy"><b>Canal stable</b><small id="update-result">Aucune vérification effectuée.</small></div><button class="ghost" id="check-update">Vérifier</button></div>
               <div class="setting-row"><div class="setting-copy"><b>Manifeste</b><small>Manifeste signé du canal stable ; aucune publication n’est déclenchée par cette vérification.</small></div><input id="update-url" class="mono" spellcheck="false" value="https://raw.githubusercontent.com/MzzLabs/VI-Mzz/main/updates/launcher-stable.json"></div>
-              <div class="setting-row"><div class="setting-copy"><b id="update-state">Aucun téléchargement</b><small id="update-detail">La vérification ne publie rien et ne redémarre pas le jeu.</small></div><div class="setting-control"><button class="ghost" id="open-release" hidden>Ouvrir GitHub</button><button class="ghost" id="download-update" hidden>Télécharger</button><button class="ghost" id="apply-update" hidden>Installer…</button></div></div>
-              <div class="setting-row" id="update-runtime-row" hidden><div class="setting-copy"><b id="update-runtime-name">Runtime</b><small id="update-runtime-detail">—</small></div><button class="ghost" id="install-runtime-update" data-i18n="settings.installRuntime">Installer le runtime</button></div>
-              <div class="shader-bar" id="update-progress" hidden><i id="update-bar"></i></div>
+              <div class="setting-row"><div class="setting-control"><button class="ghost" id="open-release" hidden>Ouvrir GitHub</button><button class="ghost" id="download-update" hidden>Voir la mise à jour</button></div></div>
             </section>
             <section class="panel">
               <h3 data-i18n="settings.diagnostics">Diagnostics</h3>
@@ -905,6 +917,19 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+  <dialog id="launcher-update-dialog" class="launcher-update-dialog" aria-labelledby="launcher-update-title">
+    <div class="launcher-update-content">
+      <h2 id="launcher-update-title">Mise à jour du launcher</h2>
+      <p id="launcher-update-version"></p>
+      <p id="launcher-update-notes" class="launcher-update-notes" hidden></p>
+      <progress id="launcher-update-progress" max="100" aria-label="Téléchargement de la mise à jour" hidden></progress>
+      <p id="launcher-update-feedback" role="status"></p>
+      <div class="launcher-update-actions">
+        <button id="launcher-update-later" class="ghost" type="button" autofocus>Plus tard</button>
+        <button id="launcher-update-install" class="play" type="button">Télécharger et installer</button>
+      </div>
+    </div>
+  </dialog>
   <script src="i18n.js"></script>
   <script src="app.js"></script>
   <script src="app-pages.js"></script>

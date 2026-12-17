@@ -962,6 +962,8 @@ async function revealMainWindow() {
     showSection(initialSection, { initial: true });
     setCollapsed(localStorage.getItem("mzz-sidebar-collapsed") === "true");
     syncSidebar();
+    await Promise.race([startupUpdate, new Promise(resolve => setTimeout(resolve, 1400))]);
+    if (initialSection === "home" && state.settings.onboarding_done) showLauncherUpdate();
     await revealMainWindow();
     refreshRuntimeUi();
     pollGameStatus();

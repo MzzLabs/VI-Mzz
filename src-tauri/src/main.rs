@@ -1891,7 +1891,7 @@ fn runtime_install_zip(source: String) -> Result<runtime_manager::RuntimeRecord,
     runtime_manager::install_zip(&app_paths(), Path::new(&source))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn runtime_install_url(
     url: String,
     sha256: String,
@@ -1903,6 +1903,11 @@ fn runtime_install_url(
     if any_game_running() { return Err("Ferme le jeu avant d’installer un runtime.".into()); }
     let record = runtime_manager::install_url(&app_paths(), &url, &sha256, &signature)?;
     runtime_manager::apply_metadata(&record, translator.as_deref(), cache_sha.as_deref(), contract)
+}
+
+#[tauri::command(async)]
+fn mzz_runtime_catalog() -> Result<Vec<update_manager::Component>, String> {
+    update_manager::runtime_catalog()
 }
 
 #[tauri::command]
@@ -2087,17 +2092,27 @@ fn runtime_activate_managed(id: String) -> Result<AppState, String> {
 
 #[tauri::command]
 fn runtime_rollback_managed() -> Result<AppState, String> {
-    let value = runtime_manager::rollback(&app_paths())?;
-    let path = value.get("path").and_then(|v| v.as_str()).unwrap_or_default().to_string();
-    let sha = value.get("sha256").and_then(|v| v.as_str()).unwrap_or_default().to_string();
-    if path.is_empty() || !Path::new(&path).is_file() {
-        return Err("Le runtime précédent n’existe plus ; rollback annulé.".into());
+    let _guard = data_library::lock_idle()?;
+    let paths = app_paths();
+    let value = runtime_manager::previous(&paths)?;
+    let path = value.get("path").and_then(|v| v.as_str()).ok_or("Chemin précédent absent.")?;
+    let sha = value.get("sha256").and_then(|v| v.as_str()).ok_or("SHA précédent absent.")?;
+    let settings = load_settings();
+    let record = runtime_manager::inventory(&paths, &settings.runtime_path, &settings.runtime_sha)
+        .into_iter().find(|record| record.path.eq_ignore_ascii_case(path)
+            && record.sha256.eq_ignore_ascii_case(sha))
+        .ok_or("La version précédente ne figure plus dans la bibliothèque.")?;
+    runtime_manager::verify_launch(&paths, Path::new(&record.path), &record.sha256)?;
+    if runtime_manager::configured_family(Path::new(&record.path)).is_some()
+        || larp::is_runtime_name(Path::new(&record.path).file_name().and_then(|name| name.to_str()).unwrap_or_default()) {
+        runtime_manager::activate_settings(&paths, &record)?;
+    } else {
+        let mut source = settings;
+        source.runtime_path = record.path.clone();
+        source.runtime_sha = record.sha256.clone();
+        deploy_stable_runtime(&source, Path::new(&record.path))?;
     }
-    let mut source = load_settings();
-    source.runtime_path = path.clone();
-    source.runtime_sha = sha.clone();
-    deploy_stable_runtime(&source, Path::new(&path))?;
-    logging::event("runtime", "info", "managed_runtime_rollback", serde_json::json!({"sha256": sha, "stable": path}));
+    runtime_manager::activate(&paths, &record)?;
     Ok(app_state(load_settings()))
 }
 
@@ -6384,7 +6399,7 @@ fn main() {
             integration::runtime_preflight, integration::f1_values, integration::save_f1_values, integration::save_bindings,
             integration::select_graphics_profile, integration::latest_shader_preload,
             larp::editor::graphics_editor, larp::editor::save_graphics_editor, larp::editor::duplicate_graphics_profile,
-            stable_profile, larp::export_shared_profile, larp::import_shared_profile, trophies_view, home_trophies, ultimate::ultimate_view, ultimate::set_ultimate_tracking, ultimate::set_ultimate_acquisition, ultimate::open_ultimate_source, community::community_catalog, community::open_community_source, cache_library::graphics_libraries, cache_library::delete_graphics_library, cache_library::archive_graphics_library, data_library::data_library, data_library::archive_save_slot, data_library::delete_save_slot, data_library::open_save_slot, data_library::open_data_archive, data_library::delete_data_archive, data_library::restore_data_archive, data_library::retire_runtime, load_state, launcher_status, runtime_ui_state, complete_onboarding, client_log, restore_factory_profile, splash_step, splash_current_step, splash_close, runtime_inventory, runtime_capabilities, runtime_install_zip, runtime_install_url, runtime_activate_managed, stabilize_runtime, runtime_rollback_managed, default_runtime_info, runtime_install_start, runtime_install_status, runtime_install_cancel, runtime_install_archive, runtime_native_preload, nvidia_profile::runtime_nvidia_profile, nvidia_profile::runtime_associate_nvidia, pick_runtime_archive, runtime_discover, migration_preview, migration_apply, game_validate, download_start, download_status, download_pause, download_cancel, update_default_url, update_check, open_launcher_release, artwork_state, artwork_pick, artwork_reset, update_verify, update_apply_launcher, save_settings, detect_game_cmd, detect_runtime_cmd, list_runtimes,
+            stable_profile, larp::export_shared_profile, larp::import_shared_profile, trophies_view, home_trophies, ultimate::ultimate_view, ultimate::set_ultimate_tracking, ultimate::set_ultimate_acquisition, ultimate::open_ultimate_source, community::community_catalog, community::open_community_source, cache_library::graphics_libraries, cache_library::delete_graphics_library, cache_library::archive_graphics_library, data_library::data_library, data_library::archive_save_slot, data_library::delete_save_slot, data_library::open_save_slot, data_library::open_data_archive, data_library::delete_data_archive, data_library::restore_data_archive, data_library::retire_runtime, load_state, launcher_status, runtime_ui_state, complete_onboarding, client_log, restore_factory_profile, splash_step, splash_current_step, splash_close, runtime_inventory, runtime_capabilities, runtime_install_zip, runtime_install_url, runtime_activate_managed, stabilize_runtime, runtime_rollback_managed, default_runtime_info, runtime_install_start, runtime_install_status, runtime_install_cancel, runtime_install_archive, runtime_native_preload, nvidia_profile::runtime_nvidia_profile, nvidia_profile::runtime_associate_nvidia, nvidia_profile::runtime_detach_nvidia, pick_runtime_archive, runtime_discover, mzz_runtime_catalog, migration_preview, migration_apply, game_validate, download_start, download_status, download_pause, download_cancel, update_default_url, update_check, open_launcher_release, artwork_state, artwork_pick, artwork_reset, update_verify, update_apply_launcher, save_settings, detect_game_cmd, detect_runtime_cmd, list_runtimes,
             pick_game_folder, pick_folder, pick_runtime_file, cache_status, cache_candidates, adopt_cache, backup_cache, clear_portable_cache,
             restore_cache, open_cache, saves_status, backup_saves, restore_saves,
             export_saves, import_saves, open_saves, open_logs, open_config,
