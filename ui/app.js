@@ -2001,7 +2001,7 @@ function renderRuntimeBadges(scope) {
   ray.hidden = !valid || typeof rt !== "boolean";
   ray.querySelector("span").textContent = rt ? "RT ON" : "RT OFF";
   ray.classList.toggle("enabled", rt === true);
-  ray.title = document.documentElement.lang === "en" ? "Selected launch profile" : "Profil de lancement sélectionné";
+  ray.title = document.documentElement.lang === "en" ? "Ray tracing (profile or active renderer)" : "Ray tracing (profil ou moteur actif)";
 }
 
 function runtimeLabel(entry) {

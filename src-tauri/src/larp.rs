@@ -220,7 +220,8 @@ fn default_for(runtime: &Path) -> Profile {
         cache_dir: cache.display().to_string(),
         data_dir: data.display().to_string(),
         native_picture_settings: crate::runtime_manager::managed_manifest(&managed, runtime)
-            .is_some_and(|(manifest, _)| manifest.launch_family == "vodka" && manifest.native_live_display),
+            .is_some_and(|(manifest, _)| (manifest.launch_family == "vodka" && manifest.native_live_display)
+                || (manifest.launch_family == "larp" && manifest.native_larp_session)),
         ..Profile::default()
     }
 }

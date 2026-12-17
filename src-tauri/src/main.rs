@@ -2337,6 +2337,34 @@ fn load_state() -> AppState {
     state
 }
 
+// This handle only belongs to a renderer started by this launcher instance.
+static RT_SESSION: Mutex<Option<(u32, String, PathBuf)>> = Mutex::new(None);
+
+fn observed_rt(text: &str) -> Option<bool> {
+    text.lines().rev().find_map(|line| {
+        if line.contains("host ray tracing: on,") { Some(true) }
+        else if line.contains("host ray tracing: off,") { Some(false) }
+        else { None }
+    })
+}
+
+fn live_larp_rt(runtime: &str) -> Option<bool> {
+    let (pid, path, log) = RT_SESSION.lock().ok()?.clone()?;
+    if pid != LAST_GAME_PID.load(Ordering::SeqCst) || !path.eq_ignore_ascii_case(runtime) || !process_alive(pid) {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    fs::File::open(log).ok()?.take(512 * 1024).read_to_end(&mut bytes).ok()?;
+    observed_rt(&String::from_utf8_lossy(&bytes))
+}
+
+#[test]
+fn rt_requires_a_device_verdict() {
+    assert_eq!(observed_rt("host ray tracing: the device's ray-tracing tier tier=1.2"), None);
+    assert_eq!(observed_rt("host ray tracing: on, the triangles"), Some(true));
+    assert_eq!(observed_rt("host ray tracing: on, ok\nhost ray tracing: off, failed"), Some(false));
+}
+
 fn effective_runtime_rt(settings: &Settings) -> Option<bool> {
     if larp::selected(settings) {
         let profile = larp::profile_snapshot(&local_root(), settings).ok()?;
@@ -2347,6 +2375,7 @@ fn effective_runtime_rt(settings: &Settings) -> Option<bool> {
                 _ => None,
             };
         }
+        return live_larp_rt(&settings.runtime_path);
     } else if darner::selected(settings) {
         return match effective_settings(settings, false).0.ray_tracing.as_str() {
             "1" => Some(true),
@@ -4897,6 +4926,28 @@ fn runtime_disabled(settings: &Settings) -> bool {
 
 /// Keep the normal renderer environment filter. Only these two experiments
 /// can request a session-local recorder, never a caller-supplied output path.
+fn configure_measurement(cmd: &mut Command, split: bool) {
+    // Explicitly set these after renderer_command has removed inherited overrides.
+    cmd.env("LARP_SENDPREP", if split { "1" } else { "0" })
+        .env("LARP_SLOW_SUBMIT_MS", "15")
+        .env("LARP_SUBMIT_PHASE_CLOCKS", "1")
+        .env("LARP_CARD_CLOCK", "1");
+}
+
+#[test]
+fn measurement_survives_environment_filtering() {
+    for split in [true, false] {
+        let mut cmd = Command::new("unused");
+        cmd.env_remove("LARP_SLOW_SUBMIT_MS");
+        configure_measurement(&mut cmd, split);
+        let vars: BTreeMap<_,_> = cmd.get_envs().map(|(k,v)| (k.to_str().unwrap(),v.unwrap().to_str().unwrap())).collect();
+        assert_eq!(vars["LARP_SLOW_SUBMIT_MS"], "15");
+        assert_eq!(vars["LARP_CARD_CLOCK"], "1");
+        assert_eq!(vars["LARP_SUBMIT_PHASE_CLOCKS"], "1");
+        assert_eq!(vars["LARP_SENDPREP"], if split { "1" } else { "0" });
+    }
+}
+
 fn qualification_arm(native: bool, value: &str) -> Option<bool> {
     match (native, value.trim()) {
         (true, "baseline") => Some(false),
@@ -4986,7 +5037,7 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
         let evidence = log_path.parent().expect("qualification log directory");
         if let Some(split) = arm {
             cmd.env("LARP_FLIGHT_RECORDER", evidence.join("flight.csv"));
-            cmd.env("LARP_SENDPREP", if split { "1" } else { "0" });
+            configure_measurement(&mut cmd, split);
         }
         cmd.env("MZZ_CRASH_DUMP_DIR", evidence);
         let native = Path::new(&profile.data_dir).join("7952987A").join("settings.ini");
@@ -4996,6 +5047,7 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
         if std::env::var("MZZ_QUALIFICATION_DRED").as_deref() == Ok("1") {
             cmd.env("LARP_D3D12_DRED", "1");
         }
+        let log_filter = if arm.is_some() { "info" } else { log_filter };
         let evidence_filter = if std::env::var("MZZ_QUALIFICATION_TRACE").as_deref() == Ok("1")
             || std::env::var("MZZ_QUALIFICATION_DRED").as_deref() == Ok("1")
         {
@@ -5006,8 +5058,13 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
         cmd.env("LARP_LOG", format!(
             "{log_filter},larp_hle::modules::xstore=info{evidence_filter}"
         ));
+        let mut recorded = serde_json::to_value(&profile).map_err(|e| e.to_string())?;
+        if native_session && larp::Kind::of(exe) == larp::Kind::Larp {
+            recorded["rt"] = serde_json::Value::Null;
+            recorded["rt_source"] = "native renderer.log".into();
+        }
         let requested = serde_json::json!({
-            "profile": profile,
+            "profile": recorded,
             "renderer_sha256": runtime.sha256,
             "launcher_version": env!("CARGO_PKG_VERSION"),
             "session_unix_ns": stamp.to_string(),
@@ -5040,6 +5097,8 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     {
         *NATIVE_GAME_STOP.lock().unwrap_or_else(|error| error.into_inner()) =
             native_session.then_some((pid, stop_file));
+        *RT_SESSION.lock().unwrap_or_else(|e| e.into_inner()) =
+            native_session.then(|| (pid, settings.runtime_path.clone(), log_path.clone()));
     }
     LAST_GAME_PID.store(pid, Ordering::SeqCst);
     ultimate_runtime::start(&root, log_path.clone(), stamp, pid, &runtime.sha256, identity.as_deref());
