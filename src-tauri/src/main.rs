@@ -57,6 +57,8 @@ static SPLASH_STEP: std::sync::Mutex<String> = std::sync::Mutex::new(String::new
 /// The game this launcher started. The launcher manages only this process,
 /// never a `victory.exe` started by another launcher.
 static LAST_GAME_PID: AtomicU32 = AtomicU32::new(0);
+#[cfg(windows)]
+static NATIVE_GAME_STOP: Mutex<Option<(u32, PathBuf)>> = Mutex::new(None);
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -539,6 +541,18 @@ fn post_close_to_windows(pids: &[u32]) -> usize {
 }
 
 #[cfg(windows)]
+fn request_game_close(pids: &[u32]) {
+    let stop = NATIVE_GAME_STOP.lock().unwrap_or_else(|error| error.into_inner());
+    if let Some((pid, path)) = &*stop {
+        if pids.contains(pid) && (path.is_file() || atomic_write(path, b"stop\n").is_ok()) {
+            return;
+        }
+    }
+    drop(stop);
+    post_close_to_windows(pids);
+}
+
+#[cfg(windows)]
 fn terminate_game_processes(pids: &[u32]) {
     use windows_sys::Win32::Foundation::CloseHandle;
     use windows_sys::Win32::System::Threading::{OpenProcess, TerminateProcess, PROCESS_TERMINATE};
@@ -567,7 +581,7 @@ fn stop_game(force: bool) -> Result<StopResult, String> {
             std::thread::sleep(std::time::Duration::from_millis(800));
             return Ok(StopResult { closed: own_game_pids().is_empty(), forced: true });
         }
-        post_close_to_windows(&pids);
+        request_game_close(&pids);
         for _ in 0..32 {
             std::thread::sleep(std::time::Duration::from_millis(250));
             if own_game_pids().is_empty() {
@@ -3728,7 +3742,7 @@ fn stop_game_for_restart() -> Result<(), String> {
     if pids.is_empty() {
         return Ok(());
     }
-    post_close_to_windows(&pids);
+    request_game_close(&pids);
     let deadline = Instant::now() + Duration::from_secs(30);
     while Instant::now() < deadline {
         if own_game_pids().is_empty() {
@@ -4915,6 +4929,16 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     let log_err = log.try_clone().map_err(|error| error.to_string())?;
     let args = larp::play_args(&settings, Path::new(&game.exe), &profile);
     let mut cmd = larp::renderer_command(&settings, &profile);
+    let monitor = runtime_monitor_override(&settings, &profile).unwrap_or_else(|| settings.monitor.clone());
+    let native_session = cfg!(windows) && manifest.as_ref()
+        .is_some_and(|entry| entry.launch_family == "larp" && entry.native_larp_session);
+    let stop_file = log_path.with_extension("native-stop");
+    if native_session {
+        if !monitor.is_empty() {
+            cmd.env("LARP_MONITOR", &monitor);
+        }
+        cmd.env("LARP_PGO_STOP_FILE", &stop_file);
+    }
     // Keep the inherited filter and record native store replies even when the
     // rest of the renderer is filtered to warnings.
     let inherited_log = std::env::var("RUST_LOG").unwrap_or_default();
@@ -4956,9 +4980,6 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     }
     cmd.args(&args);
     cmd.stdout(Stdio::from(log)).stderr(Stdio::from(log_err)).stdin(Stdio::null());
-    // F10 persists the monitor independently from the graphics profile.
-    // Prefer a still-connected display selected in the runtime.
-    let monitor = runtime_monitor_override(&settings, &profile).unwrap_or_else(|| settings.monitor.clone());
     let child = cmd.spawn().map_err(|error| format!("lancement : {error}"))?;
     #[cfg(windows)]
     let child = {
@@ -4971,6 +4992,11 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
         child
     };
     let pid = child.id();
+    #[cfg(windows)]
+    {
+        *NATIVE_GAME_STOP.lock().unwrap_or_else(|error| error.into_inner()) =
+            native_session.then_some((pid, stop_file));
+    }
     LAST_GAME_PID.store(pid, Ordering::SeqCst);
     ultimate_runtime::start(&root, log_path.clone(), stamp, pid, &runtime.sha256, identity.as_deref());
     let receipt = serde_json::json!({
@@ -4982,7 +5008,9 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     if let Ok(bytes) = serde_json::to_vec_pretty(&receipt) {
         let _ = atomic_write(&logs.join(format!("runtime-session-{stamp}.json")), &bytes);
     }
-    monitors::place_game_window(pid, &monitor);
+    if !native_session {
+        monitors::place_game_window(pid, &monitor);
+    }
     integration::track_state(pid, logs.join(format!("session-{stamp}.state")));
     #[cfg(windows)]
     {

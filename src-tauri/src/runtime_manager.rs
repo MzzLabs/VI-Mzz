@@ -35,6 +35,8 @@ pub struct RuntimeManifest {
     #[serde(default)] pub renderer_mode: String,
     #[serde(default)] pub native_preload: bool,
     #[serde(default)] pub native_live_display: bool,
+    /// The renderer accepts LARP_MONITOR and watches LARP_PGO_STOP_FILE.
+    #[serde(default)] pub native_larp_session: bool,
     #[serde(default)] pub entrypoint: String,
     #[serde(default)] pub dependencies: std::collections::BTreeMap<String, String>,
 }
