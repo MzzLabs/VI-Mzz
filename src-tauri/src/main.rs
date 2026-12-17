@@ -4895,6 +4895,25 @@ fn runtime_disabled(settings: &Settings) -> bool {
             .any(|path| path.eq_ignore_ascii_case(&settings.runtime_path))
 }
 
+/// Keep the normal renderer environment filter. Only these two experiments
+/// can request a session-local recorder, never a caller-supplied output path.
+fn qualification_arm(native: bool, value: &str) -> Option<bool> {
+    match (native, value.trim()) {
+        (true, "baseline") => Some(false),
+        (true, "split") => Some(true),
+        _ => None,
+    }
+}
+
+#[test]
+fn qualification_requires_native_runtime_and_known_arm() {
+    assert_eq!(qualification_arm(true, "baseline\n"), Some(false));
+    assert_eq!(qualification_arm(true, "split"), Some(true));
+    assert_eq!(qualification_arm(false, "split"), None);
+    assert_eq!(qualification_arm(true, ""), None);
+    assert_eq!(qualification_arm(true, "split --extra"), None);
+}
+
 /// Launches the Larp-based runtime from the `Stable` profile. Kept apart from
 /// the Darner path: no prepared-runtime receipt, no F1 menu file and no cache
 /// compatibility gate — the runtime owns its cache and its settings.
@@ -4920,8 +4939,13 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     let logs = root.join("logs");
     fs::create_dir_all(&logs).map_err(|error| error.to_string())?;
     let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|error| error.to_string())?.as_nanos();
-    let qualification = std::env::var_os("MZZ_TEST_DATA_ROOT").is_some()
-        && std::env::var("MZZ_PORTABLE").as_deref() == Ok("1");
+    let native_session = cfg!(windows) && manifest.as_ref()
+        .is_some_and(|entry| entry.launch_family == "larp" && entry.native_larp_session);
+    let arm = std::env::var("MZZ_TRIAL_ARM").ok()
+        .or_else(|| fs::read_to_string(root.join("qualification-mode.txt")).ok())
+        .and_then(|value| qualification_arm(native_session, &value));
+    let qualification = arm.is_some() || (std::env::var_os("MZZ_TEST_DATA_ROOT").is_some()
+        && std::env::var("MZZ_PORTABLE").as_deref() == Ok("1"));
     let log_path = if qualification {
         let evidence = root.join("qualification-evidence").join(stamp.to_string());
         fs::create_dir_all(&evidence).map_err(|error| error.to_string())?;
@@ -4945,8 +4969,6 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     let args = larp::play_args(&settings, Path::new(&game.exe), &profile);
     let mut cmd = larp::renderer_command(&settings, &profile);
     let monitor = runtime_monitor_override(&settings, &profile).unwrap_or_else(|| settings.monitor.clone());
-    let native_session = cfg!(windows) && manifest.as_ref()
-        .is_some_and(|entry| entry.launch_family == "larp" && entry.native_larp_session);
     let stop_file = log_path.with_extension("native-stop");
     if native_session {
         if !monitor.is_empty() {
@@ -4962,6 +4984,10 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
 
     if qualification {
         let evidence = log_path.parent().expect("qualification log directory");
+        if let Some(split) = arm {
+            cmd.env("LARP_FLIGHT_RECORDER", evidence.join("flight.csv"));
+            cmd.env("LARP_SENDPREP", if split { "1" } else { "0" });
+        }
         cmd.env("MZZ_CRASH_DUMP_DIR", evidence);
         let native = Path::new(&profile.data_dir).join("7952987A").join("settings.ini");
         if native.is_file() {
@@ -4982,6 +5008,9 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
         ));
         let requested = serde_json::json!({
             "profile": profile,
+            "renderer_sha256": runtime.sha256,
+            "launcher_version": env!("CARGO_PKG_VERSION"),
+            "session_unix_ns": stamp.to_string(),
             "environment": cmd.get_envs().filter_map(|(key, value)| {
                 let key = key.to_str()?;
                 if !key.starts_with("LARP_") && !key.starts_with("MZZ_") { return None; }
