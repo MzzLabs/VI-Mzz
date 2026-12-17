@@ -46,10 +46,10 @@
 
       <div class="side-foot">
         <div class="side-actions">
+        <button class="nav-item update-bell" id="update-bell" hidden title="Mises à jour" aria-label="Mises à jour"><span class="update-dot"></span><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg></span><span class="label" data-i18n="nav.updates">Mises à jour</span></button>
         <button class="nav-item settings-entry" data-section="settings" data-i18n-title="nav.settings" title="Paramètres">
           <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1z"/></svg></span><span class="label" data-i18n="nav.settings">Paramètres</span>
         </button>
-        <button class="nav-item update-bell" id="update-bell" title="Mises à jour" aria-label="Mises à jour"><span class="update-dot"></span><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg></span><span class="label" data-i18n="nav.updates">Mises à jour</span></button>
         </div>
         <div class="side-version" id="side-version">MzzLabs</div>
       </div>
@@ -91,7 +91,7 @@
           <div class="home-main">
             <div class="home-left">
               <figure class="cover">
-                <img class="cover-image" src="assets/cover-mzz.svg" alt="VI Mzz" draggable="false">
+                <img class="cover-image" id="cover-local" src="assets/cover-mzz.svg" alt="VI Mzz" draggable="false">
               </figure>
 
               <div class="home-playrow">
@@ -418,7 +418,7 @@
       <section class="view page-view trophies-view" id="view-achievements" hidden>
         <div class="page-head trophies-head">
           <div class="trophies-identity">
-            <img class="trophies-cover" src="assets/cover-mzz.svg" alt="VI Mzz">
+            <img class="trophies-cover" id="trophies-art" src="assets/cover-mzz.svg" alt="VI Mzz">
             <div class="trophies-identity-copy">
               <div class="kicker">MZZ / SUCCÈS</div>
               <h1>Grand Theft Auto VI</h1>
@@ -742,7 +742,7 @@
               <h3 data-i18n="settings.updates">Mises à jour</h3>
               <div class="setting-row"><div class="setting-copy"><b>Canal stable</b><small id="update-result">Aucune vérification effectuée.</small></div><button class="ghost" id="check-update">Vérifier</button></div>
               <div class="setting-row"><div class="setting-copy"><b>Manifeste</b><small>Manifeste signé du canal stable ; aucune publication n’est déclenchée par cette vérification.</small></div><input id="update-url" class="mono" spellcheck="false" value="https://raw.githubusercontent.com/MzzLabs/VI-Mzz/main/updates/launcher-stable.json"></div>
-              <div class="setting-row"><div class="setting-copy"><b id="update-state">Aucun téléchargement</b><small id="update-detail">La vérification ne publie rien et ne redémarre pas le jeu.</small></div><div class="setting-control"><button class="ghost" id="download-update" hidden>Télécharger</button><button class="ghost" id="apply-update" hidden>Installer…</button></div></div>
+              <div class="setting-row"><div class="setting-copy"><b id="update-state">Aucun téléchargement</b><small id="update-detail">La vérification ne publie rien et ne redémarre pas le jeu.</small></div><div class="setting-control"><button class="ghost" id="open-release" hidden>Ouvrir GitHub</button><button class="ghost" id="download-update" hidden>Télécharger</button><button class="ghost" id="apply-update" hidden>Installer…</button></div></div>
               <div class="setting-row" id="update-runtime-row" hidden><div class="setting-copy"><b id="update-runtime-name">Runtime</b><small id="update-runtime-detail">—</small></div><button class="ghost" id="install-runtime-update" data-i18n="settings.installRuntime">Installer le runtime</button></div>
               <div class="shader-bar" id="update-progress" hidden><i id="update-bar"></i></div>
             </section>

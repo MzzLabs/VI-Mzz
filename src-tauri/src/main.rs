@@ -2146,6 +2146,9 @@ fn download_cancel() -> Result<download::DownloadStatus, String> { download::can
 #[derive(Clone, Debug, Serialize)]
 struct ArtworkState {
     cover: String,
+    ultimate: String,
+    vintage: String,
+    game_icon: String,
     background: String,
     cover_name: String,
     background_name: String,
@@ -2177,7 +2180,11 @@ fn artwork_data_url(path: &Path) -> Option<String> {
 fn artwork_snapshot() -> ArtworkState {
     let cover = artwork_file("cover");
     let background = artwork_file("background");
+    let local = |kind| artwork_file(kind).as_deref().and_then(artwork_data_url).unwrap_or_default();
     ArtworkState {
+        ultimate: local("ultimate"),
+        vintage: local("vintage"),
+        game_icon: local("game-icon"),
         cover: cover.as_deref().and_then(artwork_data_url).unwrap_or_default(),
         background: background.as_deref().and_then(artwork_data_url).unwrap_or_default(),
         cover_name: cover.and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_default(),
@@ -2185,7 +2192,7 @@ fn artwork_snapshot() -> ArtworkState {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn artwork_state() -> ArtworkState { artwork_snapshot() }
 
 #[tauri::command]
@@ -2241,8 +2248,13 @@ fn update_verify(path: String, sha256: String, signature: String, public_key: St
 }
 
 #[tauri::command]
-fn update_apply_launcher(installer: String) -> Result<(), String> {
-    update_manager::apply_launcher(&app_paths().updates_dir, Path::new(&installer))
+fn open_launcher_release() -> Result<(), String> {
+    open_path(Path::new(update_manager::GITHUB_RELEASE_PAGE))
+}
+
+#[tauri::command]
+fn update_apply_launcher(installer: String, sha256: String, signature: String) -> Result<(), String> {
+    update_manager::apply_launcher(&app_paths().updates_dir, Path::new(&installer), &sha256, &signature)
 }
 
 #[tauri::command]
@@ -6251,7 +6263,7 @@ fn main() {
             integration::runtime_preflight, integration::f1_values, integration::save_f1_values, integration::save_bindings,
             integration::select_graphics_profile, integration::latest_shader_preload,
             larp::editor::graphics_editor, larp::editor::save_graphics_editor, larp::editor::duplicate_graphics_profile,
-            stable_profile, larp::export_shared_profile, larp::import_shared_profile, trophies_view, home_trophies, ultimate::ultimate_view, ultimate::set_ultimate_tracking, ultimate::set_ultimate_acquisition, ultimate::open_ultimate_source, community::community_catalog, community::open_community_source, cache_library::graphics_libraries, cache_library::delete_graphics_library, cache_library::archive_graphics_library, data_library::data_library, data_library::archive_save_slot, data_library::delete_save_slot, data_library::open_save_slot, data_library::open_data_archive, data_library::delete_data_archive, data_library::restore_data_archive, data_library::retire_runtime, load_state, launcher_status, runtime_ui_state, complete_onboarding, client_log, restore_factory_profile, splash_step, splash_current_step, splash_close, runtime_inventory, runtime_capabilities, runtime_install_zip, runtime_install_url, runtime_activate_managed, stabilize_runtime, runtime_rollback_managed, default_runtime_info, runtime_install_start, runtime_install_status, runtime_install_cancel, runtime_install_archive, runtime_native_preload, nvidia_profile::runtime_nvidia_profile, nvidia_profile::runtime_associate_nvidia, pick_runtime_archive, runtime_discover, migration_preview, migration_apply, game_validate, download_start, download_status, download_pause, download_cancel, update_default_url, update_check, artwork_state, artwork_pick, artwork_reset, update_verify, update_apply_launcher, save_settings, detect_game_cmd, detect_runtime_cmd, list_runtimes,
+            stable_profile, larp::export_shared_profile, larp::import_shared_profile, trophies_view, home_trophies, ultimate::ultimate_view, ultimate::set_ultimate_tracking, ultimate::set_ultimate_acquisition, ultimate::open_ultimate_source, community::community_catalog, community::open_community_source, cache_library::graphics_libraries, cache_library::delete_graphics_library, cache_library::archive_graphics_library, data_library::data_library, data_library::archive_save_slot, data_library::delete_save_slot, data_library::open_save_slot, data_library::open_data_archive, data_library::delete_data_archive, data_library::restore_data_archive, data_library::retire_runtime, load_state, launcher_status, runtime_ui_state, complete_onboarding, client_log, restore_factory_profile, splash_step, splash_current_step, splash_close, runtime_inventory, runtime_capabilities, runtime_install_zip, runtime_install_url, runtime_activate_managed, stabilize_runtime, runtime_rollback_managed, default_runtime_info, runtime_install_start, runtime_install_status, runtime_install_cancel, runtime_install_archive, runtime_native_preload, nvidia_profile::runtime_nvidia_profile, nvidia_profile::runtime_associate_nvidia, pick_runtime_archive, runtime_discover, migration_preview, migration_apply, game_validate, download_start, download_status, download_pause, download_cancel, update_default_url, update_check, open_launcher_release, artwork_state, artwork_pick, artwork_reset, update_verify, update_apply_launcher, save_settings, detect_game_cmd, detect_runtime_cmd, list_runtimes,
             pick_game_folder, pick_folder, pick_runtime_file, cache_status, cache_candidates, adopt_cache, backup_cache, clear_portable_cache,
             restore_cache, open_cache, saves_status, backup_saves, restore_saves,
             export_saves, import_saves, open_saves, open_logs, open_config,

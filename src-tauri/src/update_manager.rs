@@ -11,6 +11,8 @@ use std::process::Command;
 
 pub const CURRENT_LAUNCHER: &str = env!("CARGO_PKG_VERSION");
 pub const DEFAULT_UPDATE_URL: &str = include_str!("../update-url.txt");
+pub const GITHUB_RELEASE_PAGE: &str = "https://github.com/MzzLabs/VI-Mzz/releases/latest";
+const GITHUB_RELEASE_API: &str = "https://api.github.com/repos/MzzLabs/VI-Mzz/releases/latest";
 pub const TRUSTED_UPDATE_PUBKEY: &str = include_str!("../update-pubkey.txt");
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -106,8 +108,7 @@ pub fn check_url(url: &str) -> UpdateCheck {
         Ok(output) if output.status.success() => output,
         Ok(output) => {
             if url == DEFAULT_UPDATE_URL.trim() && output.stdout.ends_with(b"\n404") {
-                out.unpublished = true;
-                return out;
+                return check_github_release(out);
             }
             out.error = format!("Téléchargement du manifeste échoué: {}", String::from_utf8_lossy(&output.stderr).trim());
             return out;
@@ -171,6 +172,55 @@ pub fn check_url(url: &str) -> UpdateCheck {
     }
 }
 
+#[derive(Deserialize)]
+struct GitHubRelease {
+    tag_name: String,
+    draft: bool,
+    prerelease: bool,
+    assets: Vec<GitHubAsset>,
+}
+
+#[derive(Deserialize)]
+struct GitHubAsset {
+    name: String,
+    size: u64,
+    state: String,
+}
+
+fn check_github_release(mut out: UpdateCheck) -> UpdateCheck {
+    out.channel = "stable".into();
+    out.source = GITHUB_RELEASE_PAGE.into();
+    let output = crate::background_command(curl())
+        .args(["--fail", "-sS", "--max-time", "10", "--max-filesize", "2097152",
+            "-A", "VI-Mzz-Launcher", "--write-out", "\\n%{http_code}", GITHUB_RELEASE_API])
+        .output();
+    let release = match output {
+        Ok(value) if value.status.success() => value.stdout.rsplitn(2, |b| *b == b'\n')
+            .nth(1).and_then(|bytes| serde_json::from_slice::<GitHubRelease>(bytes).ok()),
+        Ok(value) if value.stdout.ends_with(b"\n404") => {
+            out.unpublished = true;
+            return out;
+        }
+        _ => None,
+    };
+    let Some(release) = release else {
+        out.error = "Impossible de vérifier les releases du launcher sur GitHub.".into();
+        return out;
+    };
+    if release.draft || release.prerelease || !release.assets.iter().any(|asset|
+        asset.name.to_ascii_lowercase().ends_with("_x64-setup.exe") && asset.size > 0 && asset.state == "uploaded")
+    {
+        out.unpublished = true;
+        return out;
+    }
+    out.latest = release.tag_name;
+    out.available = version_gt(&out.latest, CURRENT_LAUNCHER);
+    if out.available {
+        out.notes = "L’installateur est disponible sur GitHub.".into();
+    }
+    out
+}
+
 pub fn version_gt(candidate: &str, current: &str) -> bool {
     let Ok(candidate) = semver::Version::parse(candidate.trim_start_matches('v')) else { return false };
     let Ok(current) = semver::Version::parse(current.trim_start_matches('v')) else { return false };
@@ -217,8 +267,9 @@ pub fn verify_artifact(path: &Path, sha256: &str, signature: &str, public_key: &
 
 /// Explicit, user-triggered launcher replacement. The installer path must stay
 /// inside the launcher's updates directory.
-pub fn apply_launcher(updates_root: &Path, installer: &Path) -> Result<(), String> {
+pub fn apply_launcher(updates_root: &Path, installer: &Path, sha256: &str, signature: &str) -> Result<(), String> {
     let installer = validated_installer(updates_root, installer)?;
+    verify_artifact(&installer, sha256, signature, "")?;
     launch_installer(&installer)?;
     crate::logging::event("updates", "info", "installer_launched", serde_json::json!({"installer": installer.display().to_string()}));
     std::process::exit(0);

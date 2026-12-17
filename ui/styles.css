@@ -758,6 +758,7 @@ select option { background: #101218; color: var(--text); }
 
 .side-actions { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
 .side-actions .settings-entry { flex: 1 1 auto; min-width: 0; }
+.update-bell[hidden] { display: none; }
 .update-bell { position: relative; width: 100%; }
 .update-bell:hover, .update-bell:focus-visible { background: rgba(255,255,255,.065); color: #fff; opacity: 1; outline: none; }
 .update-bell.downloading { color: var(--gold); opacity: 1; }

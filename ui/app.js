@@ -802,24 +802,14 @@ async function applyArtwork(force = false) {
   if (artworkLoaded && !force) return;
   try {
     const art = await invoke("artwork_state");
-    const local = $("cover-local");
-    const logo = document.querySelector(".cover-logo");
-    const title = document.querySelector(".cover-title");
-    const sub = document.querySelector(".cover-sub");
-    const bg = document.querySelector(".cover-bg");
-    if (art.cover && local) {
-      local.src = art.cover;
-      local.hidden = false;
-      if (bg) bg.hidden = true;
-      if (logo) logo.hidden = true;
-      if (title) title.hidden = true;
-      if (sub) sub.hidden = true;
-    } else {
-      if (local) { local.hidden = true; local.removeAttribute("src"); }
-      if (bg) bg.hidden = false;
-      if (logo) logo.hidden = false;
-      if (title) title.hidden = false;
-      if (sub) sub.hidden = false;
+    window.mzzArtwork = art;
+    $("cover-local").src = art.cover || "assets/cover-mzz.svg";
+    $("trophies-art").src = art.game_icon || art.cover || "assets/cover-mzz.svg";
+    for (const img of document.querySelectorAll("img[data-pack-art]")) {
+      const image = art[img.dataset.packArt];
+      if (image) { img.src = image; img.hidden = false; }
+      const fallback = img.nextElementSibling;
+      if (fallback) fallback.hidden = Boolean(image);
     }
     if (art.background) document.documentElement.style.setProperty("--wallpaper-image", `url("${art.background}")`);
     else document.documentElement.style.removeProperty("--wallpaper-image");
@@ -1405,7 +1395,7 @@ function setUpdateBell(available, latest = "") {
   const bell = $("update-bell");
   if (!bell) return;
   const downloading = false;
-  bell.hidden = false;
+  bell.hidden = !available;
   bell.classList.toggle("available", available);
   bell.classList.toggle("downloading", downloading);
   bell.title = downloading ? "Téléchargement en cours" : (available ? `Mise à jour ${latest} disponible` : "Mises à jour");
@@ -1448,11 +1438,15 @@ async function checkForUpdates({ silent = false } = {}) {
     renderUpdatePopover();
     if (result.error) {
       if (!silent) $("update-result").textContent = `Erreur : ${result.error}`;
+      $("open-release").hidden = true;
+      $("download-update").hidden = true;
+      $("apply-update").hidden = true;
       setUpdateBell(false);
       return;
     }
     setUpdateBell(result.available, result.latest);
-    $("download-update").hidden = !result.available;
+    $("download-update").hidden = !result.available || !result.launcher_url;
+    $("open-release").hidden = !result.available || Boolean(result.launcher_url);
     $("apply-update").hidden = true;
     const runtimeRow = $("update-runtime-row");
     const runtimeUrl = result.runtime_url || "";
@@ -1582,6 +1576,7 @@ $("check-update")?.addEventListener("click", () => checkForUpdates({ silent: fal
 $("update-bell")?.addEventListener("click", (event) => {
   event.stopPropagation();
   toggleUpdatePopover();
+  if (!$("update-popover").hidden) checkForUpdates({ silent: false });
 });
 $("update-popover-close")?.addEventListener("click", () => toggleUpdatePopover(false));
 $("update-popover-check-btn")?.addEventListener("click", () => checkForUpdates({ silent: false }));
@@ -1600,6 +1595,11 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") toggleUpdatePopover(false);
 });
 $("update-bell")?.addEventListener("mouseenter", () => { if (lastUpdate?.latest) $("update-bell").title = `Mise à jour ${lastUpdate.latest} disponible`; });
+
+$("open-release")?.addEventListener("click", async () => {
+  try { await invoke("open_launcher_release"); }
+  catch (error) { toast(String(error)); }
+});
 
 $("download-update")?.addEventListener("click", async () => {
   if (!lastUpdate?.launcher_url) return;
@@ -1635,7 +1635,7 @@ $("apply-update")?.addEventListener("click", async () => {
   const ok = await confirmAction("Installer la mise à jour", "<p>Le launcher va être fermé et remplacé par l’installateur téléchargé.</p><p class=\"modal-note\">Le jeu ne sera pas lancé automatiquement. L’installateur doit avoir été vérifié.</p>", "Installer", true);
   if (!ok) return;
   try {
-    await invoke("update_apply_launcher", { installer: status.destination });
+    await invoke("update_apply_launcher", { installer: status.destination, sha256: lastUpdate?.launcher_sha256 || "", signature: lastUpdate?.launcher_signature || "" });
     toast("Installateur lancé. Le launcher peut être fermé.");
   } catch (error) { toast(`Mise à jour : ${error?.message ?? error}`); }
 });

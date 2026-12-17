@@ -104,13 +104,15 @@ function renderUltimate() {
     const art = new Image();
     art.className = "ultimate-pack-art";
     art.alt = pack.name;
-    art.addEventListener("error", () => {
-      const fallback = document.createElement("h2");
-      fallback.className = "ultimate-pack-art-fallback";
-      fallback.textContent = pack.name;
-      art.replaceWith(fallback);
-    }, { once: true });
-    art.src = "assets/ultimate-local/" + pack.id + ".png";
+    art.dataset.packArt = pack.id === "ultimate" ? "ultimate" : "vintage";
+    const fallback = document.createElement("h2");
+    fallback.className = "ultimate-pack-art-fallback";
+    fallback.textContent = pack.name;
+    const image = window.mzzArtwork?.[art.dataset.packArt];
+    art.hidden = !image;
+    fallback.hidden = Boolean(image);
+    art.addEventListener("error", () => { art.hidden = true; fallback.hidden = false; });
+    if (image) art.src = image;
     const label = document.createElement("label");
     label.className = "ultimate-track";
     const track = document.createElement("input");
@@ -121,7 +123,7 @@ function renderUltimate() {
     const status = document.createElement("small");
     status.className = "ultimate-pack-status";
     status.id = "ultimate-session-" + pack.id;
-    panel.append(art, label, status);
+    panel.append(art, fallback, label, status);
     track.onchange = async () => {
       track.disabled = true;
       try { await invoke("set_ultimate_tracking", { pack: pack.id, tracked: track.checked }); }

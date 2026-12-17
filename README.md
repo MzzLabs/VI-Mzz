@@ -1,4 +1,4 @@
-# VI Mzz Launcher 1.1.44
+# VI Mzz Launcher 1.1.45
 
 Windows x64 launcher for managing installed runtimes and graphics profiles. The user supplies the game installation. Check the version of any installer against this checkout.
 
@@ -29,3 +29,11 @@ GPL-3.0-or-later. See LICENSE, NOTICE, PROVENANCE.md and THIRD-PARTY-NOTICES.md.
 ## Stable MZZ 0.0.3
 
 Use the [native session contract](docs/larp-native-session.md). The [Balanced reference](docs/presets/mzz-003-stable.ini) supersedes the earlier Quality trial. The [FSR 2x comparison](docs/presets/mzz-003-stable-fsr2x.ini) keeps DLSS Balanced for scaling. Both files describe native INI values. They are separate from launcher profile JSON. Preserve personal settings and use a separate test profile.
+
+## Windows updates
+
+The launcher checks the signed stable manifest and falls back to the public GitHub release. When the release supplies a Windows x64 installer, the sidebar shows the update to users on an older version. The GitHub button opens the release for manual installation. Installation from within the launcher requires a trusted signature and SHA-256.
+
+Maintainers can run **Windows release** on a stable version tag. Enable publish to test, build and publish the Windows installer with its SHA-256 checksum. Local artwork can be supplied as cover.png, game-icon.png, ultimate.png and vintage.png under the launcher data folder artwork. These assets stay on the user's PC.
+
+
