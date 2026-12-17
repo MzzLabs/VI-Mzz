@@ -1,6 +1,11 @@
 name: Windows release
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a tested installer from the selected version tag
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -55,3 +60,4 @@ jobs:
           "$sum  $($installer[0].Name)" | Set-Content release/SHA256SUMS.txt -Encoding ascii
           gh release create $tag --repo $env:GITHUB_REPOSITORY --verify-tag --latest --generate-notes --title "VI Mzz Launcher $version" $installer[0].FullName release/SHA256SUMS.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
