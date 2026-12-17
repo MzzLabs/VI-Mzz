@@ -16,3 +16,4 @@ la fermeture normale de la fenêtre. La commande d’arrêt forcé reste distinc
 Larp More Better 0.6.3 prend en charge ce contrat. La validation en jeu doit
 couvrir le deuxième écran, la fermeture depuis le launcher et le redémarrage
 sur le même cache.
+Le choix transmis par LARP_MONITOR ne garantit pas la position finale. Vérifier le moniteur effectif après création de la fenêtre, particulièrement en plein écran sur une TV secondaire. Une session a nécessité un repositionnement manuel.
