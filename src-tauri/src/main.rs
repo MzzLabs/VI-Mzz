@@ -2076,16 +2076,17 @@ fn runtime_activate_managed(id: String) -> Result<AppState, String> {
     let records = runtime_manager::inventory(&paths, &settings.runtime_path, &settings.runtime_sha);
     let record = records.into_iter().find(|record| record.id == id).ok_or("runtime inconnu")?;
     runtime_manager::verify_launch(&paths, Path::new(&record.path), &hash_file(Path::new(&record.path)))?;
-    runtime_manager::activate(&paths, &record)?;
     if runtime_manager::configured_family(Path::new(&record.path)).is_some()
         || larp::is_runtime_name(Path::new(&record.path).file_name().and_then(|name| name.to_str()).unwrap_or_default()) {
         runtime_manager::activate_settings(&paths, &record)?;
+        runtime_manager::activate(&paths, &record)?;
         return Ok(app_state(load_settings()));
     }
     let mut source = settings;
     source.runtime_path = record.path.clone();
     source.runtime_sha = record.sha256.clone();
     let stable = deploy_stable_runtime(&source, Path::new(&record.path))?;
+    runtime_manager::activate(&paths, &record)?;
     logging::event("runtime", "info", "managed_runtime_activated", serde_json::json!({"id": id, "sha256": record.sha256, "stable": stable.display().to_string()}));
     Ok(app_state(load_settings()))
 }
@@ -2102,7 +2103,11 @@ fn runtime_rollback_managed() -> Result<AppState, String> {
         .into_iter().find(|record| record.path.eq_ignore_ascii_case(path)
             && record.sha256.eq_ignore_ascii_case(sha))
         .ok_or("La version précédente ne figure plus dans la bibliothèque.")?;
-    runtime_manager::verify_launch(&paths, Path::new(&record.path), &record.sha256)?;
+    let actual = hash_file(Path::new(&record.path));
+    if actual.is_empty() || !actual.eq_ignore_ascii_case(&record.sha256) {
+        return Err("Le renderer précédent a changé.".into());
+    }
+    runtime_manager::verify_launch(&paths, Path::new(&record.path), &actual)?;
     if runtime_manager::configured_family(Path::new(&record.path)).is_some()
         || larp::is_runtime_name(Path::new(&record.path).file_name().and_then(|name| name.to_str()).unwrap_or_default()) {
         runtime_manager::activate_settings(&paths, &record)?;

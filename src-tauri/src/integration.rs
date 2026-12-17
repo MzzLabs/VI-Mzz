@@ -336,12 +336,54 @@ pub fn runtime_preflight(settings: Settings) -> Result<RuntimePreflight, String>
     Ok(result)
 }
 
+fn library_preflight(settings: &Settings) -> Result<serde_json::Value, String> {
+    let paths = crate::app_paths();
+    let mut launch = settings.clone();
+    let records = crate::runtime_manager::inventory(&paths, &settings.runtime_path, &settings.runtime_sha);
+    let managed = records.iter().filter(|record| record.managed
+        && (record.active || record.id.starts_with("mzz-00")));
+    let mut proven = Vec::new();
+    for record in managed {
+        let exe = Path::new(&record.path);
+        let actual = crate::hash_file(exe);
+        let manifest = crate::runtime_manager::verify_launch(&paths, exe, &actual)?
+            .ok_or("Enregistrement du runtime absent.")?;
+        if !actual.eq_ignore_ascii_case(&record.sha256) {
+            return Err("Empreinte du renderer incohérente.".into());
+        }
+        launch.runtime_path = record.path.clone();
+        launch.runtime_sha = actual.clone();
+        launch.profile = if record.active { settings.profile.clone() } else { "stable".into() };
+        let profile = crate::larp::profile_snapshot(&paths.data_root, &launch)?;
+        let cache = Path::new(&profile.cache_dir);
+        let data = Path::new(&profile.data_dir);
+        if !cache.starts_with(&paths.data_root) || !cache.is_dir()
+            || !data.starts_with(&paths.data_root) || !data.join("7952987A/saves").is_dir() {
+            return Err(format!("Bibliothèque ou sauvegardes introuvables pour {}.", record.version));
+        }
+        proven.push(serde_json::json!({
+            "version": record.version,
+            "renderer": exe,
+            "sha256": actual,
+            "translator": manifest.translator,
+            "profile": launch.profile,
+            "cache": cache,
+            "saves": data.join("7952987A/saves"),
+            "active": record.active,
+        }));
+    }
+    if !proven.iter().any(|entry| entry["active"] == true) {
+        return Err("Runtime actif absent de la bibliothèque.".into());
+    }
+    Ok(serde_json::json!({"runtimes": proven, "monitor": settings.monitor}))
+}
+
 pub fn cli_preflight() -> bool {
     let mut args = std::env::args().skip(1);
     let action = args.next();
     if !matches!(
         action.as_deref(),
-        Some("--mzz-preflight" | "--mzz-preload-dry-run" | "--mzz-status" | "--mzz-profile-selftest")
+        Some("--mzz-preflight" | "--mzz-preload-dry-run" | "--mzz-status" | "--mzz-profile-selftest" | "--mzz-library-preflight")
     ) {
         return false;
     }
@@ -351,6 +393,8 @@ pub fn cli_preflight() -> bool {
     let mode = restarting.then(|| args.next().unwrap_or_else(|| "only".into()));
     let result = if action.as_deref() == Some("--mzz-profile-selftest") {
         profile_selftest().map(|_| serde_json::json!({"profiles_roundtrip": true}))
+    } else if action.as_deref() == Some("--mzz-library-preflight") {
+        library_preflight(&settings)
     } else if action.as_deref() == Some("--mzz-status") {
         let runtimes: Vec<serde_json::Value> = crate::runtime_manager::inventory(
             &crate::app_paths(),

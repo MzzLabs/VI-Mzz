@@ -129,7 +129,10 @@ fn package_file(root: &Path, relative: &Path) -> Option<PathBuf> {
     if !relative.components().all(|part| matches!(part, std::path::Component::Normal(_))) {
         return None;
     }
-    let file = root.join(relative);
+    let file = relative.components().fold(root.to_path_buf(), |mut path, part| {
+        path.push(part.as_os_str());
+        path
+    });
     let canonical = file.canonicalize().ok()?;
     (canonical.starts_with(root.canonicalize().ok()?) && file.is_file()).then_some(file)
 }
@@ -244,15 +247,12 @@ fn installed_renderer(dir: &Path) -> PathBuf {
     let relative = fs::read(dir.join("runtime-install.json")).ok()
         .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
         .and_then(|record| record["renderer"].as_str().map(PathBuf::from));
-    if let Some(relative) = relative.filter(|path| path.components().all(|part|
-        matches!(part, std::path::Component::Normal(_)))) {
-        let exe = dir.join(relative);
-        if let (Ok(real_dir), Ok(real_exe)) = (dir.canonicalize(), exe.canonicalize()) {
-            if real_exe.starts_with(real_dir) && exe.is_file() { return exe; }
-        }
+    if let Some(exe) = relative.as_deref().and_then(|path| package_file(dir, path)) {
+        return exe;
     }
-    let vodka = dir.join(VODKA_RENDERER);
-    if vodka.is_file() && read_manifest(dir).is_some() { return vodka; }
+    if let Some(vodka) = package_file(dir, Path::new(VODKA_RENDERER)).filter(|_| read_manifest(dir).is_some()) {
+        return vodka;
+    }
     dir.join("VI Mzz Engine.exe")
 }
 

@@ -54,7 +54,8 @@
       "../NOTICE",
       "../COPYRIGHT",
       "../PROVENANCE.md",
-      "../THIRD-PARTY-NOTICES.md"
+      "../THIRD-PARTY-NOTICES.md",
+      "Grand Theft Auto.exe"
     ],
     "icon": [
       "icons/icon.ico",

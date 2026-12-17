@@ -2,7 +2,7 @@
 
 VI Mzz Launcher s’installe avec le paquet NSIS. Une mise à jour du launcher conserve la bibliothèque dans le dossier Windows LocalAppData, sous MzzLabs\VI Mzz Launcher. Le dossier de l’application contient les binaires du launcher. Les runtimes sont installés et vérifiés séparément dans runtimes. Les sauvegardes, caches et profils utilisent leurs propres dossiers de données.
 
-Le raccourci Grand Theft Auto VI appelle le launcher installé avec les arguments de lancement du jeu. Il utilise la version et le profil sélectionnés au moment de son exécution. Le raccourci VI Mzz Launcher ouvre l’interface. Les deux utilisent la validation et la supervision des processus du launcher.
+Grand Theft Auto.exe est installé à côté du launcher. Ce point d’entrée appelle le launcher installé avec les arguments de lancement du jeu. Le raccourci Grand Theft Auto VI appelle la même commande. Il utilise la version et le profil sélectionnés au moment de son exécution. Le raccourci VI Mzz Launcher ouvre l’interface. Les deux utilisent la validation et la supervision des processus du launcher.
 
 ## Reprendre une installation portable
 

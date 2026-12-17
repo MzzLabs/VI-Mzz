@@ -5,3 +5,5 @@
 /deploy-local.ps1
 /package-low-latency.mjs
 /refresh-final.mjs
+/src-tauri/Grand Theft Auto.exe
+/src-tauri/Grand Theft Auto.pdb
