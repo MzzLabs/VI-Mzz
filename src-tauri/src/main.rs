@@ -5083,6 +5083,15 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     let inherited_log = std::env::var("RUST_LOG").unwrap_or_default();
     let log_filter = inherited_log.trim();
     let log_filter = if log_filter.is_empty() { "info" } else { log_filter };
+    let measured;
+    let log_filter = if manifest.as_ref().is_some_and(|entry| entry.build_id == "mzz-dstorage-077") {
+        // Request aggregate queue reports, never a trace of every file read.
+        cmd.env("LARP_THIN_TRACE_MS", "25");
+        measured = format!("{log_filter},larp_hle::modules::dstorage::stats=debug");
+        measured.as_str()
+    } else {
+        log_filter
+    };
 
     if qualification {
         let evidence = log_path.parent().expect("qualification log directory");

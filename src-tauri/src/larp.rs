@@ -1096,6 +1096,17 @@ mod tests {
             assert_eq!(get("LARP_KEPT_MIPS_MB"), expected);
             assert_eq!(get("LARP_THIN_STREAM_YIELD"), enabled.then_some("1"));
         }
+        profile.kept_mips_mb = 512;
+        for rt in ["hardware", "off"] {
+            for enabled in [false, true] {
+                profile.rt = rt.into();
+                profile.thin_stream_yield = enabled;
+                let command = renderer_command(&settings, &profile);
+                assert!(command.get_envs().any(|(k, v)| k == "LARP_RT" && v == Some(std::ffi::OsStr::new(rt))));
+                assert_eq!(streaming_summary(&command),
+                    format!("kept_mips_mb=512 thin_stream_yield={}", if enabled { "1" } else { "default" }));
+            }
+        }
         fs::remove_dir_all(dir).unwrap();
     }
 
