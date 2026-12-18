@@ -784,8 +784,12 @@ pub fn env(settings: &Settings, profile: &Profile) -> Vec<(String, String)> {
         ("LARP_PERF_OVERLAY".into(), profile.perf_overlay.clone()),
     ];
     if profile.native_picture_settings {
+        // VODKA ignores resolution in settings.ini. Only the launch environment selects output size.
+        if Kind::of(runtime) != Kind::Vodka {
+            env.retain(|(key, _)| key != "LARP_RESOLUTION");
+        }
         env.retain(|(key, _)| !matches!(key.as_str(),
-            "LARP_RESOLUTION" | "LARP_FRAME_GENERATION" | "LARP_DISPLAY_MODE" | "LARP_UPSCALER"
+            "LARP_FRAME_GENERATION" | "LARP_DISPLAY_MODE" | "LARP_UPSCALER"
             | "LARP_UPSCALER_SCALE" | "LARP_FRAME_RATE" | "LARP_REFLEX"));
     }
     if profile.dualsense_triggers {
@@ -1062,7 +1066,14 @@ mod tests {
         let mut profile = default_for(&runtime);
         profile.native_picture_settings = true;
         let environment = env(&settings, &profile);
-        for key in ["LARP_RESOLUTION", "LARP_FRAME_GENERATION", "LARP_DISPLAY_MODE", "LARP_UPSCALER",
+        for size in ["1920x1080", "2560x1440"] {
+            profile.resolution = size.into();
+            let vars = env(&settings, &profile);
+            let sizes: Vec<_> = vars.iter().filter(|(k, _)| k == "LARP_RESOLUTION")
+                .map(|(_, v)| v.as_str()).collect();
+            assert_eq!(sizes, vec![size]);
+        }
+        for key in ["LARP_FRAME_GENERATION", "LARP_DISPLAY_MODE", "LARP_UPSCALER",
             "LARP_UPSCALER_SCALE", "LARP_FRAME_RATE", "LARP_REFLEX"] {
             assert!(environment.iter().all(|(name, _)| name != key));
         }
