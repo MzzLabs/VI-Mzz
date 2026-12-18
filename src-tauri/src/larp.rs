@@ -114,6 +114,10 @@ pub struct Profile {
     /// the Mzz Stable while the NVIDIA block artifacts are open upstream.
     pub promote_bindings: bool,
     pub thin_early_priority: bool,
+    /// Optional retained texture mip budget in MiB. Zero leaves VODKA on Auto.
+    pub kept_mips_mb: u16,
+    /// Allow VODKA to yield translation work under streaming pressure.
+    pub thin_stream_yield: bool,
     pub native_picture_settings: bool,
 }
 
@@ -154,6 +158,8 @@ impl Default for Profile {
             dlss_int8: String::new(),
             promote_bindings: false,
             thin_early_priority: false,
+            kept_mips_mb: 0,
+            thin_stream_yield: false,
             native_picture_settings: false,
         }
     }
@@ -876,6 +882,13 @@ pub fn env(settings: &Settings, profile: &Profile) -> Vec<(String, String)> {
             env.push(("LARP_NV_COMPILER_PRIO".into(), profile.nv_compiler_prio.clone()));
             env.push(("LARP_LAZY_PIPELINES".into(), profile.lazy_pipelines.clone()));
             env.push(("LARP_DSTORAGE_CACHE_GB".into(), profile.dstorage_cache_gb.clone()));
+            // Process-local only. renderer_command clears inherited LARP_* first.
+            if matches!(profile.kept_mips_mb, 512 | 768) {
+                env.push(("LARP_KEPT_MIPS_MB".into(), profile.kept_mips_mb.to_string()));
+            }
+            if profile.thin_stream_yield {
+                env.push(("LARP_THIN_STREAM_YIELD".into(), "1".into()));
+            }
             if !profile.overlay_theme.is_empty() {
                 env.push(("LARP_OVERLAY_THEME".into(), profile.overlay_theme.clone()));
             }
@@ -891,6 +904,14 @@ pub fn env(settings: &Settings, profile: &Profile) -> Vec<(String, String)> {
         }
     }
     env
+}
+
+pub fn streaming_summary(command: &std::process::Command) -> String {
+    let get = |key: &str| command.get_envs().find(|(k,_)| *k == key)
+        .and_then(|(_,v)| v).and_then(|v| v.to_str());
+    format!("kept_mips_mb={} thin_stream_yield={}",
+        get("LARP_KEPT_MIPS_MB").unwrap_or("auto"),
+        get("LARP_THIN_STREAM_YIELD").unwrap_or("default"))
 }
 
 pub fn renderer_command(settings: &Settings, profile: &Profile) -> std::process::Command {
@@ -1054,6 +1075,28 @@ mod tests {
         legacy.native_picture_settings = false;
         assert_eq!(read_native_picture(legacy).upscaler, "dlss");
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn streaming_controls_are_scoped_to_the_vodka_profile() {
+        let dir = std::env::temp_dir().join(format!("mzz-stream-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("vodka-launcher.exe"), []).unwrap();
+        let runtime = dir.join("Grand Theft Auto VI.exe");
+        let settings = settings(runtime.to_str().unwrap());
+        let mut profile = default_for(&runtime);
+        for (budget, enabled, expected) in [(0, false, None), (512, false, Some("512")),
+            (768, true, Some("768")), (65535, false, None), (0, false, None)] {
+            profile.kept_mips_mb = budget;
+            profile.thin_stream_yield = enabled;
+            let p: Profile = serde_json::from_slice(&serde_json::to_vec(&profile).unwrap()).unwrap();
+            let command = renderer_command(&settings, &p);
+            let get = |key: &str| command.get_envs().find(|(k,_)| *k == key)
+                .and_then(|(_,v)| v).and_then(|v| v.to_str());
+            assert_eq!(get("LARP_KEPT_MIPS_MB"), expected);
+            assert_eq!(get("LARP_THIN_STREAM_YIELD"), enabled.then_some("1"));
+        }
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

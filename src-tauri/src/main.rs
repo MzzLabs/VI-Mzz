@@ -5065,6 +5065,11 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     let log_err = log.try_clone().map_err(|error| error.to_string())?;
     let args = larp::play_args(&settings, Path::new(&game.exe), &profile);
     let mut cmd = larp::renderer_command(&settings, &profile);
+    if larp::Kind::of(exe) == larp::Kind::Vodka {
+        use std::io::Write as _;
+        let _ = writeln!(log, "MZZ requested profile={:?} console={} rt={} streaming={}",
+            settings.profile, profile.console, profile.rt, larp::streaming_summary(&cmd));
+    }
     let monitor = runtime_monitor_override(&settings, &profile).unwrap_or_else(|| settings.monitor.clone());
     let stop_file = log_path.with_extension("native-stop");
     if native_session {

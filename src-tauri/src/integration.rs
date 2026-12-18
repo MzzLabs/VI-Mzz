@@ -367,6 +367,12 @@ fn library_preflight(settings: &Settings) -> Result<serde_json::Value, String> {
             "sha256": actual,
             "translator": manifest.translator,
             "profile": launch.profile,
+            "console": profile.console,
+            "resolution": profile.resolution,
+            "rt": profile.rt,
+            "frame_generation": profile.frame_generation,
+            "streaming_requested": crate::larp::streaming_summary(
+                &crate::larp::renderer_command(&launch, &profile)),
             "cache": cache,
             "saves": data.join("7952987A/saves"),
             "active": record.active,
