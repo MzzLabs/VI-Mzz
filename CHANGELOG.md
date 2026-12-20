@@ -1,3 +1,9 @@
+# 1.1.54
+
+- Accueil Mzz rééquilibré et raccourci GTA VI dans la barre latérale.
+- Journal de missions en lecture seule et paramètres de démarrage Series S, Series X et PS5 Pro pour Vodka.
+- Fenêtre par défaut agrandie et défilement aligné.
+
 # Changelog
 
 ## 1.0.17 (technical package 1.1.17) — Retrait de la section Mods

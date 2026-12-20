@@ -181,6 +181,7 @@ pub fn save_graphics_editor(
     launch: LaunchGraphics,
     preset: Option<String>,
     scale: Option<String>,
+    console_preset: Option<String>,
 ) -> Result<(), String> {
     let _guard = crate::data_library::lock_idle()?;
     let settings = crate::load_settings();
@@ -241,7 +242,70 @@ pub fn save_graphics_editor(
         .as_deref()
         .map(|bytes| std::str::from_utf8(bytes).expect("validated UTF-8"))
         .unwrap_or(&fallback);
-    let desired = patch_ini(text, &changes);
+    // Vodka's PS5 Pro preset uses the Series X base with these detail overrides.
+    let pro: &[(&str, &str)] = &[
+        ("bvh_quality", "ultra"),
+        ("rt_directional_shadows", "low"),
+        ("rt_lod_light_shadows", "on"),
+        ("rt_dynamic_shadows", "on"),
+        ("global_illumination_quality", "high"),
+        ("reflection_quality", "high"),
+        ("mirror_quality", "high"),
+        ("directional_shadow_quality", "high"),
+        ("local_shadow_quality", "high"),
+        ("shadow_soft_shadows", "high"),
+        ("directional_screen_space_shadow_quality", "2"),
+        ("lighting_quality", "high"),
+        ("particle_quality", "high"),
+        ("subsurface_scatter_quality", "high"),
+        ("tessellation", "high"),
+        ("texture_quality", "high"),
+        ("volumetrics_quality", "medium"),
+        ("water_quality", "high"),
+        ("async_compute_enabled", "on"),
+        ("damage_models_enabled", "on"),
+        ("decal_quality", "high"),
+        ("decoration_resolution_shift", "0"),
+        ("deepsurface_quality", "high"),
+        ("fur_display_quality", "high"),
+        ("hair_gpu_memory_budget", "high"),
+        ("hair_simulation_quality", "high"),
+        ("texture_streaming_quality", "medium"),
+        ("ped_max_texture_quality", "high"),
+        ("ped_prop_max_texture_quality", "high"),
+        ("pom_quality", "high"),
+        ("shadow_alpha_shadow_quality", "high"),
+        ("shadow_alpha_tinted_shadows", "on"),
+        ("shadow_grass_shadows", "high"),
+        ("shadow_long_shadows", "on"),
+        ("shadow_particle_shadows", "on"),
+        ("tree_tessellation_enabled", "off"),
+        ("vehicle_max_texture_quality", "ultra"),
+        ("vehicle_hd_count", "2"),
+        ("volumetrics_lighting_quality", "medium"),
+        ("volumetrics_raymarch_resolution_unclamped", "on"),
+        ("water_lighting_quality", "high"),
+        ("water_simulation_quality", "high"),
+        ("water_surface_wave_sim_quality", "high"),
+        ("weapon_max_texture_quality", "medium"),
+        ("map_msaa", "on"),
+        ("vrs_enabled", "on"),
+        ("timecycle_quality", "medium"),
+    ];
+    let desired = match console_preset.as_deref() {
+        Some("ps5-pro") if launch.console == "series-x" => patch_ini(text, pro),
+        Some("series-s" | "series-x") => {
+            // Remove overrides still matching the Pro preset. Preserve manual edits.
+            let reset: Vec<_> = pro.iter().filter(|(key, value)| option(text, key).as_deref() == Some(*value))
+                .map(|(key, _)| (*key, "default")).collect();
+            let from_pro = option(text, "bvh_quality").as_deref() == Some("ultra")
+                && option(text, "vehicle_max_texture_quality").as_deref() == Some("ultra");
+            if from_pro { patch_ini(text, &reset) } else { text.to_owned() }
+        }
+        None => text.to_owned(),
+        _ => return Err("Préréglage console invalide.".into()),
+    };
+    let desired = patch_ini(&desired, &changes);
     profile.console = launch.console;
     profile.resolution = launch.resolution;
     profile.dlss_preset = launch.dlss_preset;

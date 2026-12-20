@@ -479,11 +479,14 @@ fn read_impl(path: &Path, key_root: &Path, expected_sha: Option<&str>) -> Detail
         Ok(jsav) => jsav,
         Err(problem) => return DetailedData::unavailable(problem),
     };
-    let mut data = match parse_body(&jsav) {
-        Ok(root) => from_root(&root),
-        Err(problem) => DetailedData::unavailable(problem),
+    let parsed = parse_body(&jsav);
+    let mut data = match &parsed {
+        Ok(root) => from_root(root),
+        Err(problem) => DetailedData::unavailable(problem.clone()),
     };
     data.progress = crate::save_progress::read(&jsav);
+    let mission_stats = parsed.as_ref().ok().and_then(Stats::parse);
+    data.progress.build_missions(|base, owner| mission_stats.as_ref()?.get(base, 0, owner));
     data
 }
 

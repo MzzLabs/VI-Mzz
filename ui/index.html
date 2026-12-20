@@ -47,6 +47,10 @@
       <div class="side-foot">
         <div class="side-actions">
         <button class="nav-item update-bell" id="update-bell" hidden title="Mises à jour" aria-label="Mises à jour"><span class="update-dot"></span><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg></span><span class="label" data-i18n="nav.updates">Mises à jour</span></button>
+        <button class="nav-item side-game" id="side-game" data-section="home" type="button" title="Grand Theft Auto VI" aria-label="Grand Theft Auto VI">
+          <img id="side-game-icon" src="assets/cover-mzz.svg" alt="" draggable="false">
+          <span class="label"><strong>Grand Theft Auto VI</strong><small id="side-game-running" hidden>En cours de jeu</small></span>
+        </button>
         <button class="nav-item settings-entry" data-section="settings" data-i18n-title="nav.settings" title="Paramètres">
           <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1z"/></svg></span><span class="label" data-i18n="nav.settings">Paramètres</span>
         </button>
@@ -88,12 +92,19 @@
 
       <section class="view home-view" id="view-home">
         <div class="home-panel">
-          <div class="home-main">
-            <div class="home-left">
-              <figure class="cover">
+          <div class="home-hero">
+            <figure class="cover">
                 <img class="cover-image" id="cover-local" src="assets/cover-mzz.svg" alt="VI Mzz" draggable="false">
               </figure>
-
+            <div class="home-hero-copy">
+              <p class="eyebrow">MZZ EDITION / PC</p>
+              <h1 class="home-title">Grand Theft Auto VI</h1>
+              <div class="runtime-tags" id="home-badges" hidden>
+                <span class="runtime-platform" id="home-platform" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h9v8H2zm11 0h9v8h-9zM2 13h9v8H2zm11 0h9v8h-9z"/></svg> Windows</span>
+                <span class="runtime-platform nvidia" id="home-nvidia" hidden><img src="assets/community/nvidia.svg" alt="" width="17" height="17"> NVIDIA RTX</span>
+                <span class="runtime-platform runtime-rt" id="home-rt" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="4"/></svg> <span></span></span>
+                <button class="runtime-platform home-edition" id="home-edition" type="button" title="Consulter les extensions" hidden></button>
+              </div>
               <div class="home-playrow">
                 <div class="play-split">
                   <button class="play" id="play" type="button" disabled>
@@ -108,28 +119,21 @@
                   <button id="open-saves-menu" data-i18n="home.openSaves">Ouvrir le dossier de sauvegarde</button>
                 </div>
               </div>
-
               <label class="field home-profile-field">
                 <span data-i18n="home.profile">Profil graphique</span>
                 <select id="home-profile" aria-label="Profil graphique"></select>
               </label>
-
-
-            </div>
-
-            <aside class="home-right">
+              <p class="play-reason" id="play-reason">Sélectionne le dossier du jeu pour commencer.</p>
               <div class="runtime-inline-progress" id="home-runtime-progress" hidden>
                 <div class="shader-bar"><i id="home-runtime-bar"></i></div>
                 <small id="home-runtime-label">—</small>
                 <button class="ghost tiny" id="home-runtime-cancel" type="button">Annuler</button>
               </div>
-
-              <div class="runtime-tags" id="home-badges" hidden>
-                <span class="runtime-platform" id="home-platform" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h9v8H2zm11 0h9v8h-9zM2 13h9v8H2zm11 0h9v8h-9z"/></svg> Windows</span>
-                <span class="runtime-platform nvidia" id="home-nvidia" hidden><img src="assets/community/nvidia.svg" alt="" width="17" height="17"> NVIDIA RTX</span>
-                <span class="runtime-platform runtime-rt" id="home-rt" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="4"/></svg> <span></span></span>
-                <button class="runtime-platform home-edition" id="home-edition" type="button" title="Consulter les extensions" hidden></button>
-              </div>
+            </div>
+          </div>
+          <div class="home-sections">
+            <section class="home-configuration" aria-labelledby="home-configuration-title">
+              <h2 id="home-configuration-title">Configuration</h2>
               <div class="home-cards">
                 <button class="status-card" id="fix-runtime" type="button">
                   <span class="status-icon"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z M3 12l9 5 9-5M3 16l9 5 9-5"/></svg></span>
@@ -166,8 +170,25 @@
                   <svg class="status-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
                 </button>
               </div>
-
-              <section class="home-achievements" aria-labelledby="home-achievements-title">
+              <section class="home-preparation" id="home-preparation">
+                <header>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m10 3-1 3-3 1-3 3 2 2-1 3 3 3 3-1 2 4 3-2 1-3 4-1 1-4-3-1-1-4-4-1-3 2Z"/></svg>
+                  <span><b data-i18n="home.preparation">Préparation graphique</b><small id="home-prep-status">—</small></span>
+                  <em id="shader-percent">—</em>
+                  <button class="ghost small" id="home-preload" data-i18n-title="action.preloadHint" title="Préparer les shaders et pipelines du runtime sélectionné">Préparer</button>
+                </header>
+                <div class="shader-bar"><i id="shader-progress"></i></div>
+                <footer><span id="home-prep-counts">—</span><span id="home-prep-eta">—</span><button class="ghost small" id="home-prep-cancel" data-i18n="common.cancel" hidden>Annuler</button></footer>
+              </section>
+              <div class="cache-recovery" id="home-cache-candidate" hidden>
+                <div class="cache-recovery-copy">
+                  <b>Recettes historiques compatibles</b>
+                  <small id="home-cache-candidate-label">—</small>
+                </div>
+                <button class="ghost small" id="home-adopt-book" type="button">Récupérer les recettes</button>
+              </div>
+            </section>
+            <section class="home-achievements" aria-labelledby="home-achievements-title">
                 <header>
                   <svg class="accent" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 2 4 1 1 4 2 3-2 3-1 4-4 1-3 2-3-2-4-1-1-4-2-3 2-3 1-4 4-1 3-2Z M9 12l2 2 4-4"/></svg>
                   <h2 id="home-achievements-title" data-i18n="home.achievements">Aperçu des succès</h2>
@@ -188,19 +209,8 @@
                   </footer>
                 </div>
               </section>
-
-              <section class="home-preparation" id="home-preparation">
-                <header>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m10 3-1 3-3 1-3 3 2 2-1 3 3 3 3-1 2 4 3-2 1-3 4-1 1-4-3-1-1-4-4-1-3 2Z"/></svg>
-                  <span><b data-i18n="home.preparation">Préparation graphique</b><small id="home-prep-status">—</small></span>
-                  <em id="shader-percent">—</em>
-                  <button class="ghost small" id="home-preload" data-i18n-title="action.preloadHint" title="Préparer les shaders et pipelines du runtime sélectionné">Préparer</button>
-                </header>
-                <div class="shader-bar"><i id="shader-progress"></i></div>
-                <footer><span id="home-prep-counts">—</span><span id="home-prep-eta">—</span><button class="ghost small" id="home-prep-cancel" data-i18n="common.cancel" hidden>Annuler</button></footer>
-              </section>
-
-              <div class="home-actionbar home-tools">
+          </div>
+          <div class="home-actionbar home-tools">
                 <button class="action" id="home-stats">
                   <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
                   <span data-i18n="action.stats">Statistiques</span>
@@ -214,18 +224,6 @@
                   <span data-i18n="action.logs">Journaux</span>
                 </button>
               </div>
-
-              <div class="cache-recovery" id="home-cache-candidate" hidden>
-                <div class="cache-recovery-copy">
-                  <b>Recettes historiques compatibles</b>
-                  <small id="home-cache-candidate-label">—</small>
-                </div>
-                <button class="ghost small" id="home-adopt-book" type="button">Récupérer les recettes</button>
-              </div>
-
-              <p class="play-reason" id="play-reason">Sélectionne le dossier du jeu pour commencer.</p>
-            </aside>
-          </div>
         </div>
       </section>
 
@@ -408,8 +406,9 @@
           <div><small>Acquisitions confirmées</small><b id="ultimate-count">—</b></div>
           <div><small>Dernière synchronisation</small><b><time id="ultimate-time">—</time></b></div>
         </section>
+        <div id="ultimate-delta" role="status" hidden></div>
         <div class="ultimate-controls">
-          <label>État <select id="ultimate-filter"><option value="all">Toutes</option><option value="actionable">À chercher en jeu</option><option value="pack_check">Accès au pack à vérifier</option><option value="accessible">Critères d’histoire remplis</option><option value="obtained">Confirmées dans la sauvegarde</option><option value="manual">Obtenues · suivi manuel</option><option value="requirements">Conditions à vérifier</option><option value="locked">Verrouillées</option><option value="unknown">Accès selon l’histoire indéterminé</option><option value="limited">Disponibilité limitée</option></select></label>
+          <label>État <select id="ultimate-filter"><option value="all">Toutes</option><option value="actionable">À chercher en jeu</option><option value="pack_check">Accès au pack à vérifier</option><option value="accessible">Critères d’histoire remplis</option><option value="obtained">Confirmées dans la sauvegarde</option><option value="partial">Indices à vérifier</option><option value="manual">Signalées manuellement</option><option value="requirements">Conditions à vérifier</option><option value="locked">Verrouillées</option><option value="unknown">Accès selon l’histoire indéterminé</option><option value="limited">Disponibilité limitée</option></select></label>
           <label>Catégorie <select id="ultimate-category"><option value="">Toutes</option><option value="vehicles">Véhicules</option><option value="weapons">Armes</option><option value="style">Style et personnalisation</option><option value="shops">Commerces</option><option value="activities">Activités</option><option value="properties">Propriétés et garages</option></select></label>
           <label><input id="ultimate-spoilers" type="checkbox"> Révéler les chapitres futurs</label>
         </div>
@@ -454,6 +453,18 @@
           </div>
         </div>
         <div class="page-scroll">
+          <section class="story-journal" aria-label="Journal de l’histoire">
+            <div class="story-overview"><div><p class="eyebrow">JOURNAL DE L’HISTOIRE</p><h2 id="story-next">Missions de l’histoire</h2><p id="story-total"></p></div><strong id="story-percent"></strong></div>
+            <div id="story-chapters" class="story-chapters" aria-label="Chapitres"></div>
+            <div class="story-filters">
+              <label>État <select id="story-filter"><option value="all">Toutes</option><option value="done">Terminées</option><option value="todo">À jouer</option></select></label>
+              <label>Recherche <input id="story-search" type="search" placeholder="Chercher une mission"></label>
+              <label>Trier <select id="story-sort"><option value="story">Ordre de l’histoire</option><option value="name">Nom</option><option value="todo">À jouer d’abord</option></select></label>
+              <label class="story-secrets"><input type="checkbox" id="story-secrets"> Révéler les titres à venir</label>
+            </div>
+            <p id="story-count" aria-live="polite"></p>
+            <div id="story-missions" class="story-missions"></div>
+          </section>
           <div class="trophies-stats">
             <div><span>Temps de jeu</span><strong id="trophies-playtime">Non disponible</strong></div>
             <div><span>Progression de l’histoire</span><strong id="trophies-story-progress">—</strong></div>
@@ -565,7 +576,7 @@
               </div>
             </section>
 
-            <section class="panel">
+            <section class="panel" hidden>
               <h3 data-i18n="settings.appearance">Apparence</h3>
               <div class="setting-row" hidden>
                 <div class="setting-copy"><b>Jaquette</b><small id="art-cover-name">Composition MzzLabs par défaut</small></div>
@@ -595,7 +606,7 @@
 
           <div class="tab-pane" id="tab-profil">
             <section class="panel">
-              <h3>Profils graphiques</h3>
+              <h3>Préréglages et partage</h3>
               <div class="setting-row" id="graphics-editor-select" hidden>
                 <div class="setting-copy"><b>Profil à modifier</b><small>Choisis un profil à préparer. Le profil actif reste sélectionné dans Accueil.</small></div>
                 <div class="setting-control wide">
@@ -612,7 +623,7 @@
               </div>
             </section>
             <section class="panel" id="graphics-active-panel" hidden>
-              <h3 data-i18n="settings.profile">Profil</h3>
+              <h3>Profil utilisé pour jouer</h3>
               <div class="setting-row">
                 <div class="setting-copy"><b data-i18n="settings.activeProfile">Profil actif</b><small data-i18n="settings.activeProfileCopy">Les réglages enregistrés mettent à jour le profil actif.</small></div>
                 <div class="setting-control wide">
@@ -625,6 +636,7 @@
             <section class="panel" id="graphics-editor-panel" hidden>
               <h3>Réglages de démarrage</h3>
               <form id="graphics-editor-form">
+                <label class="setting-row"><span class="setting-copy"><b>Préréglage de démarrage</b><small>Choisis une base, ajuste les options ci-dessous, puis enregistre. PS5 Pro applique les détails du préréglage Vodka à la base Series X.</small></span><select id="graphics-console-preset"><option value="">Conserver le préréglage</option><option value="series-s">Series S</option><option value="series-x">Series X</option><option value="ps5-pro">PS5 Pro</option></select></label>
                 <div class="setting-row"><div class="setting-copy"><b>Résolution de sortie</b><small>Taille de l’image, avant le prochain lancement.</small></div><select id="graphics-output" aria-label="Résolution de sortie">
                   <option value="1280x720">1280 × 720</option><option value="1600x900">1600 × 900</option><option value="1920x1080">1920 × 1080</option><option value="1920x1200">1920 × 1200</option><option value="2560x1440">2560 × 1440</option><option value="2560x1600">2560 × 1600</option><option value="3440x1440">3440 × 1440</option><option value="3840x2160">3840 × 2160</option>
                 </select></div>

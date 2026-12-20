@@ -804,6 +804,7 @@ async function applyArtwork(force = false) {
     const art = await invoke("artwork_state");
     window.mzzArtwork = art;
     $("cover-local").src = art.cover || "assets/cover-mzz.svg";
+    $("side-game-icon").src = art.game_icon || art.cover || "assets/cover-mzz.svg";
     $("trophies-art").src = art.game_icon || art.cover || "assets/cover-mzz.svg";
     for (const img of document.querySelectorAll("img[data-pack-art]")) {
       const image = art[img.dataset.packArt];
@@ -1014,6 +1015,7 @@ async function refreshProfileEditor() {
   $("graphics-model").disabled = !result.upscalers.includes("dlss");
   nativeUpscaling = result;
   scaleEdited = false;
+  $("graphics-console-preset").value = "";
   $("graphics-scale").value = renderScales[result.scale] ? result.scale : "";
   showRenderScale();
   $("graphics-editor-save").disabled = false;
@@ -1038,6 +1040,11 @@ async function copyGraphicsProfile(source, creating = false) {
 
 $("graphics-duplicate-profile").addEventListener("click", () => copyGraphicsProfile($("graphics-edit-profile").value));
 
+$("graphics-console-preset").addEventListener("change", event => {
+  const console = event.target.value;
+  if (console) $("graphics-console").value = console === "ps5-pro" ? "series-x" : console;
+});
+$("graphics-console").addEventListener("change", () => { $("graphics-console-preset").value = ""; });
 $("graphics-editor-form").addEventListener("submit", async event => {
   event.preventDefault();
   const button = $("graphics-editor-save");
@@ -1048,7 +1055,7 @@ $("graphics-editor-form").addEventListener("submit", async event => {
   }));
   try {
     await invoke("save_graphics_editor", {
-      name: $("graphics-edit-profile").value, launch, preset: $("graphics-vodka-preset").value || null,
+      name: $("graphics-edit-profile").value, launch, consolePreset: $("graphics-console-preset").value || null, preset: $("graphics-vodka-preset").value || null,
       scale: !$("graphics-scale").disabled && (scaleEdited || $("graphics-vodka-preset").value) ? $("graphics-scale").value || null : null,
     });
     await refreshProfileEditor();
@@ -1090,7 +1097,7 @@ const SECTIONS = {
 
 function showSection(section, { initial = false, anchor = null } = {}) {
   const target = SECTIONS[section] ? section : "home";
-  document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.section === target));
+  document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.section === target && b.id !== "side-game"));
   for (const [name, info] of Object.entries(SECTIONS)) {
     const view = $(info.view);
     if (view) view.hidden = name !== target;
@@ -1481,6 +1488,13 @@ function migrateStoredWindowSize() {
   } catch { /* ignore malformed legacy state */ }
 }
 
+document.addEventListener("contextmenu", event => {
+  if (!event.target.closest('input:not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"]')) event.preventDefault();
+});
+document.addEventListener("dragstart", event => {
+  if (event.target.closest("img")) event.preventDefault();
+});
+
 async function restoreWindowSize() {
   if (!appWindow) return;
   migrateStoredWindowSize();
@@ -1489,8 +1503,8 @@ async function restoreWindowSize() {
     const size = raw ? JSON.parse(raw) : null;
     if (size?.width >= 1024 && size?.height >= 640) {
       // Update the previous default once. Explicitly resized windows keep their size.
-      const wasDefault = size.width === 1200 && size.height === 701;
-      const dimensions = wasDefault ? { width: 1250, height: 735 } : size;
+      const wasDefault = (size.width === 1200 && size.height === 701) || (size.width === 1250 && size.height === 735);
+      const dimensions = wasDefault ? { width: 1320, height: 780 } : size;
       await appWindow.setSize(new window.__TAURI__.window.LogicalSize(dimensions.width, dimensions.height));
       if (wasDefault) localStorage.setItem("mzz-window-size-v2", JSON.stringify(dimensions));
     }
@@ -1672,6 +1686,7 @@ $("stop-game").addEventListener("click", async () => {
     if (result.closed) {
       gameRunning = false;
       launchGraceUntil = 0;
+      void refreshLatestUltimate();
       toast("Jeu arrêté.");
       await pollGameStatus();
     } else {
@@ -1951,8 +1966,10 @@ async function pollGameStatus() {
     if (gameRunning && !status.running) {
       launchGraceUntil = 0;
       await Promise.all([refreshCache(), refreshPreparation()]);
+      void refreshLatestUltimate();
       toast(runtimeFailure || t("home.gameClosed"));
     }
+    $("side-game-running").hidden = !status.running;
     gameRunning = Boolean(status.running);
     rendererPid = status.pid || null;
     renderRenderer();

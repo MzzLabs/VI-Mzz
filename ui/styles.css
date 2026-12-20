@@ -1178,3 +1178,87 @@ button.home-edition { cursor: pointer; background: transparent; color: #e7eaff; 
 .launcher-update-notes { white-space: pre-wrap; max-height: 180px; overflow: auto; color: var(--muted); }
 .launcher-update-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
 .launcher-update-content progress { width: 100%; accent-color: var(--gold); }
+
+#view-ultimate .ultimate-pack { background:rgba(13,14,24,.82); border:1px solid #ffffff20; border-radius:14px; padding:0 0 12px; }
+#view-ultimate .ultimate-pack-status, .ultimate-result, #view-ultimate .ultimate-track { margin:9px 14px 0; }
+#view-ultimate .ultimate-pack-status { font-weight:650; color:#d5d9ec; }
+.ultimate-pack-status::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:7px; background:#abb3cd; }
+.ultimate-pack-status[data-state="recognized"]::before { background:#66e8ad; }
+.ultimate-pack-status[data-state="not_recognized"]::before { background:#ffbe72; }
+.ultimate-result { color:#eeeef6; font-size:.86rem; }
+#view-ultimate .ultimate-track { color:#c5c6dd; font-size:.81rem; max-width:calc(100% - 28px); }
+#ultimate-delta { background:#102f2d; color:#95f4ce; padding:12px 16px; border-radius:10px; }
+
+#view-ultimate .ultimate-next { color:#fff; font-weight:600; padding-block:5px; }
+#view-ultimate .ultimate-next input { accent-color:#d777ea; flex-shrink:0; }
+
+/* Window and navigation */
+body { user-select: none; }
+input, textarea, [contenteditable="true"] { user-select: text; }
+img { -webkit-user-drag: none; }
+* { scrollbar-width: thin; scrollbar-color: #ffffff36 transparent; }
+.main { --page-gutter: var(--pad); }
+.main > .view { margin-inline-end: calc(-1 * var(--page-gutter) + 5px); }
+.main > .view > .page-head, .main > .view > .tabs { margin-inline-end: calc(var(--page-gutter) - 5px); }
+.main > .view .page-scroll, .main > .view .tab-content-wrap, #view-ultimate { margin-inline-end: 0; padding-inline-end: calc(var(--page-gutter) - 5px); }
+.home-panel { padding-inline-end: calc(var(--page-gutter) - 5px); }
+.app .side-actions { display: flex; flex-direction: column; align-items: stretch; }
+.side-game img { width: 31px; height: 31px; border-radius: 7px; object-fit: cover; }
+.side-game .label { text-align: left; min-width: 0; }
+.side-game strong, .side-game small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.side-game small { color: var(--muted); font-size: .79rem; }
+.side-game small[hidden] { display: none; }
+.side-game { min-height: 48px; }
+.tab-pane .setting-row { gap: 14px; align-items: center; }
+.tab-pane .setting-copy { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.tab-pane .setting-control { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+/* Story journal */
+.story-journal { margin-bottom: 24px; }
+.story-overview { display: flex; justify-content: space-between; gap: 20px; align-items: center; padding: 18px 22px; background: #101222ba; border-radius: 14px; }
+.story-overview h2 { font-size: clamp(21px, 3vw, 36px); margin: 5px 0; }
+.story-overview p { margin: 4px 0; }
+#story-percent { color: var(--gold); font-variant-numeric: tabular-nums; font-size: clamp(20px, 2.4vw, 34px); }
+.story-chapters { display: grid; grid-template-columns: repeat(auto-fit,minmax(98px,1fr)); gap: 8px; margin: 12px 0 16px; }
+.story-chapter { display: grid; gap: 4px; padding: 9px 10px; text-align: left; color: inherit; background: #101222ba; border: 1px solid #ffffff20; border-radius: 9px; cursor: pointer; }
+.story-chapter[aria-pressed="true"] { border-color: var(--gold); }
+.story-chapter progress { width: 100%; height: 5px; accent-color: var(--gold); }
+.story-chapter small, .story-mission small, #story-count { color: var(--muted); }
+.story-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.story-filters label:not(.story-secrets) { display: grid; gap: 5px; }
+.story-secrets { align-self: center; }
+.story-missions { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,198px),1fr)); gap: 10px; }
+.story-mission { display: grid; gap: 6px; align-content: start; background: #101222bd; border: 1px solid #ffffff1a; border-radius: 9px; padding: 12px; }
+.story-mission h3 { margin: 0; overflow-wrap: anywhere; }
+.story-done { color: var(--ok); }
+
+/* Layout of the VI Mzz home concept with the original Mzz assets. */
+.home-panel { width: min(100%, 1250px); margin: 0 auto; padding: 22px 30px 28px; }
+.home-hero { display: grid; grid-template-columns: minmax(160px,235px) minmax(0,1fr); align-items: center; gap: 30px; }
+.home-hero > .cover { width: 100%; }
+.home-hero .home-playrow { max-width: 340px; margin-block: 25px 15px; }
+.home-hero .home-profile-field { flex-direction: row; align-items: center; gap: 10px; }
+.home-hero .home-profile-field select { min-width: 112px; max-width: 60%; }
+.home-hero .runtime-tags { margin-top: 6px; flex-wrap: wrap; }
+.home-hero .runtime-inline-progress { max-width: 340px; }
+.home-sections { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 30px; margin-top: 30px; }
+.home-sections > section { margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid #ffffff24; background: transparent; border-radius: 0; box-shadow: none; backdrop-filter: none; }
+.home-sections h2 { font-size: 19px; margin: 0 0 8px; }
+.home-sections .home-cards { display: grid; grid-auto-rows: auto; grid-template-columns: minmax(0,1fr); gap: 0; margin-top: 0; background: none; border: 0; box-shadow: none; border-radius: 0; }
+.home-sections .home-cards .status-card { display: flex; padding: 8px 0; min-height: 34px; background: none; border: 0; border-bottom: 1px solid #ffffff16; box-shadow: none; border-radius: 0; width: 100%; text-align: left; }
+.home-sections .status-card:hover { background: #ffffff10; }
+.home-sections .status-copy { display: flex; flex: 1; justify-content: space-between; align-items: center; gap: 10px; }
+.home-sections .status-copy > :nth-child(2) { text-align: end; }
+.home-sections .home-preparation { margin-top: 12px; }
+.home-sections .home-achievements header h2 { margin-right: auto; margin-bottom: 0; }
+.home-panel > .home-tools { margin-top: 22px; }
+.side-game img { width: 36px; height: 36px; }
+.side-game strong { font-size: 11px; }
+@media (max-width: 1100px) {
+  .home-panel { padding-inline: 18px; }
+  .home-hero { grid-template-columns: minmax(122px,174px) minmax(0,1fr); gap: 18px; }
+  .home-sections { gap: 18px; }
+}
+@media (max-width: 790px) {
+  .home-sections { grid-template-columns: minmax(0,1fr); }
+}

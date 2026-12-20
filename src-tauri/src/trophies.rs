@@ -131,6 +131,7 @@ pub struct TrophiesView {
     pub trophies: Vec<TrophyRow>,
     pub completion: Vec<crate::save_reader::CompletionLine>,
     pub catalog_version: u32,
+    pub(crate) missions: Vec<crate::save_progress::MissionRow>,
     pub(crate) additional_rewards: [crate::ultimate::PackSummary; 2],
     #[serde(skip)]
     pub(crate) save_progress: crate::save_progress::Progress,
@@ -838,6 +839,7 @@ pub fn view(data_dir: &Path, registry_root: &Path, requested_slot: Option<&str>,
             trophies: Vec::new(),
             completion: Vec::new(),
             catalog_version: catalog().version,
+            missions: Vec::new(),
             save_progress: Default::default(),
             additional_rewards: crate::ultimate::summaries(&Default::default()),
         };
@@ -848,7 +850,7 @@ pub fn view(data_dir: &Path, registry_root: &Path, requested_slot: Option<&str>,
         }).or_else(|| slots.iter().find(|save| save.slot == reference)))
         .unwrap_or(&slots[0]).clone();
     let profile = save.profile.clone();
-    let details = crate::save_reader::read_selected(Path::new(&save.path), registry_root, &save.sha256);
+    let mut details = crate::save_reader::read_selected(Path::new(&save.path), registry_root, &save.sha256);
     let mut registry = load_registry(registry_root, &profile);
     let (mut rows, counts) = evaluate(&save, &registry, Some(&details));
     if sync_registry {
@@ -932,6 +934,7 @@ pub fn view(data_dir: &Path, registry_root: &Path, requested_slot: Option<&str>,
         completion: details.completion,
         catalog_version: catalog().version,
         additional_rewards: crate::ultimate::summaries(&details.progress),
+        missions: std::mem::take(&mut details.progress.missions),
         save_progress: details.progress,
     }
 }

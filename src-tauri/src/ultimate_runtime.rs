@@ -8,7 +8,7 @@ use std::sync::{Mutex, OnceLock};
 pub(crate) const VODKA_071: &str =
     "beeed5c182ceb16b501bd7661a7fd0d35a83ab5bc13f46f888ce18e9dfb32d6f";
 const PREFIX: &str = "MZZ XStore session sha256=";
-const PRODUCTS: [&str; 2] = ["9PN4LLBR8RCH", "9PLVSSH8849X"];
+pub(crate) const PRODUCTS: [&str; 2] = ["9PN4LLBR8RCH", "9PLVSSH8849X"];
 const QUERY: &str = "store: durable licence asked ";
 
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug, Deserialize, Serialize)]

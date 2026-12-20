@@ -122,6 +122,7 @@ function boundedPercent(value) {
 
 function renderTrophies() {
   const view = trophiesView;
+  renderStory(view);
   const list = $("trophies-list");
   if (!list) return;
   const additions = $("trophies-additional-list");
@@ -281,6 +282,91 @@ function renderTrophies() {
     }).join("");
   }
   $("trophies-note").textContent = `${view.message} Source : sauvegarde locale, catalogue Save Garage (GPL-3.0), PSNProfiles, GamesRadar. Lecture seule : les fichiers de sauvegarde ne sont jamais modifiés.`;
+}
+
+let storyChapter = null;
+let storySave = null;
+
+function renderStory(view) {
+  const chapters = $("story-chapters");
+  const list = $("story-missions");
+  const missions = (view?.missions || []).map((mission, index) => ({...mission, index}));
+  const current = view?.stats?.chapter || 1;
+  if (storySave !== view?.save?.sha256 || storyChapter == null) {
+    storySave = view?.save?.sha256;
+    storyChapter = current;
+  }
+  const main = missions.filter(item => !item.optional);
+  const known = main.some(item => item.done != null);
+  const played = main.filter(item => item.done === true).length;
+  const next = main.find(item => item.chapter === current && item.done === false);
+  const showTitles = $("story-secrets").checked;
+  $("story-next").textContent = next && showTitles ? next.title : "Chapitre " + current;
+  $("story-total").textContent = known ? played + " / " + main.length + " missions principales terminées" : "Progression des missions indisponible.";
+  $("story-percent").textContent = view?.stats?.story_percent == null ? "" : trophyPercent(view.stats.story_percent);
+  chapters.replaceChildren(...[1,2,3,4,5].map(chapter => {
+    const rows = main.filter(item => item.chapter === chapter);
+    const done = rows.filter(item => item.done === true).length;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(chapter === storyChapter));
+    button.className = "story-chapter";
+    const title = document.createElement("b");
+    title.textContent = "Chapitre " + chapter;
+    const count = document.createElement("span");
+    count.textContent = known ? done + " / " + rows.length : "—";
+    const state = document.createElement("small");
+    state.textContent = chapter === current ? "Chapitre actuel" : rows.length && done === rows.length ? "Terminé" : "";
+    const meter = document.createElement("progress");
+    meter.max = Math.max(1, rows.length);
+    meter.value = done;
+    meter.setAttribute("aria-label", title.textContent + " · missions terminées");
+    button.append(title, count, state, meter);
+    button.onclick = () => {
+      storyChapter = chapter;
+      renderStory(trophiesView);
+      chapters.children[chapter - 1]?.focus();
+    };
+    return button;
+  }));
+  const rows = missions.filter(item => item.chapter === storyChapter);
+  const chapterMain = rows.filter(item => !item.optional);
+  const optional = rows.filter(item => item.optional);
+  const done = items => items.filter(item => item.done === true).length;
+  $("story-count").textContent = !known ? "" : chapterMain.length + " principales · " + done(chapterMain) +
+    " terminées" + (optional.length ? " · " + done(optional) + " / " + optional.length + " secondaires terminées" : "");
+  const filter = $("story-filter").value;
+  const query = $("story-search").value.trim().toLocaleLowerCase();
+  const titleOf = item => item.done === true || showTitles ? item.title : "Mission à découvrir";
+  const displayed = rows.filter(item => (filter === "all" || item.done === (filter === "done"))
+    && titleOf(item).toLocaleLowerCase().includes(query));
+  const order = $("story-sort").value;
+  if (order === "name") displayed.sort((a,b) => titleOf(a).localeCompare(titleOf(b), "fr"));
+  if (order === "todo") displayed.sort((a,b) => Number(a.done !== false) - Number(b.done !== false));
+  list.replaceChildren(...displayed.map(item => {
+    const card = document.createElement("article");
+    card.className = "story-mission";
+    const number = document.createElement("small");
+    number.textContent = String(rows.indexOf(item) + 1).padStart(2, "0") + (item.optional ? " · Secondaire" : "");
+    const title = document.createElement("h3");
+    title.textContent = titleOf(item);
+    const state = document.createElement("span");
+    state.textContent = item.done === true ? "Terminée" : item.done === false ? "À jouer" : "État inconnu";
+    if (item.done === true) state.classList.add("story-done");
+    card.append(number, title, state);
+    if (item.best_ms) {
+      const best = document.createElement("small");
+      const seconds = Math.floor(item.best_ms / 1000);
+      best.textContent = "Meilleur temps · " + Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+      card.append(best);
+    }
+    return card;
+  }));
+  if (!displayed.length) list.textContent = missions.length ? "Aucune mission dans ce filtre." : "Aucune mission lisible dans cette sauvegarde.";
+}
+
+for (const id of ["story-filter", "story-search", "story-sort", "story-secrets"]) {
+  $(id).addEventListener(id === "story-search" ? "input" : "change", () => renderStory(trophiesView));
 }
 
 async function refreshAchievements() {

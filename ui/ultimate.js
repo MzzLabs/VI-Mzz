@@ -1,4 +1,30 @@
 let ultimateData;
+let ultimateSlot = "";
+// Compare only successive committed saves of one profile. Never persist manual marks as evidence.
+function ultimateChanges(view, storage) {
+  const slot = view.slots.find(item => item.sha256 === view.save_sha);
+  if (!view.detailed || !slot || !slot.profile || !view.save_sha || !slot.saved_unix) return [];
+  const key = "ultimate.confirmed.v1." + slot.profile;
+  const previous = JSON.parse(storage.getItem(key) || "null");
+  const ids = view.rewards.filter(item => item.obtained).map(item => item.id);
+  if (previous?.sha === view.save_sha) {
+    // A reader update can resolve a reward without any new gameplay.
+    const added = (previous.added || []).filter(id => ids.includes(id));
+    storage.setItem(key, JSON.stringify({...previous, ids, added}));
+    return added;
+  }
+  if (previous && (previous.time > slot.saved_unix ||
+      (previous.time === slot.saved_unix && previous.version >= slot.version))) return [];
+  const added = previous ? ids.filter(id => !previous.ids.includes(id)) : [];
+  storage.setItem(key, JSON.stringify({sha:view.save_sha, time:slot.saved_unix, version:slot.version, ids, added}));
+  return added;
+}
+
+function refreshLatestUltimate() {
+  ultimateSlot = "";
+  return refreshUltimate();
+}
+
 let ultimateRequest = 0;
 let editionState;
 const ultimateDate = new Intl.DateTimeFormat("fr-FR", {
@@ -32,19 +58,27 @@ const ultimateStages = {
 async function refreshUltimate() {
   const request = ++ultimateRequest;
   try {
-    const next = await invoke("ultimate_view", { slot: trophiesSlot || null });
+    const next = await invoke("ultimate_view", { slot: ultimateSlot || null });
     if (request !== ultimateRequest) return;
-    if (trophiesSlot && !next.slots.some(slot => saveReference(slot) === trophiesSlot)) trophiesSlot = "";
+    if (ultimateSlot && !next.slots.some(slot => saveReference(slot) === ultimateSlot)) ultimateSlot = "";
+    next.added = [];
+    if (!ultimateSlot && !next.edition?.live) {
+      try { next.added = ultimateChanges(next, window.localStorage); }
+      catch { /* The catalogue still works if browser storage is unavailable. */ }
+    }
     ultimateData = next;
     renderUltimate();
   } catch (error) {
-    if (request === ultimateRequest) $("ultimate-note").textContent = launcherError(error);
+    if (request === ultimateRequest) {
+      $("ultimate-delta").hidden = true;
+      $("ultimate-note").textContent = "Actualisation impossible. Données précédentes · " + launcherError(error);
+    }
   }
 }
 
 const packStatusLabels = {
-  recognized: "Réponse locale positive du runtime",
-  not_recognized: "Réponse locale négative du runtime",
+  recognized: "Reconnu par le runtime",
+  not_recognized: "Non reconnu par le runtime",
   unverified: "Reconnaissance non vérifiée",
   incompatible: "Runtime incompatible",
   checking: "Aucune réponse du runtime pour ce pack",
@@ -61,6 +95,14 @@ function showEdition(status) {
   if (status) editionState = status;
   if (!editionState) return;
   const { edition, live, version, packs, last_confirmed } = editionState;
+  const known = packs.filter(p => ["recognized", "not_recognized"].includes(p.state));
+  const count = known.filter(p => p.state === "recognized").length;
+  if (known.length) $("ultimate-runtime").textContent =
+    (live ? "Session en cours" : "Dernière session") + " · " + (version || "Runtime local") +
+    " · " + count + " / 2 reconnus" + (known.length < 2 ? " · une réponse manque" : "") +
+    ". Le chapitre et les coches manuelles ne confirment pas l’accès.";
+  else $("ultimate-runtime").textContent = live ? "En attente des réponses du runtime…" : "Aucune réponse vérifiable pour cette version.";
+  let changed = false;
   const badge = $("home-edition");
   const editionLabel = editionState.edition_evidence === "title_confirmed" ? (editionLabels[edition] || "") : "";
   badge.hidden = !editionLabel;
@@ -69,7 +111,12 @@ function showEdition(status) {
   for (const [index, id] of ["ultimate", "vintage"].entries()) {
     const row = packs[index];
     const label = packStatusLabels[row.state];
-    const details = [label, version, live ? "Session en cours" : null];
+    const pack = ultimateData?.packs.find(p => p.id === id);
+    if (pack && pack.recognition !== row.state) {
+      pack.recognition = row.state;
+      changed = true;
+    }
+    const details = [live ? "En cours" : "Dernière session", label];
     const checked = row.at ? new Date(row.at) : null;
     if (checked && Number.isFinite(checked.getTime())) details.push(ultimateDate.format(checked));
     else {
@@ -80,6 +127,7 @@ function showEdition(status) {
       }
     }
     const indicator = $("ultimate-session-" + id);
+    if (indicator) indicator.dataset.state = row.state;
     if (indicator && indicator.textContent !== details.filter(Boolean).join(" · ")) {
       indicator.textContent = details.filter(Boolean).join(" · ");
     }
@@ -87,6 +135,7 @@ function showEdition(status) {
       if (node.textContent !== label) node.textContent = label;
     });
   }
+  if (changed) renderUltimateRewards();
 }
 
 $("home-edition").addEventListener("click", () => showSection("ultimate"));
@@ -94,11 +143,8 @@ $("home-edition").addEventListener("click", () => showSection("ultimate"));
 function renderUltimate() {
   const view = ultimateData;
   if (!view) return;
-  $("ultimate-runtime").textContent = view.store_api === "offline_emulated"
-    ? "Ce runtime utilise un Store hors ligne sans vérification des licences Microsoft. Le suivi des récompenses est disponible indépendamment de l’activation."
-    : "La prise en charge des licences par ce runtime reste à vérifier.";
   const packs = $("ultimate-packs");
-  packs.replaceChildren(...view.packs.map(pack => {
+  packs.replaceChildren(...view.packs.map((pack, index) => {
     const panel = document.createElement("article");
     panel.className = "ultimate-pack";
     const art = new Image();
@@ -119,11 +165,37 @@ function renderUltimate() {
     track.type = "checkbox";
     track.checked = pack.tracked;
     track.setAttribute("aria-label", "Suivre " + pack.name);
-    label.append(track, "Suivre ce pack");
+    label.append(track, "Filtrer le catalogue sur ce pack");
     const status = document.createElement("small");
     status.className = "ultimate-pack-status";
     status.id = "ultimate-session-" + pack.id;
-    panel.append(art, fallback, label, status);
+    const result = document.createElement("div");
+    result.className = "ultimate-result";
+    const confirmed = view.rewards.filter(item => item.pack === pack.id && item.obtained).length;
+    result.textContent = !view.save_sha ? "Sauvegarde indisponible" :
+      confirmed ? confirmed + (confirmed === 1 ? " acquisition confirmée" : " acquisitions confirmées") : "Aucune acquisition confirmée";
+    panel.append(art, fallback);
+    if (Array.isArray(view.lite1_packs)) {
+      const option = document.createElement("label");
+      option.className = "ultimate-track ultimate-next";
+      const toggle = document.createElement("input");
+      toggle.type = "checkbox";
+      toggle.checked = view.lite1_packs[index];
+      toggle.setAttribute("aria-label", pack.name + " au prochain lancement de Lite 1");
+      option.append(toggle, "Demander au prochain lancement de Lite 1");
+      toggle.onchange = async () => {
+        toggle.disabled = true;
+        try {
+          await invoke("set_lite1_pack", {pack: pack.id, enabled: toggle.checked});
+          await refreshUltimate();
+        } catch (error) {
+          toggle.checked = !toggle.checked;
+          toast(launcherError(error));
+        } finally { toggle.disabled = false; }
+      };
+      panel.append(option);
+    }
+    panel.append(status, result, label);
     track.onchange = async () => {
       track.disabled = true;
       try { await invoke("set_ultimate_tracking", { pack: pack.id, tracked: track.checked }); }
@@ -135,7 +207,7 @@ function renderUltimate() {
   const select = $("ultimate-slot");
   select.replaceChildren(new Option(view.slots.length ? "Dernière sauvegarde" : "Aucune sauvegarde lisible", ""),
     ...view.slots.map(slot => new Option(slot.slot + " · " + slot.title, saveReference(slot))));
-  select.value = trophiesSlot;
+  select.value = ultimateSlot;
   select.disabled = !view.slots.length;
   $("ultimate-chapter").textContent = view.chapter ?? "—";
   $("ultimate-accessible").textContent = view.chapter == null ? "—" : view.rewards.filter(reward => reward.stage === "accessible").length;
@@ -145,16 +217,27 @@ function renderUltimate() {
   const synced = new Date(view.synced_unix * 1000);
   time.dateTime = synced.toISOString();
   time.textContent = ultimateDate.format(synced);
+  const selected = view.slots.find(item => item.sha256 === view.save_sha);
+  const saveVersion = selected ? " · " + (selected.autosave ? "Automatique" : "Manuelle") +
+    " · v" + selected.version + " · " + ultimateDate.format(new Date(selected.saved_unix * 1000)) : "";
   $("ultimate-note").textContent = view.slot
-    ? view.slot + " · " + (view.mission || "Mission inconnue") + " · Les coches manuelles sont liées à cette version de la sauvegarde."
+    ? view.slot + saveVersion + " · " + (view.mission || "Mission inconnue") + " · Les coches manuelles sont liées à cette version de la sauvegarde."
     : "Aucune sauvegarde lisible. Le catalogue reste consultable.";
+  if (view.save_sha && !view.detailed) $("ultimate-note").textContent += " Lecture partielle. Comparaison suspendue.";
+  const additions = view.rewards.filter(item => view.added.includes(item.id) && item.obtained);
+  const delta = $("ultimate-delta");
+  delta.hidden = !additions.length;
+  delta.textContent = additions.length ? "Nouvelles confirmations · " + additions.map(item => item.name).join(" · ") : "";
+  showEdition(view.edition);
   renderUltimateRewards();
-  showEdition(editionState?.live ? undefined : view.edition);
 }
 
 function ultimateRewardLabel(reward, recognition) {
   if (reward.obtained) return ultimateStages.obtained;
-  if (reward.manual) return ultimateStages.manual;
+  if (reward.manual) return "Signalée manuellement";
+  if (reward.inventory_evidence || reward.collection_complete || reward.garage_present || reward.edition_vehicle_present)
+    return "Indice dans la sauvegarde · à vérifier";
+
   if (reward.stage !== "accessible") return ultimateStages[reward.stage];
   if (recognition === "not_recognized") return "Chapitre atteint · accès au pack non reconnu";
   if (recognition !== "recognized") return "Chapitre atteint · accès au pack à vérifier";
@@ -175,6 +258,7 @@ function renderUltimateRewards() {
     const recognition = ultimateData.packs.find(pack => pack.id === reward.pack)?.recognition;
     const eligible = reward.stage === "accessible" && !reward.obtained && !reward.manual;
     const filterMatches = filter === "all"
+      || (filter === "partial" && !reward.obtained && (reward.inventory_evidence || reward.collection_complete || reward.garage_present || reward.edition_vehicle_present))
       || (filter === "actionable" && eligible && recognition === "recognized")
       || (filter === "pack_check" && eligible && recognition !== "recognized")
       || (filter === "obtained" ? reward.obtained
@@ -207,7 +291,7 @@ function renderUltimateRewards() {
         ["Rétroactivité", reward.retroactive == null ? "Non documentée" : reward.retroactive ? "Oui" : "Non"],
         reward.collection_complete && ["Collecte", "Mission de collecte terminée dans la sauvegarde"],
         reward.edition_vehicle_present && ["Véhicule", "Véhicule d’édition livré et inscrit dans l’inventaire"],
-        reward.garage_present && ["Garage", "Propriété correspondante inscrite dans la sauvegarde"],
+        reward.garage_present && ["Garage", reward.id === "stanier" ? "Shore Court enregistré dans les propriétés" : "Propriété correspondante inscrite dans la sauvegarde"],
         reward.inventory_evidence && ["Inventaire", reward.inventory_evidence],
         ["Accès selon l’histoire", ultimateStages[reward.stage]],
         ["Disponibilité en jeu", reward.obtained ? "Acquisition attestée pour cette sauvegarde" : "Non vérifiée en jeu"],
@@ -258,18 +342,17 @@ function renderUltimateRewards() {
     }
     list.append(section);
   }
-  showEdition();
   if (!list.childElementCount || hidden > 0) {
     const note = document.createElement("p");
     note.className = "community-meta";
-    note.textContent = hidden ? hidden + " récompense(s) de chapitres futurs masquée(s)." : "Aucune récompense vérifiée pour ces filtres.";
+    note.textContent = hidden ? hidden + " récompense(s) de chapitres futurs masquée(s)." : "Aucune récompense ne correspond aux filtres.";
     list.append(note);
   }
 }
 
 $("ultimate-refresh").addEventListener("click", refreshUltimate);
 $("ultimate-slot").addEventListener("change", (event) => {
-  trophiesSlot = event.target.value;
+  ultimateSlot = event.target.value;
   refreshUltimate();
 });
 for (const id of ["ultimate-filter", "ultimate-category", "ultimate-spoilers"]) {
