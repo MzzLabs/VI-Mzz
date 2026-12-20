@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "channel": "stable",
-  "generated_at": "2026-12-20T23:04:29.6660656Z",
+  "generated_at": "2026-12-20T23:18:11.6831841Z",
   "launcher": {
-    "version": "1.1.54",
-    "url": "https://github.com/MzzLabs/VI-Mzz/releases/download/v1.1.54/VI.Mzz.Launcher_1.1.54_x64-setup.exe",
-    "sha256": "05cf6be40d00578f6078df3cc9d0bf2d81e291ee04a1cc629fba67252d6d3b59",
-    "size": 5349261,
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVUlnUFFCUmhuY1lJMGpWQVljUGVZb1RzU294NE90K0xxd1VQUzBkWEJHcDZlOXA5d25sSW9UUlNEOU5CUW1jT1NqcVJCUHNxL1RrYWZPQTFBZGJZT0lrd2I3NG1PUFF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODA3ODY4CWZpbGU6VkkuTXp6LkxhdW5jaGVyXzEuMS41NF94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4xLjU0ClhaT3hvVmUzVW1tTDY1TWhrSy9OMEwxczUyU0FxblRTbFFCamVjUjZXZENMZ1ZVR1RRYjZWVmdTWi9EWGVRck1XWENlbjVGU212MjY1eXdPOFNIcER3PT0K",
-    "notes": "Accueil Mzz, journal des missions et préréglages de démarrage Vodka."
+    "version": "1.1.55",
+    "url": "https://github.com/MzzLabs/VI-Mzz/releases/download/v1.1.55/VI.Mzz.Launcher_1.1.55_x64-setup.exe",
+    "sha256": "4589f61082377903d6fac2d0a38857bd4d0d9b8c88e4b9c0aedadaddac0510ba",
+    "size": 5346778,
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVUlnUFFCUmhuY2NJMGtLMzduT0J6RitkczgyRncxdVVncUFBd1Zkb2h1cDFFVEpXcGMrK3JHT25wSnFkM1FYUWhlRGFIOGVxUzluOUlLQUFUb1JBNXZIZ0FhanBDYVFrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODA4NjkxCWZpbGU6VkkuTXp6LkxhdW5jaGVyXzEuMS41NV94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4xLjU1CmVjTFVUVFEvNkdRZmhycDhRMlB6MVJNWlE4Z3dkcXdMR051dVJxMnJGS2RHOFpCSjRJMkdhYjd4TjROYnBMVkY5Y2ZXcXhjVGpCRWc5RHQ1RlNDWkJBPT0K",
+    "notes": "Sélecteur compact, paramètres corrigés et mises à jour au démarrage."
   }
 }
