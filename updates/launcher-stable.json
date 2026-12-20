@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "channel": "stable",
-  "generated_at": "2026-12-17T07:46:12.7628736Z",
+  "generated_at": "2026-12-20T23:04:29.6660656Z",
   "launcher": {
-    "version": "1.1.47",
-    "url": "https://github.com/MzzLabs/VI-Mzz/releases/download/v1.1.47/VI.Mzz.Launcher_1.1.47_x64-setup.exe",
-    "sha256": "c0d150d5e2285f539c6a1f2031d7c876a51f6dc24379e807c88e146abbb7aa11",
-    "size": 5285837,
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVUlnUFFCUmhuY2Y1Q0V5bVMxTmNMNTlROFkzYm53bFBZODRKSXI1Yjl3OGFMNkd2UFhmVHRDVEQ1N2hiYTU3YzdRZEsxYWFxcjZPNXVMUlpwY3luK3hnYXFQd3FISndVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NDkzNTYxCWZpbGU6VkkuTXp6LkxhdW5jaGVyXzEuMS40N194NjQtc2V0dXAuZXhlCXZlcnNpb246MS4xLjQ3CisxTTBGN044OGZHWC9DeDlEZ244bnhFeE5UK0RWZjlVZTNEZlNhdkJYU2VsSHcyZlhhdTVIN2M1VmJpdHUzWE00bWk4dk1XWDNJTTJFQ0N3TUlPSERnPT0K",
-    "notes": "Qualification facultative par session pour les runtimes Larp natifs. Le lancement habituel reste disponible."
+    "version": "1.1.54",
+    "url": "https://github.com/MzzLabs/VI-Mzz/releases/download/v1.1.54/VI.Mzz.Launcher_1.1.54_x64-setup.exe",
+    "sha256": "05cf6be40d00578f6078df3cc9d0bf2d81e291ee04a1cc629fba67252d6d3b59",
+    "size": 5349261,
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVUlnUFFCUmhuY1lJMGpWQVljUGVZb1RzU294NE90K0xxd1VQUzBkWEJHcDZlOXA5d25sSW9UUlNEOU5CUW1jT1NqcVJCUHNxL1RrYWZPQTFBZGJZT0lrd2I3NG1PUFF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODA3ODY4CWZpbGU6VkkuTXp6LkxhdW5jaGVyXzEuMS41NF94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4xLjU0ClhaT3hvVmUzVW1tTDY1TWhrSy9OMEwxczUyU0FxblRTbFFCamVjUjZXZENMZ1ZVR1RRYjZWVmdTWi9EWGVRck1XWENlbjVGU212MjY1eXdPOFNIcER3PT0K",
+    "notes": "Accueil Mzz, journal des missions et préréglages de démarrage Vodka."
   }
 }
