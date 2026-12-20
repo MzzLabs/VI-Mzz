@@ -1209,9 +1209,21 @@ img { -webkit-user-drag: none; }
 .side-game small { color: var(--muted); font-size: .79rem; }
 .side-game small[hidden] { display: none; }
 .side-game { min-height: 48px; }
-.tab-pane .setting-row { gap: 14px; align-items: center; }
-.tab-pane .setting-copy { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
-.tab-pane .setting-control { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+#view-settings .tab-content-wrap { container-type: inline-size; }
+#view-settings .panel { padding: 12px 15px; }
+#view-settings .panel h3 { margin: 0 0 8px; }
+#view-settings .setting-row { flex-direction: row; align-items: center; gap: 8px 12px; padding: 8px 0; }
+#view-settings .setting-copy { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+#view-settings .setting-control { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; width: auto; max-width: 66%; }
+#view-settings .setting-control.wide { flex: 1 1 48%; }
+#view-settings .setting-row > select { width: auto; min-width: min(115px, 42%); max-width: 56%; }
+#view-settings .setting-row :is(input[type=text],select) { height: 30px; }
+#view-settings .setting-row select { background-position: calc(100% - 15px) center, calc(100% - 10px) center; }
+@container (max-width: 545px) {
+  #view-settings .setting-row { flex-direction: column; align-items: stretch; }
+  #view-settings .setting-row > :is(select,.setting-copy,.setting-control) { flex: 0 1 auto; max-width: 100%; }
+  #view-settings .setting-control { justify-content: flex-start; }
+}
 
 /* Story journal */
 .story-journal { margin-bottom: 24px; }
@@ -1238,7 +1250,9 @@ img { -webkit-user-drag: none; }
 .home-hero > .cover { width: 100%; }
 .home-hero .home-playrow { max-width: 340px; margin-block: 25px 15px; }
 .home-hero .home-profile-field { flex-direction: row; align-items: center; gap: 10px; }
-.home-hero .home-profile-field select { min-width: 112px; max-width: 60%; }
+.home-hero .home-profile-field select { width: auto; min-width: 106px; max-width: min(100%, 220px); height: 29px; padding-left: 9px; background-position: calc(100% - 15px) center, calc(100% - 10px) center; }
+.home-hero .home-profile-field { flex-wrap: wrap; gap: 7px; }
+.home-hero .home-profile-field > span { font-size: 11px; }
 .home-hero .runtime-tags { margin-top: 6px; flex-wrap: wrap; }
 .home-hero .runtime-inline-progress { max-width: 340px; }
 .home-sections { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 30px; margin-top: 30px; }

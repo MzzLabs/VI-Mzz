@@ -1,3 +1,9 @@
+# 1.1.55
+
+- Sélecteur de profil compact sur l’accueil.
+- Paramètres adaptés à la largeur disponible.
+- Proposition et installation des mises à jour signées depuis l’écran de démarrage.
+
 # 1.1.54
 
 - Accueil Mzz rééquilibré et raccourci GTA VI dans la barre latérale.

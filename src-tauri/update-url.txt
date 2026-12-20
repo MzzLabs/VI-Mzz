@@ -1,1 +1,1 @@
-https://raw.githubusercontent.com/MzzLabs/VI-Mzz/main/updates/launcher-stable.json
+https://raw.githubusercontent.com/MzzLabs/VI-Mzz/refs/heads/main/updates/launcher-stable.json

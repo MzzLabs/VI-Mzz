@@ -876,9 +876,10 @@ function populateProfiles(profiles) {
   for (const id of ["profile", "home-profile"]) {
     const el = $(id);
     if (!el) continue;
-    el.replaceChildren(...available.map(name => new Option(profileLabel(name), name)));
+    const label = id === "home-profile" ? name => name === "stable" ? "Stable" : name : profileLabel;
+    el.replaceChildren(...available.map(name => new Option(label(name), name)));
     if (!available.includes(current)) {
-      const missing = new Option(profileLabel(current) + " · indisponible", current);
+      const missing = new Option(label(current) + " · indisponible", current);
       missing.disabled = true;
       el.add(missing);
     }
@@ -1454,7 +1455,6 @@ async function checkForUpdates({ silent = false } = {}) {
       return;
     }
     setUpdateBell(result.available, result.latest);
-    if (result.available && silent && typeof mainWindowReady !== "undefined" && mainWindowReady && document.body.dataset.section === "home" && state.settings.onboarding_done) showLauncherUpdate();
     $("download-update").hidden = !result.available || !result.launcher_url;
     $("open-release").hidden = !result.available || Boolean(result.launcher_url);
     $("update-result").textContent = result.unpublished ? "Aucune mise à jour publiée sur le canal stable." : result.available
@@ -1462,6 +1462,7 @@ async function checkForUpdates({ silent = false } = {}) {
       : `À jour (${result.current}). Canal ${result.channel}.`;
     if (result.available && !silent) showLauncherUpdate();
     if (result.available && !silent) toast(`Mise à jour ${result.latest} disponible.`);
+    return result;
   } catch (error) {
     if (!silent) $("update-result").textContent = String(error?.message ?? error);
     updateLastChecked = new Date();
@@ -1614,27 +1615,37 @@ async function installLauncherUpdate(update) {
   progress.removeAttribute("value");
   feedback.textContent = "Téléchargement…";
   try {
-    let status = await invoke("download_start", {
-      url: update.launcher_url,
-      filename: `VI-Mzz-Launcher-${update.launcher_sha256.slice(0, 16)}.exe`,
-      expectedSha256: update.launcher_sha256, kind: "update"
-    });
-    while (status.state === "running") {
-      if (status.total) progress.value = 100 * status.current / status.total;
-      await new Promise(resolve => setTimeout(resolve, 350));
-      status = await invoke("download_status");
-    }
-    if (status.state !== "done") throw new Error(status.error || status.message || "Téléchargement interrompu.");
-    progress.value = 100;
-    feedback.textContent = "Vérification de la signature et ouverture de l’installateur…";
-    await invoke("update_apply_launcher", {
-      installer: status.destination, sha256: update.launcher_sha256, signature: update.launcher_signature
+    await downloadLauncherUpdate(update, ({ percent, message }) => {
+      if (percent != null) progress.value = percent;
+      feedback.textContent = message;
     });
   } catch (error) {
     feedback.textContent = launcherError(error);
   } finally {
     launcherInstallRunning = action.disabled = later.disabled = false;
   }
+}
+
+// The startup screen and the settings dialog use the same verified installer.
+async function downloadLauncherUpdate(update, report) {
+  let status = await invoke("download_start", {
+    url: update.launcher_url,
+    filename: `VI-Mzz-Launcher-${update.launcher_sha256.slice(0, 16)}.exe`,
+    expectedSha256: update.launcher_sha256, kind: "update"
+  });
+  while (status.state === "running") {
+    await report({
+      percent: status.total ? Math.min(100, 100 * status.current / status.total) : null,
+      message: "Téléchargement…"
+    });
+    await new Promise(resolve => setTimeout(resolve, 350));
+    status = await invoke("download_status");
+  }
+  if (status.state !== "done") throw new Error(status.error || status.message || "Téléchargement interrompu.");
+  await report({ percent: 100, message: "Vérification de la signature et ouverture de l’installateur…" });
+  await invoke("update_apply_launcher", {
+    installer: status.destination, sha256: update.launcher_sha256, signature: update.launcher_signature
+  });
 }
 
 async function refreshRuntimeFeed() {

@@ -5545,6 +5545,29 @@ fn splash_step(app: tauri::AppHandle, step: String) {
 }
 
 #[tauri::command]
+fn splash_update_view(app: tauri::AppHandle, phase: String, version: String, message: String, percent: Option<f64>) -> Result<bool, String> {
+    let Some(splash) = app.get_webview_window("splash") else { return Ok(false); };
+    if phase == "offer" {
+        splash.set_size(tauri::LogicalSize::new(430.0, 335.0)).map_err(|e| e.to_string())?;
+        let _ = splash.center();
+        #[cfg(windows)]
+        round_splash_window(&splash);
+        let _ = splash.set_focus();
+    }
+    let payload = serde_json::json!({ "phase":phase, "version":version, "message":message, "percent":percent });
+    splash.eval(&format!("window.showStartupUpdate?.({payload})")).map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
+#[tauri::command]
+fn splash_update_choice(window: tauri::WebviewWindow, choice: String) -> Result<(), String> {
+    if window.label() != "splash" || !matches!(choice.as_str(), "install" | "later") {
+        return Err("Action de démarrage invalide.".into());
+    }
+    window.emit_to("main", "startup-update-choice", choice).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn splash_current_step() -> String {
     SPLASH_STEP
         .lock()
@@ -6360,9 +6383,18 @@ fn main() {
             } else if let Some(config) = app.config().app.windows.iter().find(|window| window.label == "splash") {
                 tauri::WebviewWindowBuilder::from_config(app, config)?.build()?;
             }
-            #[cfg(windows)]
             if let Some(splash) = app.get_webview_window("splash") {
+                #[cfg(windows)]
                 round_splash_window(&splash);
+                let handle = app.handle().clone();
+                splash.on_window_event(move |event| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        if !MAIN_UI_READY.load(Ordering::SeqCst) {
+                            api.prevent_close();
+                            let _ = handle.emit_to("main", "startup-update-choice", "later");
+                        }
+                    }
+                });
             }
             #[cfg(windows)]
             if let Some(window) = app.get_webview_window("main") {
@@ -6419,7 +6451,7 @@ fn main() {
             integration::runtime_preflight, integration::f1_values, integration::save_f1_values, integration::save_bindings,
             integration::select_graphics_profile, integration::latest_shader_preload,
             larp::editor::graphics_editor, larp::editor::save_graphics_editor, larp::editor::duplicate_graphics_profile,
-            stable_profile, larp::export_shared_profile, larp::import_shared_profile, trophies_view, home_trophies, ultimate::ultimate_view, ultimate::set_lite1_pack, ultimate::set_ultimate_tracking, ultimate::set_ultimate_acquisition, ultimate::open_ultimate_source, community::community_catalog, community::open_community_source, cache_library::graphics_libraries, cache_library::delete_graphics_library, cache_library::archive_graphics_library, data_library::data_library, data_library::archive_save_slot, data_library::delete_save_slot, data_library::open_save_slot, data_library::open_data_archive, data_library::delete_data_archive, data_library::restore_data_archive, data_library::retire_runtime, load_state, launcher_status, runtime_ui_state, complete_onboarding, client_log, restore_factory_profile, splash_step, splash_current_step, splash_close, runtime_inventory, runtime_capabilities, runtime_install_zip, runtime_install_url, runtime_activate_managed, stabilize_runtime, runtime_rollback_managed, default_runtime_info, runtime_install_start, runtime_install_status, runtime_install_cancel, runtime_install_archive, runtime_native_preload, nvidia_profile::runtime_nvidia_profile, nvidia_profile::runtime_associate_nvidia, nvidia_profile::runtime_detach_nvidia, pick_runtime_archive, runtime_discover, mzz_runtime_catalog, migration_preview, migration_apply, game_validate, download_start, download_status, download_pause, download_cancel, update_default_url, update_check, open_launcher_release, artwork_state, artwork_pick, artwork_reset, update_verify, update_apply_launcher, save_settings, detect_game_cmd, detect_runtime_cmd, list_runtimes,
+            stable_profile, larp::export_shared_profile, larp::import_shared_profile, trophies_view, home_trophies, ultimate::ultimate_view, ultimate::set_lite1_pack, ultimate::set_ultimate_tracking, ultimate::set_ultimate_acquisition, ultimate::open_ultimate_source, community::community_catalog, community::open_community_source, cache_library::graphics_libraries, cache_library::delete_graphics_library, cache_library::archive_graphics_library, data_library::data_library, data_library::archive_save_slot, data_library::delete_save_slot, data_library::open_save_slot, data_library::open_data_archive, data_library::delete_data_archive, data_library::restore_data_archive, data_library::retire_runtime, load_state, launcher_status, runtime_ui_state, complete_onboarding, client_log, restore_factory_profile, splash_step, splash_current_step, splash_close, splash_update_view, splash_update_choice, runtime_inventory, runtime_capabilities, runtime_install_zip, runtime_install_url, runtime_activate_managed, stabilize_runtime, runtime_rollback_managed, default_runtime_info, runtime_install_start, runtime_install_status, runtime_install_cancel, runtime_install_archive, runtime_native_preload, nvidia_profile::runtime_nvidia_profile, nvidia_profile::runtime_associate_nvidia, nvidia_profile::runtime_detach_nvidia, pick_runtime_archive, runtime_discover, mzz_runtime_catalog, migration_preview, migration_apply, game_validate, download_start, download_status, download_pause, download_cancel, update_default_url, update_check, open_launcher_release, artwork_state, artwork_pick, artwork_reset, update_verify, update_apply_launcher, save_settings, detect_game_cmd, detect_runtime_cmd, list_runtimes,
             pick_game_folder, pick_folder, pick_runtime_file, cache_status, cache_candidates, adopt_cache, backup_cache, clear_portable_cache,
             restore_cache, open_cache, saves_status, backup_saves, restore_saves,
             export_saves, import_saves, open_saves, open_logs, open_config,

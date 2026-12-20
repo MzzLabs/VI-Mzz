@@ -1031,6 +1031,33 @@ async function revealMainWindow() {
   }
 }
 
+async function offerStartupUpdate(update) {
+  if (!update?.available || !update.launcher_url || !update.launcher_signature ||
+      !/^[a-f0-9]{64}$/i.test(update.launcher_sha256 || "")) return;
+  let finish;
+  const decision = new Promise(resolve => { finish = resolve; });
+  let installing = false;
+  const display = (phase, message = "", percent = null) =>
+    invoke("splash_update_view", { phase, version: update.latest, message, percent });
+  const unlisten = await window.__TAURI__.event.listen("startup-update-choice", async ({ payload }) => {
+    if (installing) return;
+    if (payload === "later") { finish(); return; }
+    if (payload !== "install") return;
+    installing = true;
+    try {
+      await display("installing", "Téléchargement…");
+      await downloadLauncherUpdate(update, ({ percent, message }) => display("installing", message, percent));
+    } catch (error) {
+      installing = false;
+      try { await display("error", launcherError(error)); }
+      catch { finish(); }
+    }
+  });
+  try {
+    if (await display("offer")) await decision;
+  } finally { unlisten(); }
+}
+
 /* ---------- Démarrage ---------- */
 
 (async function boot() {
@@ -1048,8 +1075,9 @@ async function revealMainWindow() {
     showSection(initialSection, { initial: true });
     setCollapsed(localStorage.getItem("mzz-sidebar-collapsed") === "true");
     syncSidebar();
-    await Promise.race([startupUpdate, new Promise(resolve => setTimeout(resolve, 1400))]);
-    if (initialSection === "home" && state.settings.onboarding_done) showLauncherUpdate();
+    await splashStep("Recherche de mises à jour…");
+    const startupResult = await Promise.race([startupUpdate, new Promise(resolve => setTimeout(resolve, 6500))]);
+    try { await offerStartupUpdate(startupResult); } catch { /* Continue boot if the splash is unavailable. */ }
     await revealMainWindow();
     refreshRuntimeUi();
     pollGameStatus();
