@@ -1974,6 +1974,10 @@ async function pollGameStatus() {
     const status = await invoke("game_status");
     showEdition(status.edition);
     runtimeFailure = status.error || "";
+    if (!status.running && typeof status.monitor === "string" && status.monitor !== state?.settings?.monitor) {
+      state.settings.monitor = status.monitor;
+      $("monitor-select").value = status.monitor;
+    }
     if (gameRunning && !status.running) {
       launchGraceUntil = 0;
       await Promise.all([refreshCache(), refreshPreparation()]);

@@ -810,6 +810,13 @@ pub fn watch_game(mut child: Child, mut request: PathBuf, mut log: PathBuf, mut 
         {
             return;
         }
+        if exit.is_ok() {
+            match crate::sync_session_monitor(pid, &settings) {
+                Ok(Some(monitor)) => settings.monitor = monitor,
+                Ok(None) => {}
+                Err(error) => eprintln!("Mzz: could not synchronize the runtime monitor: {error}"),
+            }
+        }
         *LAUNCH_ERROR.lock().unwrap() = failure_message(&exit, &data_root(&settings));
         let Some(mode) = take_restart(&request) else {
             return;

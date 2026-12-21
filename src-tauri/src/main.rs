@@ -57,6 +57,7 @@ static SPLASH_STEP: std::sync::Mutex<String> = std::sync::Mutex::new(String::new
 /// The game this launcher started. The launcher manages only this process,
 /// never a `victory.exe` started by another launcher.
 static LAST_GAME_PID: AtomicU32 = AtomicU32::new(0);
+static MONITOR_SESSION: Mutex<Option<MonitorSession>> = Mutex::new(None);
 #[cfg(windows)]
 static NATIVE_GAME_STOP: Mutex<Option<(u32, PathBuf)>> = Mutex::new(None);
 
@@ -382,6 +383,7 @@ struct GameStatus {
     pid: Option<u32>,
     error: Option<String>,
     edition: ultimate_runtime::Status,
+    monitor: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -459,11 +461,16 @@ fn descendant_pids(_root: u32) -> Vec<u32> {
 #[tauri::command(async)]
 fn game_status() -> GameStatus {
     let pids = own_game_pids();
+    let settings = load_settings();
+    let monitor = runtime_manager::managed_manifest(&app_paths(), Path::new(&settings.runtime_path))
+        .filter(|(manifest, _)| manifest.native_monitor_sync)
+        .map(|_| settings.monitor.clone());
     GameStatus {
         running: !pids.is_empty(),
         pid: pids.first().copied(),
         error: integration::last_launch_error(),
-        edition: edition_status(),
+        edition: ultimate_runtime::status(&local_root(), &settings.runtime_sha, darner::selected(&settings)),
+        monitor,
     }
 }
 
@@ -688,7 +695,8 @@ fn watch_game_window_icon(icon_source: &Path) {
 
 fn runtime_monitor_path(settings: &Settings, profile: &larp::Profile) -> Option<PathBuf> {
     let (manifest, _) = runtime_manager::managed_manifest(&app_paths(), Path::new(&settings.runtime_path))?;
-    (manifest.cache_namespace == "native-mzz-vodka072-vsh5" || manifest.native_live_display)
+    (!manifest.native_monitor_sync
+        && (manifest.cache_namespace == "native-mzz-vodka072-vsh5" || manifest.native_live_display))
         .then(|| Path::new(&profile.data_dir).join("7952987A/mzz-interface.ini"))
 }
 
@@ -696,6 +704,73 @@ fn runtime_monitor_override(settings: &Settings, profile: &larp::Profile) -> Opt
     let text = fs::read_to_string(runtime_monitor_path(settings, profile)?).ok()?;
     let id = text.lines().find_map(|line| line.strip_prefix("monitor="))?;
     monitors::list().into_iter().find(|monitor| monitor.id.eq_ignore_ascii_case(id)).map(|monitor| monitor.id)
+}
+
+struct MonitorSession {
+    pid: u32,
+    started: SystemTime,
+    path: PathBuf,
+}
+
+fn monitor_preference(value: &str) -> Option<String> {
+    monitors::list().into_iter()
+        .find(|monitor| monitor.id.eq_ignore_ascii_case(value))
+        .map(|monitor| monitor.id)
+}
+
+fn read_session_monitor(path: &Path, started: SystemTime) -> Option<String> {
+    let file = fs::File::open(path).ok()?;
+    let metadata = file.metadata().ok()?;
+    if metadata.modified().ok()? < started || metadata.len() > 64 {
+        return None;
+    }
+    let mut value = String::new();
+    file.take(65).read_to_string(&mut value).ok()?;
+    (value.len() <= 64).then(|| value.trim().to_owned())
+}
+
+fn sync_session_monitor(pid: u32, launched: &Settings) -> Result<Option<String>, String> {
+    let mut session = MONITOR_SESSION.lock().map_err(|error| error.to_string())?;
+    if session.as_ref().map(|session| session.pid) != Some(pid) {
+        return Ok(None);
+    }
+    let session = session.take().expect("matching monitor session");
+    let Some(value) = read_session_monitor(&session.path, session.started) else {
+        return Ok(None);
+    };
+    let monitor = if value.eq_ignore_ascii_case("auto") {
+        String::new()
+    } else if let Some(id) = monitor_preference(&value) {
+        id
+    } else {
+        return Ok(None);
+    };
+    let mut settings = load_settings();
+    if settings.runtime_path != launched.runtime_path
+        || !settings.runtime_sha.eq_ignore_ascii_case(&launched.runtime_sha)
+        || settings.monitor != launched.monitor
+    {
+        return Ok(None);
+    }
+    if settings.monitor != monitor {
+        settings.monitor = monitor.clone();
+        save_settings_file(&settings)?;
+    }
+    Ok(Some(monitor))
+}
+
+#[test]
+fn session_monitor_rejects_stale_and_oversized_files() {
+    let path = std::env::temp_dir().join(format!(
+        "mzz-monitor-test-{}.txt", SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+    ));
+    fs::write(&path, "auto\r\n").unwrap();
+    let written = fs::metadata(&path).unwrap().modified().unwrap();
+    assert_eq!(read_session_monitor(&path, written).as_deref(), Some("auto"));
+    assert_eq!(read_session_monitor(&path, written + Duration::from_secs(1)), None);
+    fs::write(&path, "x".repeat(65)).unwrap();
+    assert_eq!(read_session_monitor(&path, written), None);
+    fs::remove_file(path).unwrap();
 }
 
 fn app_paths() -> paths::AppPaths {
@@ -3100,6 +3175,11 @@ fn set_preference(field: String, value: String) -> Result<AppState, String> {
             if !value.is_empty() && !monitors::list().iter().any(|monitor| monitor.id == value) {
                 return Err("Cet écran n’est plus connecté.".into());
             }
+            let runtime_controls_monitor = runtime_manager::managed_manifest(&app_paths(), Path::new(&settings.runtime_path))
+                .is_some_and(|(manifest, _)| manifest.native_monitor_sync);
+            if runtime_controls_monitor && any_game_running() {
+                return Err("Utilise le menu du runtime pour changer d’écran pendant le jeu.".into());
+            }
             if let Some(path) = larp::profile_snapshot(&local_root(), &settings).ok()
                 .and_then(|profile| runtime_monitor_path(&settings, &profile))
             {
@@ -5071,7 +5151,14 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
         let _ = writeln!(log, "MZZ requested profile={:?} console={} rt={} streaming={}",
             settings.profile, profile.console, profile.rt, larp::streaming_summary(&cmd));
     }
-    let monitor = runtime_monitor_override(&settings, &profile).unwrap_or_else(|| settings.monitor.clone());
+    let native_monitor_sync = manifest.as_ref().is_some_and(|entry| entry.native_monitor_sync);
+    let monitor = if native_monitor_sync {
+        let monitor = monitor_preference(&settings.monitor).unwrap_or_default();
+        cmd.env("MZZ_MONITOR", if monitor.is_empty() { "auto" } else { &monitor });
+        monitor
+    } else {
+        runtime_monitor_override(&settings, &profile).unwrap_or_else(|| settings.monitor.clone())
+    };
     let stop_file = log_path.with_extension("native-stop");
     if native_session {
         if !monitor.is_empty() {
@@ -5146,6 +5233,7 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     }
     cmd.args(&args);
     cmd.stdout(Stdio::from(log)).stderr(Stdio::from(log_err)).stdin(Stdio::null());
+    let monitor_started = SystemTime::now();
     let child = cmd.spawn().map_err(|error| format!("lancement : {error}"))?;
     #[cfg(windows)]
     let child = {
@@ -5166,6 +5254,13 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
             native_session.then(|| (pid, settings.runtime_path.clone(), log_path.clone()));
     }
     LAST_GAME_PID.store(pid, Ordering::SeqCst);
+    if native_monitor_sync {
+        *MONITOR_SESSION.lock().unwrap_or_else(|error| error.into_inner()) = Some(MonitorSession {
+            pid,
+            started: monitor_started,
+            path: Path::new(&profile.data_dir).join("mzz-monitor.txt"),
+        });
+    }
     ultimate_runtime::start(&root, log_path.clone(), stamp, pid, &runtime.sha256, identity.as_deref());
     let receipt = serde_json::json!({
         "session": stamp.to_string(), "pid": pid, "renderer": exe, "sha256": runtime.sha256,
@@ -5176,7 +5271,7 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     if let Ok(bytes) = serde_json::to_vec_pretty(&receipt) {
         let _ = atomic_write(&logs.join(format!("runtime-session-{stamp}.json")), &bytes);
     }
-    if !native_session {
+    if !native_session && !native_monitor_sync {
         monitors::place_game_window(pid, &monitor);
     }
     integration::track_state(pid, logs.join(format!("session-{stamp}.state")));

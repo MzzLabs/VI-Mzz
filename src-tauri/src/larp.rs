@@ -920,7 +920,7 @@ pub fn renderer_command(settings: &Settings, profile: &Profile) -> std::process:
     for (name, _) in std::env::vars_os() {
         let upper = name.to_string_lossy().to_ascii_uppercase();
         if upper.starts_with("LARP_") || upper.starts_with("DARNER_") || upper.starts_with("VICTORY_")
-            || upper == "MZZ_ALLOW_FRAME_GENERATION"
+            || upper == "MZZ_ALLOW_FRAME_GENERATION" || upper == "MZZ_MONITOR"
         {
             command.env_remove(name);
         }

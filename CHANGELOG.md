@@ -1,3 +1,7 @@
+# 1.1.56
+
+- Synchronise l’écran de lancement avec le choix effectué dans Mzz Tequila v0.5.1 Lite 1 R2.
+
 # 1.1.55
 
 - Sélecteur de profil compact sur l’accueil.
