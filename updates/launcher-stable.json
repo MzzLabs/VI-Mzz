@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "channel": "stable",
-  "generated_at": "2026-12-20T23:18:11.6831841Z",
+  "generated_at": "2026-12-21T20:05:36.586740+00:00",
   "launcher": {
-    "version": "1.1.55",
-    "url": "https://github.com/MzzLabs/VI-Mzz/releases/download/v1.1.55/VI.Mzz.Launcher_1.1.55_x64-setup.exe",
-    "sha256": "4589f61082377903d6fac2d0a38857bd4d0d9b8c88e4b9c0aedadaddac0510ba",
-    "size": 5346778,
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVUlnUFFCUmhuY2NJMGtLMzduT0J6RitkczgyRncxdVVncUFBd1Zkb2h1cDFFVEpXcGMrK3JHT25wSnFkM1FYUWhlRGFIOGVxUzluOUlLQUFUb1JBNXZIZ0FhanBDYVFrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODA4NjkxCWZpbGU6VkkuTXp6LkxhdW5jaGVyXzEuMS41NV94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4xLjU1CmVjTFVUVFEvNkdRZmhycDhRMlB6MVJNWlE4Z3dkcXdMR051dVJxMnJGS2RHOFpCSjRJMkdhYjd4TjROYnBMVkY5Y2ZXcXhjVGpCRWc5RHQ1RlNDWkJBPT0K",
-    "notes": "Sélecteur compact, paramètres corrigés et mises à jour au démarrage."
+    "version": "1.1.56",
+    "url": "https://github.com/MzzLabs/VI-Mzz/releases/download/v1.1.56/VI.Mzz.Launcher_1.1.56_x64-setup.exe",
+    "sha256": "f9be33da83c034c3c3e69d12337db7497b5df61e0e29c0ad3e20572e15aacc67",
+    "size": 5356224,
+    "signature": "ZFc1MGNuVnpkR1ZrSUdOdmJXMWxiblE2SUhOcFoyNWhkSFZ5WlNCbWNtOXRJSFJoZFhKcElITmxZM0psZENCclpYa0tVbFZVVlVsblVGRkNVbWh1WTJKeVJ6ZHVVMEl4V0RORmFqTlJXRk4yY1VGaGJWcHRha05wWlhoMUszQTJTMUJ2YkhCTlZqQkJSRGx6YVdNNWRVbDFWVUZyZG10VU5GcDVMM0V2VEZkQlFVWnRSRWhwZEhRM2NuRjJVa3BQU3pWc04wRlpQUXAwY25WemRHVmtJR052YlcxbGJuUTZJSFJwYldWemRHRnRjRG94TnprM09EZ3pOVE0xQ1dacGJHVTZWa2t1VFhwNkxreGhkVzVqYUdWeVh6RXVNUzQxTmw5NE5qUXRjMlYwZFhBdVpYaGxDWFpsY25OcGIyNDZNUzR4TGpVMkNtdGpObTlDUXpoYVEzaGFOMUZ6VERacWVGRkxOMFJwTVV0ck9YZHpkMGd5YjBaaFpFeFlWVzFTUkRJckwwWlZaVXhYVkRGaFRqSmFkR3BzVGxodFZsUXdOblYyTUVWa1VGcFNOSGxQUTI5WVVUaFdPRVIzUFQwSw==",
+    "notes": "Synchronisation de l’écran du jeu avec Mzz Tequila v0.5.1 Lite 1 R2."
   }
 }
