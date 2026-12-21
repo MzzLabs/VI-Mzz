@@ -542,13 +542,16 @@ function renderMonitors() {
   if (!state) return;
   const select = $("monitor-select");
   if (!select) return;
-  select.replaceChildren(...monitors.map((monitor, index) => new Option(
+  const automatic = document.documentElement.lang === 'en' ? 'Automatic' : 'Automatique';
+  const options = monitors.map((monitor, index) => new Option(
     `${document.documentElement.lang === 'en' ? 'Display' : 'Écran'} ${index + 1} — ${monitor.name || monitor.id} (${monitor.width}×${monitor.height} @ ${Math.round(monitor.refresh)} Hz)`,
     monitor.id
-  )));
+  ));
+  if (state.native_monitor_sync) options.unshift(new Option(automatic, ""));
+  select.replaceChildren(...options);
   const saved = state.settings.monitor;
   const target = monitors.find(monitor => monitor.id === saved) || monitors.find(monitor => monitor.primary) || monitors[0];
-  if (target) select.value = target.id;
+  select.value = state.native_monitor_sync && !saved ? "" : (target?.id ?? "");
   $("monitor-detail").textContent = target
     ? `${target.name || target.id} · ${target.width}×${target.height} · ${Math.round(target.refresh)} Hz${target.primary ? ` · ${document.documentElement.lang === 'en' ? 'primary display' : 'écran principal'}` : ''}${saved && !monitors.some(m => m.id === saved) ? ` · ${document.documentElement.lang === 'en' ? 'saved display missing, fallback to primary' : 'écran enregistré absent, repli sur le principal'}` : ''}`
     : t('ach.unavailable');

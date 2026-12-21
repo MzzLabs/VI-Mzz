@@ -199,6 +199,7 @@ struct AppState {
     /// by the first `load_state` the interface makes.
     pending_page: Option<String>,
     runtime_rt: Option<bool>,
+    native_monitor_sync: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -462,9 +463,7 @@ fn descendant_pids(_root: u32) -> Vec<u32> {
 fn game_status() -> GameStatus {
     let pids = own_game_pids();
     let settings = load_settings();
-    let monitor = runtime_manager::managed_manifest(&app_paths(), Path::new(&settings.runtime_path))
-        .filter(|(manifest, _)| manifest.native_monitor_sync)
-        .map(|_| settings.monitor.clone());
+    let monitor = selected_runtime_syncs_monitor(&settings).then(|| settings.monitor.clone());
     GameStatus {
         running: !pids.is_empty(),
         pid: pids.first().copied(),
@@ -712,10 +711,19 @@ struct MonitorSession {
     path: PathBuf,
 }
 
+fn selected_runtime_syncs_monitor(settings: &Settings) -> bool {
+    runtime_manager::managed_manifest(&app_paths(), Path::new(&settings.runtime_path))
+        .is_some_and(|(manifest, _)| manifest.native_monitor_sync)
+}
+
 fn monitor_preference(value: &str) -> Option<String> {
     monitors::list().into_iter()
         .find(|monitor| monitor.id.eq_ignore_ascii_case(value))
         .map(|monitor| monitor.id)
+}
+
+fn monitor_environment(value: &str) -> String {
+    monitor_preference(value).unwrap_or_else(|| "auto".into())
 }
 
 fn read_session_monitor(path: &Path, started: SystemTime) -> Option<String> {
@@ -2571,6 +2579,7 @@ fn app_state(mut settings: Settings) -> AppState {
         launcher,
         pending_page: None,
         runtime_rt,
+        native_monitor_sync: selected_runtime_syncs_monitor(&settings),
         settings,
         settings_conflicts: Vec::new(),
     }
@@ -3175,9 +3184,7 @@ fn set_preference(field: String, value: String) -> Result<AppState, String> {
             if !value.is_empty() && !monitors::list().iter().any(|monitor| monitor.id == value) {
                 return Err("Cet écran n’est plus connecté.".into());
             }
-            let runtime_controls_monitor = runtime_manager::managed_manifest(&app_paths(), Path::new(&settings.runtime_path))
-                .is_some_and(|(manifest, _)| manifest.native_monitor_sync);
-            if runtime_controls_monitor && any_game_running() {
+            if selected_runtime_syncs_monitor(&settings) && any_game_running() {
                 return Err("Utilise le menu du runtime pour changer d’écran pendant le jeu.".into());
             }
             if let Some(path) = larp::profile_snapshot(&local_root(), &settings).ok()
@@ -4985,12 +4992,16 @@ fn launch_preview(settings: Settings) -> Result<LaunchPreview, String> {
     if larp::selected(&settings) {
         let profile = larp::profile_snapshot(&local_root(), &settings)?;
         let executable = Path::new(&settings.runtime_path);
-        runtime_manager::verify_launch(&app_paths(), executable, &runtime.sha256)?;
+        let manifest = runtime_manager::verify_launch(&app_paths(), executable, &runtime.sha256)?;
         let args = larp::play_args(&settings, Path::new(&game.exe), &profile);
+        let mut env = larp::env(&settings, &profile);
+        if manifest.is_some_and(|entry| entry.native_monitor_sync) {
+            env.push(("MZZ_MONITOR".into(), monitor_environment(&settings.monitor)));
+        }
         return Ok(LaunchPreview {
             command: format!("{} {}", quote_arg(&settings.runtime_path), args.iter().map(|arg| quote_arg(arg)).collect::<Vec<_>>().join(" ")),
             args,
-            env: larp::env(&settings, &profile),
+            env,
             cwd: executable.parent().unwrap_or(Path::new(".")).display().to_string(),
             menu_file: Path::new(&profile.data_dir).join("7952987A/settings.ini").display().to_string(),
             f1_imported: Vec::new(),
@@ -5153,8 +5164,8 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     }
     let native_monitor_sync = manifest.as_ref().is_some_and(|entry| entry.native_monitor_sync);
     let monitor = if native_monitor_sync {
-        let monitor = monitor_preference(&settings.monitor).unwrap_or_default();
-        cmd.env("MZZ_MONITOR", if monitor.is_empty() { "auto" } else { &monitor });
+        let monitor = monitor_environment(&settings.monitor);
+        cmd.env("MZZ_MONITOR", &monitor);
         monitor
     } else {
         runtime_monitor_override(&settings, &profile).unwrap_or_else(|| settings.monitor.clone())
