@@ -1276,3 +1276,33 @@ img { -webkit-user-drag: none; }
 @media (max-width: 790px) {
   .home-sections { grid-template-columns: minmax(0,1fr); }
 }
+
+.mods-view .mods-panel{display:block;padding:0 20px;overflow:hidden}
+.mods-top,.mods-row{display:flex;align-items:center;gap:16px;padding:17px 0}
+.mods-top{justify-content:space-between}
+.mods-row{border-top:1px solid var(--line)}
+.mods-panel :is(h2,h3,p){margin:0}
+.mods-panel h2{font-size:16px}
+.mods-panel h3{font-size:14px}
+.mods-panel p,.mods-warning{color:var(--muted);font-size:12px;line-height:1.55;margin-top:4px}
+.mods-copy{flex:1;min-width:0}
+.mods-icon{display:grid;place-items:center;width:40px;height:40px;flex-shrink:0;background:#ffffff0b;border-radius:12px;color:#ffcb54}
+.mods-icon.spotify{color:#52e797}
+.mods-icon.pics{color:#aeabff}
+.mods-icon.vise{color:var(--muted)}
+.mods-icon svg{width:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.mods-switch{cursor:pointer}
+.mods-switch input:indeterminate+span:after{transform:translateX(9px)}
+.mods-switch input:focus-visible+span{outline:2px solid white;outline-offset:3px}
+.mods-switch:has(input:disabled){opacity:.55;cursor:default}
+.mods-source{display:flex;gap:6px;align-items:center}
+.mods-warning{margin:14px 4px;max-width:76ch}
+#mods-error{color:#ffa0a7}
+@media(max-width:850px){.mods-icon{display:none}.mods-row{gap:9px}}
+
+#view-ultimate .ultimate-sync { display:block; margin:8px 14px 0; font-size:.8rem; color:#c5c6dd; line-height:1.35; overflow-wrap:anywhere; }
+
+.play-picker {display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 0;border-top:1px solid #ffffff1a}
+.play-picker label {font-weight:650;font-size:.86rem}
+.play-picker select {flex:1 1 270px;min-width:0;max-width:100%;text-overflow:ellipsis}
+.play-picker small {flex-basis:100%;color:#c5c6dd;overflow-wrap:anywhere}

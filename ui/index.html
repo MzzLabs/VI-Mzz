@@ -36,6 +36,9 @@
         <button class="nav-item" data-section="saves" data-i18n-title="nav.data" title="Data">
           <span class="ico"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></svg></span><span class="label" data-i18n="nav.data">Data</span>
         </button>
+        <button class="nav-item" data-section="mods" data-i18n-title="nav.mods" title="Mods">
+          <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h5V6a3 3 0 0 1 6 0v2h5v5h-2a2 2 0 0 0 0 4h2v3H4v-5h2a2 2 0 0 0 0-4H4z"/></svg></span><span class="label" data-i18n="nav.mods">Mods</span>
+        </button>
         <button class="nav-item" data-section="ultimate" data-i18n-title="nav.ultimate" title="Ultimate">
           <span class="ico"><svg viewBox="0 0 24 24"><path d="M4 7l4 4 4-6 4 6 4-4-2 12H6z"/><path d="M7 16h10"/></svg></span><span class="label" data-i18n="nav.ultimate">Ultimate</span>
         </button>
@@ -390,6 +393,109 @@
             <div id="sv-legacy" class="rt-list"></div>
             <p class="modal-note" data-i18n="page.saves.detectedNote">Une importation copie la sauvegarde choisie dans le profil Mzz ; l’original n’est jamais déplacé ni supprimé.</p>
           </section>
+        </div>
+      </section>
+
+      <section class="view page-view mods-view" id="view-mods" hidden>
+        <div class="page-head">
+          <div>
+            <h1 data-i18n="nav.mods">Mods</h1>
+            <p class="page-lede" data-i18n="mods.lede">Choisis les mods à activer pour le prochain lancement du runtime sélectionné.</p>
+          </div>
+          <button type="button" class="ghost" id="mods-refresh" data-i18n="common.refresh">Actualiser</button>
+        </div>
+        <div class="page-scroll">
+          <section class="panel mods-panel" aria-labelledby="mods-title">
+            <div class="mods-top">
+              <div>
+                <h2 id="mods-title" data-i18n="mods.all">Mods au lancement</h2>
+                <p id="mods-summary" role="status"></p>
+              </div>
+              <label class="switch mods-switch">
+                <input id="mods-master" type="checkbox" aria-labelledby="mods-title" aria-describedby="mods-summary" disabled><span aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="play-picker">
+              <label for="play-source">Partie au lancement</label>
+              <select id="play-source" disabled></select>
+              <button id="play-apply" type="button" class="ghost small" disabled>Utiliser</button>
+              <button id="play-open" type="button" class="ghost small">Ouvrir le dossier actif</button>
+              <small id="play-active" role="status"></small>
+            </div>
+            <div class="mods-row">
+              <span class="mods-icon spotify" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8 10c3-1 6-.6 8.5 1M9 13c2-.6 4.5-.4 6.5.8M10 15.6c1.6-.3 3-.1 4.2.5"/></svg></span>
+              <div class="mods-copy">
+                <h3 id="mod-spotify-name">Spotify Radio</h3>
+                <p id="mod-spotify-copy" data-i18n="mods.spotify">Écoute Spotify via la radio du jeu avec l’adaptation locale Mzz.</p>
+              </div>
+              <button type="button" class="ghost small mods-source" data-mod-source="spotify" aria-describedby="mod-spotify-name"><span>GitHub</span><span aria-hidden="true">↗</span></button>
+              <label class="switch mods-switch">
+                <input id="mod-spotify" type="checkbox" role="switch" aria-labelledby="mod-spotify-name" aria-describedby="mod-spotify-copy" disabled><span aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="mods-row">
+              <span class="mods-icon garage" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 9 9-5 9 5v11h-3v-8H6v8H3zM6 16h12M6 20h12"/></svg></span>
+              <div class="mods-copy">
+                <h3 id="mod-garage-name">ViceGarage</h3>
+                <p id="mod-garage-copy" data-i18n="mods.garage">Gère les véhicules enregistrés dans le garage.</p>
+              </div>
+              <button type="button" class="ghost small mods-source" data-mod-source="garage" aria-describedby="mod-garage-name"><span>GitHub</span><span aria-hidden="true">↗</span></button>
+              <label class="switch mods-switch">
+                <input id="mod-garage" type="checkbox" role="switch" aria-labelledby="mod-garage-name" aria-describedby="mod-garage-copy" disabled><span aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="mods-row">
+              <span class="mods-icon pics" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m5 17 4-4 3 2 3-4 5 5"/></svg></span>
+              <div class="mods-copy">
+                <h3 id="mod-pics-name">ViceGaragePics</h3>
+                <p id="mod-pics-copy" data-i18n="mods.pics">Ajoute des images aux fiches des véhicules dans ViceGarage.</p>
+              </div>
+              <button type="button" class="ghost small mods-source" data-mod-source="pics" aria-describedby="mod-pics-name"><span>GitHub</span><span aria-hidden="true">↗</span></button>
+              <label class="switch mods-switch">
+                <input id="mod-pics" type="checkbox" role="switch" aria-labelledby="mod-pics-name" aria-describedby="mod-pics-copy" disabled><span aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="mods-row">
+              <span class="mods-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M6 6l12 12M6 18 18 6"/></svg></span>
+              <div class="mods-copy"><h3 id="mod-kerosene-name">Kerosene · 0.14.5 Alpha</h3><p id="mod-kerosene-copy" data-i18n="mods.kerosene">F4 · Télékinésie dans le bac à sable. Avec ViceGarage, sur une copie dédiée.</p></div>
+              <button type="button" class="ghost small mods-source" data-mod-source="kerosene" aria-describedby="mod-kerosene-name">GitHub ↗</button>
+              <label class="switch mods-switch"><input id="mod-kerosene" type="checkbox" role="switch" aria-labelledby="mod-kerosene-name" aria-describedby="mod-kerosene-copy" disabled><span aria-hidden="true"></span></label>
+            </div>
+            <div class="mods-row">
+              <span class="mods-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20v-6l11-11 5 5L9 19zM5 11l8 8"/></svg></span>
+              <div class="mods-copy"><h3 id="mod-chainsaw-name">Chainsaw · 0.1.6</h3><p id="mod-chainsaw-copy" data-i18n="mods.chainsaw">Pause → Mod Settings → Chainsaw. Copie dédiée avec les garages.</p></div>
+              <button type="button" class="ghost small mods-source" data-mod-source="chainsaw" aria-describedby="mod-chainsaw-name">GitHub ↗</button>
+              <label class="switch mods-switch"><input id="mod-chainsaw" type="checkbox" role="switch" aria-labelledby="mod-chainsaw-name" aria-describedby="mod-chainsaw-copy" disabled><span aria-hidden="true"></span></label>
+            </div>
+            <div class="mods-row">
+              <span class="mods-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10H3zM10 21v-7h4v7"/></svg></span>
+              <div class="mods-copy"><h3 id="mod-homestead-name">Homestead · 0.3.0</h3><p id="mod-homestead-copy">À pied en mode libre, appuie sur H ou maintiens les deux sticks enfoncés.</p></div>
+              <button type="button" class="ghost small mods-source" data-mod-source="homestead" aria-describedby="mod-homestead-name">Projet ↗</button>
+              <label class="switch mods-switch"><input id="mod-homestead" type="checkbox" role="switch" aria-labelledby="mod-homestead-name" aria-describedby="mod-homestead-copy" disabled><span aria-hidden="true"></span></label>
+            </div>
+            <div class="mods-row">
+              <span class="mods-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20Q12 1 20 20ZM5 9v1M10 4v1M15 4v1M20 9v1"/></svg></span>
+              <div class="mods-copy"><h3 id="mod-pets-name">Companion Pets · 1.0.4</h3><p id="mod-pets-copy">F6 ouvre le menu. Pavé numérique 0 pour appeler ou renvoyer ton animal.</p></div>
+              <button type="button" class="ghost small mods-source" data-mod-source="pets" aria-describedby="mod-pets-name">Projet ↗</button>
+              <label class="switch mods-switch"><input id="mod-pets" type="checkbox" role="switch" aria-labelledby="mod-pets-name" aria-describedby="mod-pets-copy" disabled><span aria-hidden="true"></span></label>
+            </div>
+            <div class="mods-row">
+              <span class="mods-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M5 16l5-6 4 3 7-9"/></svg></span>
+              <div class="mods-copy"><h3 id="mod-exchange-name">Leonida Exchange · 1.3.2</h3><p id="mod-exchange-copy">Bourse sur le téléphone. Utilise VISE avec ViceGarage.</p></div>
+              <button type="button" class="ghost small mods-source" data-mod-source="exchange" aria-describedby="mod-exchange-name">Projet ↗</button>
+              <label class="switch mods-switch"><input id="mod-exchange" type="checkbox" role="switch" aria-labelledby="mod-exchange-name" aria-describedby="mod-exchange-copy" disabled><span aria-hidden="true"></span></label>
+            </div>
+            <div class="mods-row mods-dependency">
+              <span class="mods-icon vise" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 8-4 4 4 4m6-8 4 4-4 4m-2-10-2 12"/></svg></span>
+              <div class="mods-copy">
+                <h3 id="mod-vise-name" data-i18n="mods.vise">VISE · Dépendance</h3>
+                <p id="mod-vise-status"></p>
+              </div>
+              <button type="button" class="ghost small mods-source" data-mod-source="vise" aria-describedby="mod-vise-name"><span>GitHub</span><span aria-hidden="true">↗</span></button>
+            </div>
+          </section>
+          <p class="mods-warning" id="mods-protected" data-i18n="mods.protected" hidden>Changer de menu ou de mode de garage change de progression. Chaque copie reprend là où tu l’as laissée. Les sauvegardes ne sont jamais fusionnées.</p>
+          <p class="mods-warning" id="mods-error" role="alert" hidden></p>
         </div>
       </section>
 
@@ -944,6 +1050,7 @@
   </dialog>
   <script src="i18n.js"></script>
   <script src="app.js"></script>
+  <script src="mods.js"></script>
   <script src="app-pages.js"></script>
   <script src="ultimate.js"></script>
   <script src="f1-settings.js"></script>

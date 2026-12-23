@@ -125,7 +125,7 @@ struct Running {
 
 impl Running {
     fn sample(&mut self) {
-        const MAX_BATCH: u64 = 128 * 1024;
+        const MAX_BATCH: u64 = 512 * 1024;
         let Ok(mut file) = fs::File::open(&self.log) else {
             self.missed_bytes = true;
             return;
@@ -137,11 +137,9 @@ impl Running {
             self.missed_bytes = true;
             return;
         }
-        if length - self.offset > MAX_BATCH {
-            self.offset = length - MAX_BATCH;
-            self.partial.clear();
-            self.missed_bytes = true;
-        }
+        // A startup burst can contain the only store replies. Keep the cursor
+        // contiguous, even when the launcher has not polled for several seconds.
+        if length == self.offset { return; }
         if file.seek(SeekFrom::Start(self.offset)).is_err() {
             self.missed_bytes = true;
             return;
@@ -180,7 +178,13 @@ impl Running {
     }
 
     fn finish(mut self) -> Session {
-        self.sample();
+        // Drain the backlog at exit, bounded by the size at shutdown.
+        let end = fs::metadata(&self.log).map(|m| m.len()).unwrap_or(self.offset);
+        loop {
+            let before = self.offset;
+            self.sample();
+            if self.offset >= end || self.offset == before { break; }
+        }
         for response in &mut self.session.responses {
             if response.state == Recognition::Checking {
                 response.state = if self.session.declared.is_some() && !self.missed_bytes {
@@ -381,6 +385,72 @@ mod tests {
         assert_eq!(edition(Recognition::InsufficientLog), "unknown");
         assert_eq!(edition(Recognition::NotRecognized), "standard");
         assert_eq!(edition(Recognition::Recognized), "ultimate");
+    }
+
+    #[test]
+    fn startup_burst_keeps_early_and_late_replies() {
+        let root = std::env::temp_dir().join(format!("mzz-burst-{}.log", std::process::id()));
+        let mut file = fs::File::create(&root).unwrap();
+        writeln!(file, "{PREFIX}{VODKA_071}").unwrap();
+        writeln!(file, "INFO larp_hle::modules::xstore: {QUERY}store_id={} owned=false", PRODUCTS[0]).unwrap();
+        file.write_all(&b"render message\n".repeat(90000)).unwrap();
+        writeln!(file, "INFO larp_hle::modules::xstore: {QUERY}store_id={} owned=false", PRODUCTS[1]).unwrap();
+        drop(file);
+        let mut active = Running {
+            session: Session {
+                id: "1".into(),
+                pid: 123,
+                sha: VODKA_071.into(),
+                runtime: None,
+                declared: None,
+                responses: std::array::from_fn(|_| Observation {
+                    state: Recognition::Checking,
+                    at: None,
+                }),
+            },
+            log: root.clone(),
+            offset: 0,
+            partial: Vec::new(),
+            missed_bytes: false,
+        };
+        active.sample();
+        assert_eq!(active.session.responses[0].state, Recognition::NotRecognized);
+        assert_eq!(active.session.responses[1].state, Recognition::Checking);
+        let session = active.finish();
+        assert_eq!(session.responses[1].state, Recognition::NotRecognized);
+        fs::remove_file(root).unwrap();
+    }
+
+    #[test]
+    #[ignore = "requires two archived session logs"]
+    fn replay_archived_sessions() {
+        for (key, expected) in [("MZZ_TEST_OLD_LOG", Recognition::Recognized),
+                                ("MZZ_TEST_CURRENT_LOG", Recognition::NotRecognized)] {
+            let root = PathBuf::from(std::env::var_os(key).unwrap());
+            let mut active = Running {
+                session: Session {
+                    id: "1".into(),
+                    pid: 123,
+                    sha: VODKA_071.into(),
+                    runtime: None,
+                    declared: None,
+                    responses: std::array::from_fn(|_| Observation {
+                        state: Recognition::Checking,
+                        at: None,
+                    }),
+                },
+                log: root.clone(),
+                offset: 0,
+                partial: Vec::new(),
+                missed_bytes: false,
+            };
+            active.sample();
+            let session = active.finish();
+            for reply in session.responses {
+                assert_eq!(reply.state, expected);
+                assert!(reply.at.is_some());
+            }
+        }
     }
 
     #[test]

@@ -341,7 +341,7 @@ fn library_preflight(settings: &Settings) -> Result<serde_json::Value, String> {
     let mut launch = settings.clone();
     let records = crate::runtime_manager::inventory(&paths, &settings.runtime_path, &settings.runtime_sha);
     let managed = records.iter().filter(|record| record.managed
-        && (record.active || record.id.starts_with("mzz-00")));
+        && (record.active || crate::runtime_manager::lite_id(&record.id).is_some() || record.id.starts_with("mzz-00")));
     let mut proven = Vec::new();
     for record in managed {
         let exe = Path::new(&record.path);
@@ -361,7 +361,16 @@ fn library_preflight(settings: &Settings) -> Result<serde_json::Value, String> {
             || !data.starts_with(&paths.data_root) || !data.join("7952987A/saves").is_dir() {
             return Err(format!("Bibliothèque ou sauvegardes introuvables pour {}.", record.version));
         }
+        let flags: std::collections::BTreeMap<_,_> = crate::larp::env(&launch, &profile)
+            .into_iter().filter(|(k,_)| matches!(k.as_str(),
+                "MZZ_LITE_POLICIES" | "LARP_STREAM_SCORE" | "LARP_STREAM_SPEED_RULE" |
+                "LARP_KEPT_MIPS_MB" | "MZZ_ALLOW_FRAME_GENERATION" | "LARP_UPSCALER" |
+                "LARP_UPSCALER_SCALE" | "LARP_DLSS_PRESET" | "LARP_PERF_OVERLAY" |
+                "LARP_PROMOTE_BINDINGS" | "LARP_PROMOTED_REPLACEMENTS"))
+            .collect();
         proven.push(serde_json::json!({
+            "flags": flags,
+            "cache_sha": manifest.cache_sha,
             "version": record.version,
             "renderer": exe,
             "sha256": actual,
@@ -419,6 +428,7 @@ pub fn cli_preflight() -> bool {
         .collect();
         Ok(serde_json::json!({
             "saves": saves_status(),
+            "mods": crate::mods_manager::mods_status().ok(),
             "last_shader_preload": latest_shader_preload(),
             "profiles": graphics_profiles(),
             "active_runtime": crate::state_runtime_name(&settings),
@@ -751,13 +761,91 @@ fn take_restart(request: &Path) -> Option<Restart> {
     }
 }
 
+// Read only after a failed exit. Preserve the order of the exceptions: a
+// final breakpoint is not necessarily the cause of the original fault.
+fn crash_context(log: &Path) -> Option<serde_json::Value> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = fs::File::open(log).ok()?;
+    const LIMIT: u64 = 8 * 1024 * 1024;
+    let offset = file.metadata().ok()?.len().saturating_sub(LIMIT);
+    file.seek(SeekFrom::Start(offset)).ok()?;
+    let mut buf = Vec::new();
+    file.take(LIMIT).read_to_end(&mut buf).ok()?;
+    let text = String::from_utf8_lossy(&buf);
+    let mut recent = std::collections::VecDeque::new();
+    let mut errors = Vec::new();
+    let mut previous: Option<u32> = None;
+    let mut elapsed = 0u32;
+    let mut fault_at = None;
+    for line in text.lines().skip(usize::from(offset != 0)) {
+        // UTC seconds are enough for the five-second aggregates, including midnight.
+        if let Some((h, m, s)) = utc_time(line) {
+            let time = (h * 60 + m) * 60 + s;
+            if let Some(last) = previous {
+                elapsed = elapsed.saturating_add((time + 86400 - last) % 86400);
+            }
+            previous = Some(time);
+        }
+        let exception = line.contains("larp: unhandled exception ");
+        let gpu = line.contains("DXGI_ERROR_DEVICE_REMOVED") || line.contains("DXGI_ERROR_DEVICE_HUNG");
+        if (exception || gpu || line.contains("larp: first-chance exception ")) && errors.len() < 12 {
+            errors.push(line.chars().take(512).collect::<String>());
+        }
+        if exception || gpu {
+            fault_at.get_or_insert(elapsed);
+        }
+        if fault_at.is_none() && line.contains("mzz_stream") {
+            if recent.len() >= 64 { recent.pop_front(); }
+            recent.push_back((elapsed, line.chars().take(2048).collect::<String>()));
+        }
+    }
+    let end = fault_at.unwrap_or(elapsed);
+    let samples: Vec<_> = recent.into_iter().filter(|(at,_)| end.saturating_sub(*at) <= 30)
+        .map(|(_,sample)| sample).collect();
+    Some(serde_json::json!({
+        "tail_truncated": offset != 0, "events_in_log_order": errors,
+        "stream_intervals_last_30s": samples, "anchor": if fault_at.is_some() {
+            "last timestamp before first unhandled exception or device error"
+        } else { "last timestamp" }
+    }))
+}
+
+fn utc_time(line: &str) -> Option<(u32,u32,u32)> {
+    let line = line.strip_prefix("\x1b[2m").unwrap_or(line);
+    if line.as_bytes().get(10) != Some(&b'T') { return None; }
+    let h = line.get(11..13)?.parse().ok()?;
+    let m = line.get(14..16)?.parse().ok()?;
+    let s = line.get(17..19)?.parse().ok()?;
+    (h < 24 && m < 60 && s < 60).then_some((h,m,s))
+}
+
+#[test]
+fn crash_context_tracks_the_first_fault_across_midnight() {
+    let file = std::env::temp_dir().join(format!("mzz-crash-{}.log", std::process::id()));
+    fs::write(&file, concat!(
+        "2026-12-23T23:59:27Z INFO mzz_stream: stale\n",
+        "2026-12-23T23:59:50Z INFO mzz_stream: before\n",
+        "2026-12-24T00:00:02Z INFO other\n",
+        "larp: unhandled exception 0xc0000005 at title+0x43b750\n",
+        "larp: unhandled exception 0x80000003 at title+0x22106e0\n",
+        "2026-12-24T00:00:06Z INFO mzz_stream: after\n"
+    )).unwrap();
+    let result = crash_context(&file).unwrap();
+    fs::remove_file(file).unwrap();
+    assert!(result["events_in_log_order"][0].as_str().unwrap().contains("0xc0000005"));
+    assert_eq!(result["stream_intervals_last_30s"].as_array().unwrap().len(), 1);
+    assert!(result["stream_intervals_last_30s"][0].as_str().unwrap().ends_with("before"));
+}
+
 fn record_termination(
     log: &Path,
     settings: &Settings,
     pid: u32,
     exit: &std::io::Result<std::process::ExitStatus>,
 ) -> std::io::Result<()> {
+    let abnormal = exit.as_ref().is_ok_and(|status| !status.success());
     let termination = serde_json::json!({
+        "context": if abnormal { crash_context(log) } else { None },
         "pid": pid,
         "renderer": settings.runtime_path,
         "sha256": settings.runtime_sha,

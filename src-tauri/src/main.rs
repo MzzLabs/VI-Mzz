@@ -40,6 +40,7 @@ mod runtime_options;
 #[cfg(windows)]
 mod game_job;
 mod larp;
+mod mods_manager;
 mod save_reader;
 mod save_progress;
 mod trophies;
@@ -699,7 +700,27 @@ fn runtime_monitor_path(settings: &Settings, profile: &larp::Profile) -> Option<
         .then(|| Path::new(&profile.data_dir).join("7952987A/mzz-interface.ini"))
 }
 
+// Mzz Vodka profiles carry a copied interface.ini. The display belongs to the
+// launcher, including the explicit automatic choice, not to the save slot.
+fn launcher_display(settings: &Settings) -> bool {
+    runtime_manager::managed_manifest(&app_paths(), Path::new(&settings.runtime_path))
+        .is_some_and(|(manifest, _)| runtime_manager::lite_id(&manifest.build_id).is_some())
+}
+
+fn checked_display(id: &str, connected: impl FnOnce(&str) -> Option<String>) -> Result<String, String> {
+    if id.is_empty() { return Ok(String::new()); }
+    connected(id).ok_or_else(|| "Écran sélectionné indisponible. Rebranche-le ou choisis un autre écran dans les paramètres.".to_owned())
+}
+
+#[test]
+fn explicit_display_never_falls_back_to_primary() {
+    assert_eq!(checked_display("DISPLAY1", |id| Some(id.to_owned())).unwrap(), "DISPLAY1");
+    assert!(checked_display("DISPLAY1", |_| None).is_err());
+    assert_eq!(checked_display("", |_| None).unwrap(), "");
+}
+
 fn runtime_monitor_override(settings: &Settings, profile: &larp::Profile) -> Option<String> {
+    if launcher_display(settings) { return None; }
     let text = fs::read_to_string(runtime_monitor_path(settings, profile)?).ok()?;
     let id = text.lines().find_map(|line| line.strip_prefix("monitor="))?;
     monitors::list().into_iter().find(|monitor| monitor.id.eq_ignore_ascii_case(id)).map(|monitor| monitor.id)
@@ -1948,6 +1969,9 @@ fn latest_backup_at(root: &Path, prefix: &str) -> Option<PathBuf> {
 }
 
 fn open_path(path: &Path) -> Result<(), String> {
+    // Explorer treats forward slashes as command switches and opens Documents.
+    #[cfg(windows)]
+    let path: PathBuf = path.components().collect();
     Command::new("explorer.exe").arg(path).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
@@ -3852,7 +3876,16 @@ fn import_saves() -> Result<String, String> {
 
 #[tauri::command]
 fn open_saves() -> Result<(), String> {
-    let path = save_data_dir(&load_settings());
+    let settings = load_settings();
+    if larp::selected(&settings) {
+        let profile = larp::profile_snapshot(&local_root(), &settings)?;
+        let dir = PathBuf::from(profile.data_dir);
+        let saves = dir.join("7952987A/saves");
+        if data_library::plain_dir(&saves) { return open_path(&saves); }
+        if dir.is_dir() { return open_path(&dir); }
+        return Err("Aucun dossier de sauvegarde pour ce profil.".into());
+    }
+    let path = save_data_dir(&settings);
     fs::create_dir_all(&path).map_err(|e| e.to_string())?;
     open_path(&path)
 }
@@ -5106,6 +5139,7 @@ fn qualification_requires_native_runtime_and_known_arm() {
 /// the Darner path: no prepared-runtime receipt, no F1 menu file and no cache
 /// compatibility gate — the runtime owns its cache and its settings.
 fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), String> {
+    let _mod_lock = mods_manager::LOCK.lock().map_err(|e|e.to_string())?;
     if runtime_disabled(&settings) {
         return Err(DISABLED_RUNTIME.into());
     }
@@ -5163,7 +5197,9 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
             settings.profile, profile.console, profile.rt, larp::streaming_summary(&cmd));
     }
     let native_monitor_sync = manifest.as_ref().is_some_and(|entry| entry.native_monitor_sync);
-    let monitor = if native_monitor_sync {
+    let monitor = if launcher_display(&settings) {
+        checked_display(&settings.monitor, monitor_preference)?
+    } else if native_monitor_sync {
         let monitor = monitor_environment(&settings.monitor);
         cmd.env("MZZ_MONITOR", &monitor);
         monitor
@@ -6554,6 +6590,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            mods_manager::selection::play_choices, mods_manager::selection::select_play_save, mods_manager::mods_status, mods_manager::set_mods, mods_manager::mod_homepage,
             integration::runtime_preflight, integration::f1_values, integration::save_f1_values, integration::save_bindings,
             integration::select_graphics_profile, integration::latest_shader_preload,
             larp::editor::graphics_editor, larp::editor::save_graphics_editor, larp::editor::duplicate_graphics_profile,

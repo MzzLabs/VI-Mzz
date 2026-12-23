@@ -92,6 +92,7 @@ fn packs(tracking: &Tracking, [ultimate, vintage]: [Observation; 2]) -> [Pack; 2
 pub struct View {
     detailed: bool,
     lite1_packs: Option<[bool; 2]>,
+    archived_preferences: [bool; 2],
     slot: Option<String>,
     slots: Vec<crate::trophies::SaveSlot>,
     chapter: Option<u32>,
@@ -161,6 +162,7 @@ pub fn ultimate_view(app: tauri::AppHandle, slot: Option<String>) -> Result<View
     let marks = save.save.as_ref().and_then(|slot| tracking.acquisitions.get(&slot.sha256));
     Ok(View {
         detailed: save.stats.detailed,
+        archived_preferences: tracking.lite1_packs,
         lite1_packs: supports_packs(&settings.runtime_sha).then_some(tracking.lite1_packs),
         slot: save.save.as_ref().map(|slot| slot.slot.clone()), slots: save.slots, chapter,
         mission: save.stats.mission,
@@ -196,10 +198,14 @@ pub fn ultimate_view(app: tauri::AppHandle, slot: Option<String>) -> Result<View
     })
 }
 
-const LITE1: &str = "7c93b472a37935636e38e6ccefae2d58a3529df576ffbeec600fc829d52b535d";
+// Only locally verified offline builds use these startup preferences.
+// Recognition still comes exclusively from the running engine's replies.
+const LITE1_091: &str = "ecf2acf6eb1c3f6a4121749d15306423b6a885d689cb98d5dea162f8bc3cf243";
+const LITE1_090: &str = "f942c533f4ead9c04112cb18e6a5b0d05ede6d72d875f9865d1f9feb72f4cd53";
+const LITE1_081: &str = "7c93b472a37935636e38e6ccefae2d58a3529df576ffbeec600fc829d52b535d";
 
 fn supports_packs(sha: &str) -> bool {
-    sha.eq_ignore_ascii_case(LITE1)
+    [LITE1_091, LITE1_081, LITE1_090].iter().any(|id| sha.eq_ignore_ascii_case(id))
 }
 
 pub(crate) fn configure_lite1(cmd: &mut std::process::Command, root: &Path, sha: &str) -> Result<(), String> {
@@ -220,7 +226,7 @@ pub(crate) fn configure_lite1(cmd: &mut std::process::Command, root: &Path, sha:
 #[tauri::command(async)]
 pub fn set_lite1_pack(pack: String, enabled: bool) -> Result<(), String> {
     if !supports_packs(&crate::load_settings().runtime_sha) {
-        return Err("Sélectionne Vodka 0.8.1 Lite 1.".into());
+        return Err("Sélectionne une version compatible de Vodka Lite 1 (0.8.1, 0.9.0 ou 0.9.1).".into());
     }
     let index = match pack.as_str() {
         "ultimate" => 0,
@@ -356,14 +362,31 @@ mod tests {
             let mut cmd = std::process::Command::new("unused");
             configure_lite1(&mut cmd, &root, "other").unwrap();
             assert_eq!(cmd.get_envs().count(), 0);
-            configure_lite1(&mut cmd, &root, LITE1).unwrap();
-            let (key, value) = cmd.get_envs().next().unwrap();
-            assert_eq!(key, "LARP_OWNED");
-            assert_eq!(value.and_then(|v| v.to_str()), expected);
+            for sha in [LITE1_091, LITE1_081, LITE1_090, &LITE1_090.to_ascii_uppercase()] {
+                let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
+                configure_lite1(&mut cmd, &root, sha).unwrap();
+                assert_eq!(cmd.get_envs().count(), 1);
+                let (key, value) = cmd.get_envs().next().unwrap();
+                assert_eq!(key, "LARP_OWNED");
+                assert_eq!(value.and_then(|v| v.to_str()), expected);
+                if sha == LITE1_090 || sha == LITE1_091 {
+                    cmd.args(["--exact", "ultimate::tests::lite1_child_probe", "--nocapture"]);
+                    cmd.env("MZZ_PROBE_EXPECTED", expected.unwrap_or(""));
+                    let result = cmd.output().unwrap();
+                    assert!(result.status.success() && String::from_utf8_lossy(&result.stdout).contains("probe OK"), "{result:?}");
+                }
+            }
             assert!(packs(&tracking, Default::default()).iter().all(|p| p.recognition == Recognition::Unverified));
         }
         fs::remove_file(path).unwrap();
         fs::remove_dir(root).unwrap();
+    }
+
+    #[test]
+    fn lite1_child_probe() {
+        let Ok(expected) = std::env::var("MZZ_PROBE_EXPECTED") else { return };
+        assert_eq!(std::env::var("LARP_OWNED").unwrap_or_default(), expected);
+        println!("probe OK");
     }
 
     #[test]

@@ -119,6 +119,12 @@ pub struct Profile {
     /// Allow VODKA to yield translation work under streaming pressure.
     pub thin_stream_yield: bool,
     pub native_picture_settings: bool,
+    #[serde(default)]
+    pub stream_score: bool,
+    #[serde(default)]
+    pub adaptive_cpu: bool,
+    #[serde(default)]
+    pub stream_soft: bool,
 }
 
 impl Default for Profile {
@@ -161,6 +167,9 @@ impl Default for Profile {
             kept_mips_mb: 0,
             thin_stream_yield: false,
             native_picture_settings: false,
+            stream_score: false,
+            adaptive_cpu: false,
+            stream_soft: false,
         }
     }
 }
@@ -279,6 +288,7 @@ fn profile_files<'a>(root: &Path, settings: &'a Settings) -> impl Iterator<Item 
 }
 
 fn selected_named_profile(root: &Path, settings: &Settings, mut base: Profile) -> Result<Profile, String> {
+    crate::mods_manager::route(root, &settings.runtime_path, &mut base.data_dir)?;
     if settings.profile.eq_ignore_ascii_case("stable") {
         return Ok(base);
     }
@@ -883,6 +893,16 @@ pub fn env(settings: &Settings, profile: &Profile) -> Vec<(String, String)> {
             env.push(("LARP_LAZY_PIPELINES".into(), profile.lazy_pipelines.clone()));
             env.push(("LARP_DSTORAGE_CACHE_GB".into(), profile.dstorage_cache_gb.clone()));
             // Process-local only. renderer_command clears inherited LARP_* first.
+            if package.file_name().and_then(|s| s.to_str()) == Some("mzz-vodka-091-lite1") {
+                let policies = if profile.adaptive_cpu { "cpu,mips" } else { "mips" };
+                env.push(("MZZ_LITE_POLICIES".into(), policies.into()));
+                if profile.stream_score {
+                    env.push(("LARP_STREAM_SCORE".into(), "1".into()));
+                }
+                if profile.stream_soft {
+                    env.push(("LARP_STREAM_SPEED_RULE".into(), "soft".into()));
+                }
+            }
             if matches!(profile.kept_mips_mb, 512 | 768) {
                 env.push(("LARP_KEPT_MIPS_MB".into(), profile.kept_mips_mb.to_string()));
             }
@@ -920,7 +940,7 @@ pub fn renderer_command(settings: &Settings, profile: &Profile) -> std::process:
     for (name, _) in std::env::vars_os() {
         let upper = name.to_string_lossy().to_ascii_uppercase();
         if upper.starts_with("LARP_") || upper.starts_with("DARNER_") || upper.starts_with("VICTORY_")
-            || upper == "MZZ_ALLOW_FRAME_GENERATION" || upper == "MZZ_MONITOR"
+            || upper == "MZZ_ALLOW_FRAME_GENERATION" || upper == "MZZ_MONITOR" || upper == "MZZ_LITE_POLICIES"
         {
             command.env_remove(name);
         }
@@ -1074,6 +1094,30 @@ mod tests {
         let mut legacy = profile;
         legacy.native_picture_settings = false;
         assert_eq!(read_native_picture(legacy).upscaler, "dlss");
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn lite_091_only_opts_in_per_profile() {
+        let root = std::env::temp_dir().join(format!("mzz-policy-{}", std::process::id()));
+        for version in ["090", "091"] {
+            let bin = root.join(format!("mzz-vodka-{version}-lite1")).join("bin");
+            fs::create_dir_all(&bin).unwrap();
+            fs::write(bin.join("vodka-launcher.exe"), []).unwrap();
+            let exe = bin.join("Grand Theft Auto VI.exe");
+            let cfg = settings(exe.to_str().unwrap());
+            let mut profile = default_for(&exe);
+            for opt in [false, true] {
+                profile.adaptive_cpu = opt;
+                profile.stream_score = opt;
+                profile.stream_soft = opt;
+                let vars = env(&cfg, &profile);
+                let get = |key: &str| vars.iter().find(|(k,_)| k == key).map(|p| p.1.as_str());
+                assert_eq!(get("MZZ_LITE_POLICIES"), (version == "091").then_some(if opt {"cpu,mips"} else {"mips"}));
+                assert_eq!(get("LARP_STREAM_SCORE"), (opt && version == "091").then_some("1"));
+                assert_eq!(get("LARP_STREAM_SPEED_RULE"), (opt && version == "091").then_some("soft"));
+            }
+        }
         fs::remove_dir_all(root).unwrap();
     }
 

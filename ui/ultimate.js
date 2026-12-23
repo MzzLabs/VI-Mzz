@@ -78,7 +78,7 @@ async function refreshUltimate() {
 
 const packStatusLabels = {
   recognized: "Reconnu par le runtime",
-  not_recognized: "Non reconnu par le runtime",
+  not_recognized: "Licence non reconnue par le runtime",
   unverified: "Reconnaissance non vérifiée",
   incompatible: "Runtime incompatible",
   checking: "Aucune réponse du runtime pour ce pack",
@@ -90,6 +90,13 @@ const editionLabels = {
   ultimate: "Ultimate Edition",
   standard: "Standard Edition"
 };
+
+function packStartupText(session, index, live) {
+  const declared = session?.declared?.[index];
+  if (typeof declared !== "boolean") return live ? "Déclaration du moteur en attente" : "Déclaration indisponible";
+  const prefix = live ? "Au démarrage" : "Dernier démarrage";
+  return prefix + (declared ? " · pack déclaré par le moteur" : " · pack absent de la liste du moteur");
+}
 
 function showEdition(status) {
   if (status) editionState = status;
@@ -116,7 +123,7 @@ function showEdition(status) {
       pack.recognition = row.state;
       changed = true;
     }
-    const details = [live ? "En cours" : "Dernière session", label];
+    const details = live ? [label] : ["Dernière session", label];
     const checked = row.at ? new Date(row.at) : null;
     if (checked && Number.isFinite(checked.getTime())) details.push(ultimateDate.format(checked));
     else {
@@ -125,6 +132,11 @@ function showEdition(status) {
       if (priorDate && Number.isFinite(priorDate.getTime())) {
         details.push("Dernière réponse · " + packStatusLabels[previous.state] + " · " + ultimateDate.format(priorDate));
       }
+    }
+    const startup = $("ultimate-startup-" + id);
+    if (startup) {
+      const text = packStartupText(editionState.session, index, live);
+      if (startup.textContent !== text) startup.textContent = text;
     }
     const indicator = $("ultimate-session-" + id);
     if (indicator) indicator.dataset.state = row.state;
@@ -164,7 +176,7 @@ function renderUltimate() {
     const track = document.createElement("input");
     track.type = "checkbox";
     track.checked = pack.tracked;
-    track.setAttribute("aria-label", "Suivre " + pack.name);
+    track.setAttribute("aria-label", "Filtrer le catalogue sur " + pack.name);
     label.append(track, "Filtrer le catalogue sur ce pack");
     const status = document.createElement("small");
     status.className = "ultimate-pack-status";
@@ -174,6 +186,7 @@ function renderUltimate() {
     const confirmed = view.rewards.filter(item => item.pack === pack.id && item.obtained).length;
     result.textContent = !view.save_sha ? "Sauvegarde indisponible" :
       confirmed ? confirmed + (confirmed === 1 ? " acquisition confirmée" : " acquisitions confirmées") : "Aucune acquisition confirmée";
+    if (view.save_sha) result.textContent = "Sauvegarde · " + result.textContent;
     panel.append(art, fallback);
     if (Array.isArray(view.lite1_packs)) {
       const option = document.createElement("label");
@@ -182,7 +195,7 @@ function renderUltimate() {
       toggle.type = "checkbox";
       toggle.checked = view.lite1_packs[index];
       toggle.setAttribute("aria-label", pack.name + " au prochain lancement de Lite 1");
-      option.append(toggle, "Demander au prochain lancement de Lite 1");
+      option.append(toggle, "Demander au prochain démarrage local");
       toggle.onchange = async () => {
         toggle.disabled = true;
         try {
@@ -195,7 +208,16 @@ function renderUltimate() {
       };
       panel.append(option);
     }
-    panel.append(status, result, label);
+    if (!Array.isArray(view.lite1_packs) && view.archived_preferences?.[index]) {
+      const pref = document.createElement("small");
+      pref.className = "ultimate-sync";
+      pref.textContent = "Préférence Lite 1 conservée · sans effet sur ce moteur";
+      panel.append(pref);
+    }
+    const startup = document.createElement("small");
+    startup.className = "ultimate-sync";
+    startup.id = "ultimate-startup-" + pack.id;
+    panel.append(startup, status, result, label);
     track.onchange = async () => {
       track.disabled = true;
       try { await invoke("set_ultimate_tracking", { pack: pack.id, tracked: track.checked }); }

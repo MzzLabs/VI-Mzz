@@ -1,6 +1,6 @@
 [package]
 name = "vi-mzz-launcher"
-version = "1.1.56"
+version = "1.1.66"
 description = "VI Mzz Launcher"
 authors = ["Mzz"]
 edition = "2021"

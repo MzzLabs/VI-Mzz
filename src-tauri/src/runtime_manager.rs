@@ -122,6 +122,11 @@ pub fn capabilities(exe: &Path) -> Option<RuntimeCapabilities> {
     })
 }
 
+pub(crate) const LITE_BUILDS: [&str; 2] = ["mzz-vodka-090-lite1", "mzz-vodka-091-lite1"];
+pub(crate) fn lite_id(id: &str) -> Option<&'static str> {
+    LITE_BUILDS.into_iter().find(|&allowed| allowed == id)
+}
+
 fn read_manifest(dir: &Path) -> Option<RuntimeManifest> {
     let bytes = fs::read(dir.join("VI Mzz Engine.json")).ok()?;
     serde_json::from_slice(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes)).ok()
@@ -170,7 +175,14 @@ pub fn verify_launch(paths: &AppPaths, exe: &Path, sha: &str) -> Result<Option<R
 
 fn verify_dependencies(parent: &Path, manifest: &RuntimeManifest) -> Result<(), String> {
     for (relative, expected) in &manifest.dependencies {
-        let file = package_file(parent, Path::new(relative))
+        // The radio is managed by Mzz. Its disabled file must still match the manifest.
+        let mut file = package_file(parent, Path::new(relative));
+        if lite_id(&manifest.build_id).is_some() && relative == "mods/vi_radio.asi" {
+            let off = package_file(parent, Path::new("mods/vi_radio.asi.off"));
+            if file.is_some() && off.is_some() { return Err("Deux versions de Spotify Radio détectées.".into()); }
+            file = file.or(off);
+        }
+        let file = file
             .ok_or_else(|| format!("Dépendance du runtime absente : {relative}"))?;
         if !crate::hash_file(&file).eq_ignore_ascii_case(expected) {
             return Err(format!("Dépendance du runtime modifiée : {relative}"));
@@ -1163,5 +1175,26 @@ mod import_tests {
         let settings: serde_json::Value = serde_json::from_slice(&fs::read(paths.settings_path()).unwrap()).unwrap();
         assert_eq!(settings["runtime_path"].as_str(), Some(again.path.as_str()));
         fs::remove_dir_all(&root).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod mods_radio_tests {
+    use super::*;
+    #[test]
+    fn disabled_radio_still_requires_matching_hash() {
+        let root=std::env::temp_dir().join(format!("mzz-radio-{}",std::process::id()));
+        fs::create_dir_all(root.join("mods")).unwrap();
+        let file=root.join("mods/vi_radio.asi.off");
+        fs::write(&file,b"radio").unwrap();
+        let mut m=RuntimeManifest::default();
+        m.dependencies.insert("mods/vi_radio.asi".into(),crate::hash_file(&file));
+        assert!(verify_dependencies(&root,&m).is_err());
+        m.build_id="mzz-vodka-090-lite1".into();
+        assert!(verify_dependencies(&root,&m).is_ok());
+        fs::write(&file,b"changed").unwrap();
+        assert!(verify_dependencies(&root,&m).is_err());
+        fs::remove_file(&file).unwrap();
+        assert!(verify_dependencies(&root,&m).is_err());
     }
 }

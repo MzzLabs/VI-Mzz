@@ -1091,6 +1091,7 @@ const SECTIONS = {
   home: { view: "view-home", crumb: "nav.home" },
   runtimes: { view: "view-runtimes", crumb: "nav.runtimes" },
   saves: { view: "view-saves", crumb: "nav.data" },
+  mods: { view: "view-mods", crumb: "nav.mods" },
   ultimate: { view: "view-ultimate", crumb: "nav.ultimate" },
   achievements: { view: "view-achievements", crumb: "nav.achievements" },
   settings: { view: "view-settings", crumb: "nav.settings" },
@@ -1121,6 +1122,7 @@ function showSection(section, { initial = false, anchor = null } = {}) {
   if (target === "home" && !initial) refreshHomeProgress();
   if (target === "settings" && $("tab-avance").classList.contains("active")) updateCommand();
   if (target === "saves") refreshSavesPage();
+  if (target === "mods") refreshMods();
   if (target === "achievements") refreshAchievements();
   if (target === "ultimate") refreshUltimate();
 }
@@ -1985,8 +1987,10 @@ async function pollGameStatus() {
       void refreshLatestUltimate();
       toast(runtimeFailure || t("home.gameClosed"));
     }
+    const changed = gameRunning !== Boolean(status.running);
     $("side-game-running").hidden = !status.running;
     gameRunning = Boolean(status.running);
+    if (changed && document.body.dataset.section === "mods") void refreshMods();
     rendererPid = status.pid || null;
     renderRenderer();
     updateHome();
