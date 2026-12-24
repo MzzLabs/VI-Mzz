@@ -363,7 +363,7 @@ fn library_preflight(settings: &Settings) -> Result<serde_json::Value, String> {
         }
         let flags: std::collections::BTreeMap<_,_> = crate::larp::env(&launch, &profile)
             .into_iter().filter(|(k,_)| matches!(k.as_str(),
-                "LARP_DISPLAY" | "MZZ_LITE_POLICIES" | "LARP_STREAM_SCORE" | "LARP_STREAM_SPEED_RULE" |
+                "LARP_DISPLAY" | "MZZ_TROPHY_OVERLAY" | "MZZ_LITE_POLICIES" | "LARP_STREAM_SCORE" | "LARP_STREAM_SPEED_RULE" |
                 "LARP_KEPT_MIPS_MB" | "MZZ_ALLOW_FRAME_GENERATION" | "LARP_UPSCALER" |
                 "LARP_UPSCALER_SCALE" | "LARP_DLSS_PRESET" | "LARP_PERF_OVERLAY" |
                 "LARP_PROMOTE_BINDINGS" | "LARP_PROMOTED_REPLACEMENTS"))
@@ -420,7 +420,7 @@ pub fn cli_preflight() -> bool {
         .map(|record| serde_json::json!({
             "name": record.name,
             "version": record.version,
-            "label": format!("{} {}", record.name, record.version),
+            "label": crate::runtime_manager::runtime_label(&record.name, &record.version),
             "path": record.path,
             "sha256": record.sha256,
             "active": record.active,

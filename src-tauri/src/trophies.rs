@@ -130,6 +130,8 @@ pub struct TrophiesView {
     pub counts: Counts,
     pub trophies: Vec<TrophyRow>,
     pub completion: Vec<crate::save_reader::CompletionLine>,
+    #[serde(skip)]
+    pub(crate) current_awards: Vec<String>,
     pub catalog_version: u32,
     pub(crate) missions: Vec<crate::save_progress::MissionRow>,
     pub(crate) additional_rewards: [crate::ultimate::PackSummary; 2],
@@ -285,6 +287,43 @@ fn parse_header(raw: &[u8], version: u32, path: &Path, profile: &str) -> Option<
     })
 }
 
+// Save Game Data may follow several mod-owned blobs. Only use numeric
+// paths derived from validated manifest positions, never names as paths.
+fn story_blob(dir: &Path) -> Option<PathBuf> {
+    let path=dir.join("manifest");
+    match fs::metadata(&path) {
+        Err(e) if e.kind()==std::io::ErrorKind::NotFound && !dir.join("blobs").exists() =>
+            return Some(dir.join("0")), // legacy single-blob exports
+        Ok(m) if m.is_file() && m.len()<=1024*1024 => (),
+        _=>return None,
+    }
+    let bytes=fs::read(path).ok()?;
+    let mut left=&bytes[..];
+    let mut fields=Vec::new();
+    while !left.is_empty() {
+        let n=u32_at(left,0)? as usize;
+        left=left.get(4..)?;
+        if fields.len()>=1026 {return None}
+        fields.push(std::str::from_utf8(left.get(..n)?).ok()?);
+        left=left.get(n..)?;
+    }
+    let name=dir.parent()?.file_name()?.to_str()?.split('~').next()?;
+    if fields.first().copied()!=Some(name) {return None}
+    let blobs=fields.get(2..)?;
+    match fs::read(dir.join("blobs")) {
+        Ok(count) if count==(blobs.len() as u32).to_le_bytes()=>(),
+        Err(e) if e.kind()==std::io::ErrorKind::NotFound=>(),
+        _=>return None,
+    }
+    let mut found=None;
+    for (i,key) in blobs.iter().enumerate() {
+        let file=dir.join(i.to_string());
+        if !file.is_file() {return None}
+        if *key=="Save Game Data" && found.replace(file).is_some(){return None}
+    }
+    found
+}
+
 /// The highest committed version of one container that still parses; a
 /// half-written newest version falls back to the previous one.
 fn read_slot(container: &Path, profile: &str) -> Option<SaveSlot> {
@@ -302,10 +341,12 @@ fn read_slot(container: &Path, profile: &str) -> Option<SaveSlot> {
         .collect();
     versions.sort_by(|a, b| b.0.cmp(&a.0));
     for (version, dir) in versions {
-        let path = dir.join("0");
+        let Some(path) = story_blob(&dir) else { continue };
+        if !fs::metadata(&path).is_ok_and(|m| m.len() <= 68*1024*1024) {continue}
         let Ok(raw) = fs::read(&path) else { continue };
         if let Some(slot) = parse_header(&raw, version, &path, profile) {
-            return Some(slot);
+            let expected=container.file_name()?.to_str()?.split('~').next()?;
+            if !expected.starts_with("SARC") || slot.slot==expected {return Some(slot)}
         }
     }
     None
@@ -317,7 +358,7 @@ fn scan_profile(profile_dir: &Path) -> Vec<SaveSlot> {
     };
     let saves = profile_dir.join("saves");
     let mut out = Vec::new();
-    // saves/<title id>/<user id>/SARCnnnn~.../vN/0: the title and user
+    // saves/<title id>/<user id>/SARCnnnn~.../vN/<blob>: the title and user
     // folders differ between builds, so walk down to the containers.
     fn walk(dir: &Path, profile: &str, out: &mut Vec<SaveSlot>, depth: u8) {
         if depth > 3 {
@@ -392,20 +433,48 @@ fn load_registry(root: &Path, profile: &str) -> Registry {
     registry
 }
 
+pub(crate) fn known_ids(root: &Path, profile: &str) -> Vec<String> {
+    load_registry(root,profile).trophies.into_keys().collect()
+}
+
 fn save_registry(root: &Path, registry: &Registry) -> std::io::Result<()> {
     let path = registry_path(root, &registry.profile);
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    let tmp = path.with_extension("json.tmp");
+    let tmp = path.with_extension(format!("json.{}.tmp",std::process::id()));
     fs::write(&tmp, serde_json::to_vec_pretty(registry)?)?;
-    if fs::rename(&tmp, &path).is_err() {
-        // Windows keeps an existing destination on some filesystems; the
-        // registry is small, so replace it explicitly and retry.
-        let _ = fs::remove_file(&path);
-        fs::rename(&tmp, &path)?;
+    fs::rename(&tmp, &path)
+}
+
+// Serialize read/merge/replace across the launcher and its headless worker.
+// A failed write never deletes a previously valid registry.
+fn registry_guard(root: &Path, profile: &str) -> std::io::Result<fs::File> {
+    let path=registry_path(root, profile);
+    fs::create_dir_all(path.parent().unwrap())?;
+    let mut opts=fs::OpenOptions::new();
+    opts.create(true).write(true).truncate(false);
+    #[cfg(windows)] {
+        use std::os::windows::fs::OpenOptionsExt;
+        opts.share_mode(0);
     }
-    Ok(())
+    let mut attempt=0;
+    let guard=loop {
+        match opts.open(path.with_extension("lock")) {
+            Ok(f)=>break f,
+            Err(e) if e.raw_os_error()==Some(32) && attempt<10 => {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+                attempt+=1;
+            }
+            Err(e)=>return Err(e)
+        }
+    };
+    match fs::read(path) {
+        Ok(bytes)=>{serde_json::from_slice::<Registry>(&bytes)?;}
+        Err(e) if e.kind()==std::io::ErrorKind::NotFound=>(),
+        Err(e)=>return Err(e)
+    }
+    Ok(guard)
 }
 
 fn chapter_of_mission(title: &str) -> Option<u32> {
@@ -499,30 +568,49 @@ fn reason_text(reason: &str) -> &'static str {
     }
 }
 
-/// The catalogue's verification plan for one save. The saved registry always
-/// wins: a trophy once detected stays obtained, even on an older save.
+// Mission completion IDs from story-missions.json, never medal owners or
+// localized save titles. A mission in progress cannot satisfy these rules.
+const MISSION_RULES: &[(&str, u32, &str)] = &[
+    ("trust", 0x9b42c930, "Breakfast Run"),
+    ("break_the_bank", 0xe9816d77, "The Cartel Heist"),
+    ("family_matters", 0x766ee092, "Child's Play"),
+    ("dwnfall", 0x125aa80e, "Headliners"),
+    ("hi_jacked", 0x360a9f27, "VCIA Takedown"),
+    ("snow_storm", 0x050f6e37, "Operation Savage Glory"),
+];
+
+// Save Garage's trophydata/checklist associates objectives with these
+// counters. Only six measure the whole condition. The other four lack
+// uniqueness, venue or escape information and only show partial progress.
 fn progress_for(
     id: &str,
     details: Option<&crate::save_reader::DetailedData>,
-) -> Option<(f64, f64, String)> {
-    let details = details?;
-    let (key, need) = match id {
-        "cunning_stunts" => ("stunts", Some(250.0)),
-        "the_shootist" => ("shootingranges", None),
-        "top_fun" => ("drones", None),
-        "earn_cash_not_kudos" => ("races", Some(20.0)),
-        "positive_mental_attitude" => ("meditation", None),
-        "fair_game" => ("bret", Some(1.0)),
-        "one_last_thing" => ("challenges", Some(50.0)),
-        "whip_it_good" => ("vehicles", Some(100.0)),
-        "maximum_withdrawal" => ("vaults", Some(5.0)),
-        "dime_on_the_dollar" => ("markedbills", Some(250000.0)),
+) -> Option<(f64, f64, String, bool)> {
+    let details = details.filter(|d| d.detailed)?;
+    let (key, need, complete_condition) = match id {
+        "cunning_stunts" => ("stunts", 250.0, false),
+        "the_shootist" => ("shootingranges", 42.0, true),
+        "top_fun" => ("drones", 42.0, false),
+        "earn_cash_not_kudos" => ("races", 20.0, true),
+        "positive_mental_attitude" => ("meditation", 15.0, true),
+        "fair_game" => ("bret", 1.0, false),
+        "one_last_thing" => ("challenges", 50.0, true),
+        "whip_it_good" => ("vehicles", 100.0, true),
+        "maximum_withdrawal" => ("vaults", 5.0, false),
+        "dime_on_the_dollar" => ("markedbills", 250000.0, true),
         _ => return None,
     };
     let line = details.completion.iter().find(|line| line.key == key)?;
     let value = line.value?;
-    let of = need.or(line.of)?;
-    Some((value, of, line.unit.clone()))
+    let total = line.of?;
+    let unit = if key == "markedbills" { "dollars" } else { "count" };
+    if !value.is_finite() || value < 0.0 || value.fract() != 0.0 || line.unit != unit
+        || !total.is_finite() || total < need
+        || (matches!(key, "shootingranges" | "meditation") && (total != need || value > total))
+    {
+        return None;
+    }
+    Some((value, need, line.unit.clone(), complete_condition))
 }
 
 /// The catalogue's verification plan for one save. The saved registry always
@@ -645,7 +733,7 @@ fn evaluate(
                 }
             },
             "completion:100" => {
-                row.state = if overall >= 99.999 {
+                row.state = if overall == 100.0 {
                     "obtained".into()
                 } else if overall > 0.0 {
                     "partial".into()
@@ -691,24 +779,34 @@ fn evaluate(
                 row.reason = None;
                 row.evidence = Some(format!("La sauvegarde marque le chapitre {completed} comme terminé."));
             }
-            if trophy.id == "trust" && data.progress.story_complete(0x9b42c930) {
+            if let Some(&(_, _, mission)) = MISSION_RULES.iter().find(|&&(id, key, _)| {
+                trophy.id == id && data.progress.story_complete(key)
+            }) {
                 row.state = "obtained".into();
                 row.reason = None;
-                row.evidence = Some("Breakfast Run figure parmi les missions terminées.".into());
+                row.evidence = Some(format!("« {mission} » figure parmi les missions terminées."));
             }
         }
         if row.state != "obtained" {
-            if let Some((value, of, unit)) = progress_for(&trophy.id, details) {
+            if let Some((value, of, unit, complete_condition)) = progress_for(&trophy.id, details) {
                 if value < of {
                     row.value = Some(value as f32);
                     row.of = Some(of as f32);
                     row.unit = Some(unit);
-                    if value > 0.0 && row.state == "locked" {
+                    if value > 0.0 {
                         row.state = "partial".into();
+                        row.reason = None;
                     }
-                } else if row.state == "locked" {
+                } else if complete_condition && !conservative_locked {
+                    row.state = "obtained".into();
+                    row.deduced = true;
+                    row.reason = None;
+                    row.evidence = Some(format!(
+                        "Objectif Mzz déduit du compteur de la sauvegarde ({value:.0} sur {of:.0})."
+                    ));
+                } else {
                     row.reason = Some(
-                        "Le compteur atteint le seuil, mais la récompense de profil n’est pas validée."
+                        "Le compteur atteint le seuil, mais la récompense reste à confirmer."
                             .into(),
                     );
                 }
@@ -720,15 +818,12 @@ fn evaluate(
         rows.push(row);
     }
 
-    // The Platinum is never assumed: it needs every other trophy proven, or
-    // the 54 profile awards plus the 100% completion trophy they contain.
+    // Anonymous awards are not individually identified trophies.
     let all_others = rows
         .iter()
         .filter(|r| r.id != "vice_got_a_price")
-        .all(|r| r.state == "obtained");
-    let awards_all = awards_done >= 54;
-    let overall_100 = overall >= 99.999;
-    if all_others || (awards_all && overall_100) {
+        .all(|r| r.state == "obtained" && !r.deduced);
+    if all_others {
         if let Some(platinum) = rows.iter_mut().find(|r| r.id == "vice_got_a_price") {
             platinum.state = "obtained".into();
             platinum.reason = None;
@@ -838,6 +933,7 @@ pub fn view(data_dir: &Path, registry_root: &Path, requested_slot: Option<&str>,
             counts: empty_counts(),
             trophies: Vec::new(),
             completion: Vec::new(),
+            current_awards: Vec::new(),
             catalog_version: catalog().version,
             missions: Vec::new(),
             save_progress: Default::default(),
@@ -849,11 +945,18 @@ pub fn view(data_dir: &Path, registry_root: &Path, requested_slot: Option<&str>,
             Path::new(&save.path).parent().and_then(Path::parent) == Some(Path::new(reference))
         }).or_else(|| slots.iter().find(|save| save.slot == reference)))
         .unwrap_or(&slots[0]).clone();
+    let sync_registry = sync_registry && requested_slot.map_or(true,|r| save.slot==r || Path::new(&save.path).parent().and_then(Path::parent)==Some(Path::new(r)));
     let profile = save.profile.clone();
     let mut details = crate::save_reader::read_selected(Path::new(&save.path), registry_root, &save.sha256);
+    let current_awards = if sync_registry {
+        evaluate(&save, &Registry::default(), Some(&details)).0.into_iter()
+            .filter(|r| r.state == "obtained").map(|r| r.id).collect()
+    } else {Vec::new()};
+    let guard = sync_registry.then(|| registry_guard(registry_root,&profile)).and_then(|r| r.map_err(|e|eprintln!("trophies registry read-only: {e}")).ok());
     let mut registry = load_registry(registry_root, &profile);
     let (mut rows, counts) = evaluate(&save, &registry, Some(&details));
-    if sync_registry {
+    if guard.is_some() {
+        let before = registry.trophies.len();
         let first_sync = registry.trophies.is_empty();
         for row in &rows {
             if row.state != "obtained" {
@@ -871,18 +974,19 @@ pub fn view(data_dir: &Path, registry_root: &Path, requested_slot: Option<&str>,
                 },
             );
         }
-        if let Err(error) = save_registry(registry_root, &registry) {
-            // The page still shows the computed rows; only the persistence failed.
-            eprintln!("trophies: registry write failed: {error}");
+        if registry.trophies.len() != before {
+            if let Err(error) = save_registry(registry_root, &registry) {
+                eprintln!("trophies: registry write failed: {error}");
+            }
         }
     }
     let chapter = details.progress.chapter.or_else(|| chapter_of_mission(&save.title));
     let obtained_label = if counts.obtained == 1 { "trophée obtenu" } else { "trophées obtenus" };
-    let missing = counts.total.saturating_sub(counts.obtained);
+    let missing = counts.unknown;
     let message = if details.detailed {
         match (details.awards_done, details.awards_total) {
             (Some(done), Some(total)) => format!(
-                "{} {} · {} à obtenir · récompenses de profil {}/{} · {} objectifs de complétion lus.",
+                "{} {} · {} indéterminés · récompenses de profil {}/{} · {} objectifs de complétion lus.",
                 counts.obtained,
                 obtained_label,
                 missing,
@@ -891,7 +995,7 @@ pub fn view(data_dir: &Path, registry_root: &Path, requested_slot: Option<&str>,
                 details.completion.len()
             ),
             _ => format!(
-                "{} {} · {} à obtenir · statistiques détaillées lues ; récompenses de profil indisponibles.",
+                "{} {} · {} indéterminés · statistiques détaillées lues · récompenses de profil indisponibles.",
                 counts.obtained, obtained_label, missing
             ),
         }
@@ -931,6 +1035,7 @@ pub fn view(data_dir: &Path, registry_root: &Path, requested_slot: Option<&str>,
         },
         counts,
         trophies: std::mem::take(&mut rows),
+        current_awards,
         completion: details.completion,
         catalog_version: catalog().version,
         additional_rewards: crate::ultimate::summaries(&details.progress),
@@ -946,7 +1051,7 @@ fn save_event(event: &notify::Event) -> bool {
     event.paths.iter().any(|path| {
         let version_dir = |segment: &str| segment.strip_prefix('v').is_some_and(|version| version.parse::<u32>().is_ok());
         let Some(name) = path.file_name().and_then(|part| part.to_str()) else { return false };
-        if !(name == "0" || name == "manifest" || version_dir(name) || name.starts_with("SARC")) {
+        if !(name.parse::<u32>().is_ok() || name == "manifest" || version_dir(name) || name.starts_with("SARC")) {
             return false;
         }
         let components: Vec<_> = path.iter().filter_map(|part| part.to_str()).collect();
@@ -1084,6 +1189,29 @@ mod tests {
     }
 
     #[test]
+    fn autosave_after_mod_data_requires_a_complete_manifest() {
+        let base=std::env::temp_dir().join(format!("mzz-vice-autosave-{}", std::process::id()));
+        let root=base.join("SARC0015~example");
+        let v=root.join("v2");
+        fs::create_dir_all(&v).unwrap();
+        let mut bytes=Vec::new();
+        for field in ["SARC0015","label","Leonida Exchange","Save Game Data","Save Game Header"] {
+            bytes.extend((field.len() as u32).to_le_bytes());
+            bytes.extend(field.as_bytes());
+        }
+        fs::write(v.join("manifest"),bytes).unwrap();
+        fs::write(v.join("blobs"),3u32.to_le_bytes()).unwrap();
+        fs::write(v.join("0"),b"mod").unwrap();
+        fs::write(v.join("1"),header("Avocat","SARC0015",50.3,1)).unwrap();
+        assert!(read_slot(&root,"p").is_none());
+        fs::write(v.join("2"),b"header").unwrap();
+        assert_eq!(read_slot(&root,"p").unwrap().slot,"SARC0015");
+        fs::write(v.join("blobs"),4u32.to_le_bytes()).unwrap();
+        assert!(read_slot(&root,"p").is_none());
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
     fn the_newest_version_falls_back_when_half_written() {
         let root = std::env::temp_dir().join(format!("mzz-trophy-slot-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
@@ -1153,6 +1281,98 @@ mod tests {
             done: value >= of,
             weight: 1,
         }
+    }
+
+    fn mission_progress(id: u32, kind: u32) -> crate::save_progress::Progress {
+        let block = serde_json::to_vec(&serde_json::json!({
+            "$0x24d043f2": {"$0x5299e475": {"$0x45a134ec": {"$0x7ed0c5af": [
+                {"$0xea0ddfb4": id, "$0x56a4ee91": kind}
+            ]}}}
+        })).unwrap();
+        let mut bytes = vec![0; 36];
+        bytes[..4].copy_from_slice(b"JSAV");
+        bytes[8..12].copy_from_slice(&1u32.to_le_bytes());
+        bytes[16..20].copy_from_slice(&0x5299e475u32.to_le_bytes());
+        bytes[28..32].copy_from_slice(&36u32.to_le_bytes());
+        bytes[32..36].copy_from_slice(&(block.len() as u32).to_le_bytes());
+        bytes.extend(block);
+        crate::save_progress::read(&bytes)
+    }
+
+    #[test]
+    fn mission_trophies_need_the_exact_story_completion_not_a_medal_or_collection() {
+        let missions: Vec<serde_json::Value> =
+            serde_json::from_str(include_str!("../data/story-missions.json")).unwrap();
+        let save = slot("Recalibrage", 20.79, 1);
+        let mut details = crate::save_reader::DetailedData::default();
+        for &(id, key, title) in MISSION_RULES {
+            let mission = missions.iter().find(|m| m["title"] == title).unwrap();
+            assert_eq!(mission["parts"][0]["ids"], serde_json::json!([key]));
+            for (record, kind, expected) in [(key, 1, true), (key, 3, true), (key, 2, false),
+                (0x37108ffc, 1, false)] {
+                details.progress = mission_progress(record, kind);
+                let (rows, _) = evaluate(&save, &Registry::default(), Some(&details));
+                let row = rows.iter().find(|row| row.id == id).unwrap();
+                assert_eq!(row.state == "obtained", expected, "{title} {record:#x} {kind}");
+                assert!(!row.deduced);
+                if expected {
+                    assert!(row.evidence.as_deref().unwrap().contains(title));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn only_complete_objectives_can_be_deduced_from_exact_counters() {
+        let save = slot("Recalibrage", 20.79, 1);
+        let mut details = crate::save_reader::DetailedData::default();
+        details.detailed = true;
+        details.awards_total = Some(54);
+        details.awards_done = Some(10);
+        let objectives = [
+            ("the_shootist", "shootingranges", 42.0, 42.0),
+            ("positive_mental_attitude", "meditation", 15.0, 15.0),
+            ("earn_cash_not_kudos", "races", 20.0, 30.0),
+            ("whip_it_good", "vehicles", 100.0, 200.0),
+            ("one_last_thing", "challenges", 50.0, 70.0),
+            ("dime_on_the_dollar", "markedbills", 250000.0, 250000.0),
+        ];
+        for (id, key, threshold, total) in objectives {
+            let unit = if key == "markedbills" { "dollars" } else { "count" };
+            for value in [threshold - 1.0, threshold, threshold + 0.5, f64::NAN] {
+                let mut line = detail_line(key, value, total, unit);
+                line.percent = Some(100.0);
+                details.completion = vec![line];
+                let (rows, _) = evaluate(&save, &Registry::default(), Some(&details));
+                let row = rows.iter().find(|row| row.id == id).unwrap();
+                assert_eq!(row.state == "obtained", value == threshold, "{id} {value}");
+                assert_eq!(row.deduced, value == threshold);
+            }
+        }
+        details.completion = vec![
+            detail_line("stunts", 300.0, 300.0, "count"),
+            detail_line("drones", 42.0, 42.0, "count"),
+            detail_line("bret", 15.0, 15.0, "count"),
+            detail_line("vaults", 8.0, 8.0, "count"),
+        ];
+        let (_, counts) = evaluate(&save, &Registry::default(), Some(&details));
+        assert_eq!(counts.obtained, 1);
+        details.completion = vec![detail_line("vehicles", 101.0, 200.0, "count")];
+        details.awards_done = Some(1);
+        let (_, counts) = evaluate(&save, &Registry::default(), Some(&details));
+        assert_eq!(counts.obtained, 1);
+    }
+
+    #[test]
+    fn anonymous_awards_cannot_identify_a_trophy_or_imply_platinum() {
+        let save = slot("Recalibrage", 100.0, 1);
+        let mut details = crate::save_reader::DetailedData::default();
+        details.detailed = true;
+        details.awards_total = Some(54);
+        details.awards_done = Some(54);
+        let (rows, counts) = evaluate(&save, &Registry::default(), Some(&details));
+        assert_eq!(counts.obtained, 2);
+        assert_ne!(rows.iter().find(|r| r.id == "vice_got_a_price").unwrap().state, "obtained");
     }
 
     #[test]

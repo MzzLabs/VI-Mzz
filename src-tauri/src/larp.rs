@@ -894,6 +894,9 @@ pub fn env(settings: &Settings, profile: &Profile) -> Vec<(String, String)> {
             env.push(("LARP_DSTORAGE_CACHE_GB".into(), profile.dstorage_cache_gb.clone()));
             // Process-local only. renderer_command clears inherited LARP_* first.
             if matches!(package.file_name().and_then(|s| s.to_str()), Some("mzz-vodka-091-lite1" | "mzz-vodka-092-lite1")) {
+                if settings.runtime_sha.eq_ignore_ascii_case(crate::ultimate::VICE_100) {
+                    env.push(("MZZ_TROPHY_OVERLAY".into(), "1".into()));
+                }
                 // 0.9.2 remembers its own window. An explicit Mzz selection wins
                 // before swapchain/HDR setup. The launch path checks connectivity.
                 if package.file_name().and_then(|s| s.to_str()) == Some("mzz-vodka-092-lite1")
@@ -947,7 +950,7 @@ pub fn renderer_command(settings: &Settings, profile: &Profile) -> std::process:
     for (name, _) in std::env::vars_os() {
         let upper = name.to_string_lossy().to_ascii_uppercase();
         if upper.starts_with("LARP_") || upper.starts_with("DARNER_") || upper.starts_with("VICTORY_")
-            || upper == "MZZ_ALLOW_FRAME_GENERATION" || upper == "MZZ_MONITOR" || upper == "MZZ_LITE_POLICIES"
+            || upper == "MZZ_ALLOW_FRAME_GENERATION" || upper == "MZZ_MONITOR" || upper == "MZZ_LITE_POLICIES" || upper == "MZZ_TROPHY_OVERLAY"
         {
             command.env_remove(name);
         }
@@ -1115,6 +1118,11 @@ mod tests {
             let mut cfg = settings(exe.to_str().unwrap());
             let mut profile = default_for(&exe);
             cfg.monitor.clear();
+            assert!(!env(&cfg, &profile).iter().any(|(k,_)| k == "MZZ_TROPHY_OVERLAY"));
+            if version == "092" {
+                cfg.runtime_sha = crate::ultimate::VICE_100.into();
+                assert!(env(&cfg, &profile).iter().any(|(k,v)| k == "MZZ_TROPHY_OVERLAY" && v == "1"));
+            }
             assert!(!env(&cfg, &profile).iter().any(|(k,_)| k == "LARP_DISPLAY"));
             cfg.monitor = r"\\.\DISPLAY2".into();
             for opt in [false, true] {

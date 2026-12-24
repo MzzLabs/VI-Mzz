@@ -281,7 +281,7 @@ function renderTrophies() {
       return `<div class="completion-section"><h3>${escapeHtml(section)}</h3>${lines}</div>`;
     }).join("");
   }
-  $("trophies-note").textContent = `${view.message} Source : sauvegarde locale, catalogue Save Garage (GPL-3.0), PSNProfiles, GamesRadar. Lecture seule : les fichiers de sauvegarde ne sont jamais modifiés.`;
+  $("trophies-note").textContent = `${view.message} Détection locale de 19 objectifs sur 55, dont 6 déduits des statistiques. Les récompenses anonymes restent indéterminées. Catalogue Save Garage (GPL-3.0), PSNProfiles et GamesRadar. Visuels Exophase. Sauvegardes en lecture seule.`;
 }
 
 let storyChapter = null;

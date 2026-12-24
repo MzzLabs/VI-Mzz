@@ -2064,7 +2064,10 @@ function runtimeLabel(entry) {
 
 function runtimeVersion(entry) {
   const version = entry?.version?.trim();
-  return version && !entry.name.trim().toLowerCase().includes(version.toLowerCase()) ? version : "";
+  if (!version) return "";
+  const normalize = value => value.replace(/[\s_-]+/g, "").toLowerCase();
+  const words = entry.name.trim().split(/\s+/);
+  return words.some((_, i) => normalize(words.slice(i).join("")) === normalize(version)) ? "" : version;
 }
 
 function knownSha(entry) {
@@ -2145,7 +2148,7 @@ function renderRuntimePage() {
   renderRuntimeBadges("rt");
   $("rt-rollback").hidden = current?.source !== "managed";
   $("rt-configure").hidden = !state.runtime.valid || usesRuntimeManagedCache();
-  $("rt-vodka-setup").hidden = !state.runtime.valid || !/vodka|native-f10/i.test([current?.name, current?.version, current?.build].join(" "));
+  $("rt-vodka-setup").hidden = !state.runtime.valid || !/vodka|mzz vice|native-f10/i.test([current?.name, current?.version, current?.build].join(" "));
   const pill = $("rt-verify-pill");
   pill.className = "verify-pill" + (state.runtime.valid ? "" : " bad");
   pill.querySelector("span").textContent = state.runtime.valid ? t('page.runtimes.verified') : t('runtime.verifyBad');

@@ -200,13 +200,14 @@ pub fn ultimate_view(app: tauri::AppHandle, slot: Option<String>) -> Result<View
 
 // Only locally verified offline builds use these startup preferences.
 // Recognition still comes exclusively from the running engine's replies.
+pub(crate) const VICE_100: &str = "4e5333276a570f8cd5b3c8e4327bbc3e4274b4c8406a872b52145456d7d7d73c";
 const LITE1_092: &str = "b7558071e9a5133545506eb84fc66a1997668d3c36dfd7be6c27724af44fb006";
 const LITE1_091: &str = "ecf2acf6eb1c3f6a4121749d15306423b6a885d689cb98d5dea162f8bc3cf243";
 const LITE1_090: &str = "f942c533f4ead9c04112cb18e6a5b0d05ede6d72d875f9865d1f9feb72f4cd53";
 const LITE1_081: &str = "7c93b472a37935636e38e6ccefae2d58a3529df576ffbeec600fc829d52b535d";
 
 fn supports_packs(sha: &str) -> bool {
-    [LITE1_092, LITE1_091, LITE1_081, LITE1_090].iter().any(|id| sha.eq_ignore_ascii_case(id))
+    [VICE_100, LITE1_092, LITE1_091, LITE1_081, LITE1_090].iter().any(|id| sha.eq_ignore_ascii_case(id))
 }
 
 pub(crate) fn configure_lite1(cmd: &mut std::process::Command, root: &Path, sha: &str) -> Result<(), String> {
@@ -363,14 +364,14 @@ mod tests {
             let mut cmd = std::process::Command::new("unused");
             configure_lite1(&mut cmd, &root, "other").unwrap();
             assert_eq!(cmd.get_envs().count(), 0);
-            for sha in [LITE1_092, LITE1_091, LITE1_081, LITE1_090, &LITE1_090.to_ascii_uppercase()] {
+            for sha in [VICE_100, LITE1_092, LITE1_091, LITE1_081, LITE1_090, &LITE1_090.to_ascii_uppercase()] {
                 let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
                 configure_lite1(&mut cmd, &root, sha).unwrap();
                 assert_eq!(cmd.get_envs().count(), 1);
                 let (key, value) = cmd.get_envs().next().unwrap();
                 assert_eq!(key, "LARP_OWNED");
                 assert_eq!(value.and_then(|v| v.to_str()), expected);
-                if sha == LITE1_090 || sha == LITE1_091 || sha == LITE1_092 {
+                if sha == LITE1_090 || sha == LITE1_091 || sha == LITE1_092 || sha == VICE_100 {
                     cmd.args(["--exact", "ultimate::tests::lite1_child_probe", "--nocapture"]);
                     cmd.env("MZZ_PROBE_EXPECTED", expected.unwrap_or(""));
                     let result = cmd.output().unwrap();

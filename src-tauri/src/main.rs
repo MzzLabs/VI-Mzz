@@ -44,6 +44,7 @@ mod mods_manager;
 mod save_reader;
 mod save_progress;
 mod trophies;
+mod mzz_trophies;
 mod ultimate;
 mod ultimate_runtime;
 mod preflight;
@@ -2959,7 +2960,7 @@ fn session_stats(log_path: Option<String>) -> Option<SessionStats> {
 fn state_runtime_name(settings: &Settings) -> String {
     if let Some((manifest, _)) = runtime_manager::managed_manifest(&app_paths(), Path::new(&settings.runtime_path)) {
         if !manifest.name.is_empty() && !manifest.version.is_empty() {
-            return format!("{} {}", manifest.name, manifest.display_version());
+            return crate::runtime_manager::runtime_label(&manifest.name, &manifest.display_version());
         }
     }
     let dir = Path::new(&settings.runtime_path).parent().unwrap_or(Path::new("."));
@@ -5155,7 +5156,7 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     }
     let exe = Path::new(&settings.runtime_path);
     let manifest = runtime_manager::verify_launch(&app_paths(), exe, &runtime.sha256)?;
-    let identity = manifest.as_ref().map(|entry| format!("{} {}", entry.name, entry.version))
+    let identity = manifest.as_ref().map(|entry| crate::runtime_manager::runtime_label(&entry.name, &entry.version))
         .or_else(|| ultimate_runtime::version(&runtime.sha256).map(str::to_owned));
     let profile = larp::profile(&root, &settings)?;
     let logs = root.join("logs");
@@ -5441,7 +5442,7 @@ fn launch_game_inner(settings: Settings, force_preload: bool) -> Result<(LaunchR
     if let Some(manifest) = manifest {
         let receipt = serde_json::json!({
             "session": stamp.to_string(), "pid": pid, "renderer": settings.runtime_path,
-            "sha256": runtime.sha256, "runtime": format!("{} {}", manifest.name, manifest.version),
+            "sha256": runtime.sha256, "runtime": crate::runtime_manager::runtime_label(&manifest.name, &manifest.version),
             "args": args, "cwd": Path::new(&settings.runtime_path).parent(),
             "cache": cache, "data": data, "monitor_requested": settings.monitor,
             "log": log_path,
@@ -6471,6 +6472,13 @@ fn page_from_args(args: &[String]) -> Option<String> {
 }
 
 fn main() {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--mzz-trophy-worker")) {
+        if let Err(e) = mzz_trophies::run() {
+            eprintln!("Mzz Vice trophies offline: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     #[cfg(windows)]
     shortcuts::set_process_identity();
     if cli_stabilize_runtime() {

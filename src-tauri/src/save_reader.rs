@@ -14,7 +14,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -329,6 +329,7 @@ impl Stats {
 
 fn parse_awards(root: &Value) -> Option<(u32, u32)> {
     let section = section(root, CHALLENGES)?;
+    let mut result = None;
     for set in section.get("$0x0d01aa6b")?.as_array()? {
         let id = set.get("$0xe3232852")?.get("$data")?.as_str()?;
         let id = u32::from_str_radix(id.trim_start_matches("0x"), 16).ok()?;
@@ -336,13 +337,26 @@ fn parse_awards(root: &Value) -> Option<(u32, u32)> {
             continue;
         }
         let records = set.get("$0x272d68ad")?.as_array()?;
-        let done = records
-            .iter()
-            .filter(|record| record.get("$0x5b6d61b8").and_then(Value::as_bool) == Some(true))
-            .count();
-        return Some((done as u32, records.len() as u32));
+        // Save Garage's challenges.read_awards validates the complete set.
+        // A truncated list, duplicate or missing flag cannot prove a lock.
+        if records.len() != 54 || result.is_some() {
+            return None;
+        }
+        let mut ids = HashSet::with_capacity(records.len());
+        let mut done = 0u32;
+        for record in records {
+            let raw = record.get("$0xb96168ee")?.get("$data")?.as_str()?;
+            let id = u32::from_str_radix(raw.trim_start_matches("0x"), 16).ok()?;
+            if !ids.insert(id) {
+                return None;
+            }
+            if record.get("$0x5b6d61b8")?.as_bool()? {
+                done += 1;
+            }
+        }
+        result = Some((done, ids.len() as u32));
     }
-    None
+    result
 }
 
 struct LineDef {
@@ -521,6 +535,28 @@ mod tests {
                 }
             }]
         })
+    }
+
+    #[test]
+    fn profile_awards_require_54_unique_ids_and_explicit_flags() {
+        let mut root = stats_root();
+        let records = (0..54).map(|id| json!({
+            "$0xb96168ee": {"$data": format!("0x{id:08x}")},
+            "$0x5b6d61b8": id < 6,
+        })).collect::<Vec<_>>();
+        root["CodeSaveBlocks"][0][CODE][CHALLENGES] = json!({"$0x0d01aa6b": [{
+            "$0xe3232852": {"$data": "0x348d4be2"},
+            "$0x272d68ad": records
+        }]});
+        assert_eq!(parse_awards(&root), Some((6, 54)));
+        let path = "/CodeSaveBlocks/0/$0x7a47cb05/$0x3000010d/$0x0d01aa6b/0/$0x272d68ad";
+        for bad in [records[0].clone(), json!({"$0xb96168ee": {"$data": "0x1234"}})] {
+            let mut corrupted = root.clone();
+            corrupted.pointer_mut(path).unwrap()[53] = bad;
+            assert_eq!(parse_awards(&corrupted), None);
+        }
+        root.pointer_mut(path).unwrap().as_array_mut().unwrap().pop();
+        assert_eq!(parse_awards(&root), None);
     }
 
     #[test]

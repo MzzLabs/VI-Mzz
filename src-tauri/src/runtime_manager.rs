@@ -43,6 +43,29 @@ pub struct RuntimeManifest {
     #[serde(default)] pub dependencies: std::collections::BTreeMap<String, String>,
 }
 
+pub(crate) fn runtime_label(name: &str, version: &str) -> String {
+    let name = name.trim();
+    let version = version.trim();
+    let normalize = |s: &str| s.chars().filter(|c| !matches!(c, ' ' | '-' | '_')).collect::<String>().to_ascii_lowercase();
+    let suffix = normalize(version);
+    let suffix_matches = name.match_indices(char::is_whitespace)
+        .map(|(i, _)| &name[i..])
+        .chain(std::iter::once(name))
+        .any(|tail| normalize(tail) == suffix);
+    if suffix.is_empty() || suffix_matches {
+        name.to_owned()
+    } else {
+        format!("{name} {version}")
+    }
+}
+
+#[test]
+fn runtime_label_keeps_one_exact_version() {
+    assert_eq!(runtime_label("Mzz Vice", "1.0"), "Mzz Vice 1.0");
+    assert_eq!(runtime_label("Mzz Vice 1.0", "1.0"), "Mzz Vice 1.0");
+    assert_eq!(runtime_label("Vodka 0.9.2 Lite 1", "0.9.2-lite1"), "Vodka 0.9.2 Lite 1");
+    assert_eq!(runtime_label("Fork 11.0", "1.0"), "Fork 11.0 1.0");
+}
 impl RuntimeManifest {
     /// The version the interface shows: the package's version, then its
     /// revision when the manifest carries one (`0.0.1 rev.2`).
