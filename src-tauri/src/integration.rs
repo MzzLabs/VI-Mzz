@@ -363,7 +363,7 @@ fn library_preflight(settings: &Settings) -> Result<serde_json::Value, String> {
         }
         let flags: std::collections::BTreeMap<_,_> = crate::larp::env(&launch, &profile)
             .into_iter().filter(|(k,_)| matches!(k.as_str(),
-                "MZZ_LITE_POLICIES" | "LARP_STREAM_SCORE" | "LARP_STREAM_SPEED_RULE" |
+                "LARP_DISPLAY" | "MZZ_LITE_POLICIES" | "LARP_STREAM_SCORE" | "LARP_STREAM_SPEED_RULE" |
                 "LARP_KEPT_MIPS_MB" | "MZZ_ALLOW_FRAME_GENERATION" | "LARP_UPSCALER" |
                 "LARP_UPSCALER_SCALE" | "LARP_DLSS_PRESET" | "LARP_PERF_OVERLAY" |
                 "LARP_PROMOTE_BINDINGS" | "LARP_PROMOTED_REPLACEMENTS"))

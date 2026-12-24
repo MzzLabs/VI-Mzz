@@ -893,7 +893,14 @@ pub fn env(settings: &Settings, profile: &Profile) -> Vec<(String, String)> {
             env.push(("LARP_LAZY_PIPELINES".into(), profile.lazy_pipelines.clone()));
             env.push(("LARP_DSTORAGE_CACHE_GB".into(), profile.dstorage_cache_gb.clone()));
             // Process-local only. renderer_command clears inherited LARP_* first.
-            if package.file_name().and_then(|s| s.to_str()) == Some("mzz-vodka-091-lite1") {
+            if matches!(package.file_name().and_then(|s| s.to_str()), Some("mzz-vodka-091-lite1" | "mzz-vodka-092-lite1")) {
+                // 0.9.2 remembers its own window. An explicit Mzz selection wins
+                // before swapchain/HDR setup. The launch path checks connectivity.
+                if package.file_name().and_then(|s| s.to_str()) == Some("mzz-vodka-092-lite1")
+                    && !settings.monitor.is_empty()
+                {
+                    env.push(("LARP_DISPLAY".into(), settings.monitor.clone()));
+                }
                 let policies = if profile.adaptive_cpu { "cpu,mips" } else { "mips" };
                 env.push(("MZZ_LITE_POLICIES".into(), policies.into()));
                 if profile.stream_score {
@@ -1098,24 +1105,28 @@ mod tests {
     }
 
     #[test]
-    fn lite_091_only_opts_in_per_profile() {
+    fn lite_policies_only_on_supported_builds_per_profile() {
         let root = std::env::temp_dir().join(format!("mzz-policy-{}", std::process::id()));
-        for version in ["090", "091"] {
+        for version in ["090", "091", "092", "093"] {
             let bin = root.join(format!("mzz-vodka-{version}-lite1")).join("bin");
             fs::create_dir_all(&bin).unwrap();
             fs::write(bin.join("vodka-launcher.exe"), []).unwrap();
             let exe = bin.join("Grand Theft Auto VI.exe");
-            let cfg = settings(exe.to_str().unwrap());
+            let mut cfg = settings(exe.to_str().unwrap());
             let mut profile = default_for(&exe);
+            cfg.monitor.clear();
+            assert!(!env(&cfg, &profile).iter().any(|(k,_)| k == "LARP_DISPLAY"));
+            cfg.monitor = r"\\.\DISPLAY2".into();
             for opt in [false, true] {
                 profile.adaptive_cpu = opt;
                 profile.stream_score = opt;
                 profile.stream_soft = opt;
                 let vars = env(&cfg, &profile);
                 let get = |key: &str| vars.iter().find(|(k,_)| k == key).map(|p| p.1.as_str());
-                assert_eq!(get("MZZ_LITE_POLICIES"), (version == "091").then_some(if opt {"cpu,mips"} else {"mips"}));
-                assert_eq!(get("LARP_STREAM_SCORE"), (opt && version == "091").then_some("1"));
-                assert_eq!(get("LARP_STREAM_SPEED_RULE"), (opt && version == "091").then_some("soft"));
+                assert_eq!(get("LARP_DISPLAY"), (version == "092").then_some(cfg.monitor.as_str()));
+                assert_eq!(get("MZZ_LITE_POLICIES"), (matches!(version, "091" | "092")).then_some(if opt {"cpu,mips"} else {"mips"}));
+                assert_eq!(get("LARP_STREAM_SCORE"), (opt && matches!(version, "091" | "092")).then_some("1"));
+                assert_eq!(get("LARP_STREAM_SPEED_RULE"), (opt && matches!(version, "091" | "092")).then_some("soft"));
             }
         }
         fs::remove_dir_all(root).unwrap();

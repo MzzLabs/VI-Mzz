@@ -122,7 +122,7 @@ pub fn capabilities(exe: &Path) -> Option<RuntimeCapabilities> {
     })
 }
 
-pub(crate) const LITE_BUILDS: [&str; 2] = ["mzz-vodka-090-lite1", "mzz-vodka-091-lite1"];
+pub(crate) const LITE_BUILDS: [&str; 3] = ["mzz-vodka-090-lite1", "mzz-vodka-091-lite1", "mzz-vodka-092-lite1"];
 pub(crate) fn lite_id(id: &str) -> Option<&'static str> {
     LITE_BUILDS.into_iter().find(|&allowed| allowed == id)
 }
