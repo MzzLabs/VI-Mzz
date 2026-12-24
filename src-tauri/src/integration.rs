@@ -336,6 +336,20 @@ pub fn runtime_preflight(settings: Settings) -> Result<RuntimePreflight, String>
     Ok(result)
 }
 
+fn incomplete_library(active: bool, version: &str, cache: &Path, data: &Path, root: &Path) -> Result<bool, String> {
+    let error = || format!("Bibliothèque ou sauvegardes introuvables pour {version}.");
+    if !cache.starts_with(root) || !data.starts_with(root) {
+        return Err(error());
+    }
+    if cache.is_dir() && data.join("7952987A/saves").is_dir() {
+        return Ok(false);
+    }
+    if active {
+        return Err(error());
+    }
+    Ok(true)
+}
+
 fn library_preflight(settings: &Settings) -> Result<serde_json::Value, String> {
     let paths = crate::app_paths();
     let mut launch = settings.clone();
@@ -343,6 +357,7 @@ fn library_preflight(settings: &Settings) -> Result<serde_json::Value, String> {
     let managed = records.iter().filter(|record| record.managed
         && (record.active || crate::runtime_manager::lite_id(&record.id).is_some() || record.id.starts_with("mzz-00")));
     let mut proven = Vec::new();
+    let mut skipped = Vec::new();
     for record in managed {
         let exe = Path::new(&record.path);
         let actual = crate::hash_file(exe);
@@ -357,9 +372,13 @@ fn library_preflight(settings: &Settings) -> Result<serde_json::Value, String> {
         let profile = crate::larp::profile_snapshot(&paths.data_root, &launch)?;
         let cache = Path::new(&profile.cache_dir);
         let data = Path::new(&profile.data_dir);
-        if !cache.starts_with(&paths.data_root) || !cache.is_dir()
-            || !data.starts_with(&paths.data_root) || !data.join("7952987A/saves").is_dir() {
-            return Err(format!("Bibliothèque ou sauvegardes introuvables pour {}.", record.version));
+        if incomplete_library(record.active, &record.version, cache, data, &paths.data_root)? {
+            skipped.push(serde_json::json!({
+                "version": record.version,
+                "renderer": exe,
+                "reason": "Runtime de secours sans cache ou sauvegardes disponibles.",
+            }));
+            continue;
         }
         let flags: std::collections::BTreeMap<_,_> = crate::larp::env(&launch, &profile)
             .into_iter().filter(|(k,_)| matches!(k.as_str(),
@@ -390,7 +409,7 @@ fn library_preflight(settings: &Settings) -> Result<serde_json::Value, String> {
     if !proven.iter().any(|entry| entry["active"] == true) {
         return Err("Runtime actif absent de la bibliothèque.".into());
     }
-    Ok(serde_json::json!({"runtimes": proven, "monitor": settings.monitor}))
+    Ok(serde_json::json!({"runtimes": proven, "skipped": skipped, "monitor": settings.monitor}))
 }
 
 pub fn cli_preflight() -> bool {
@@ -1090,5 +1109,21 @@ mod tests {
         assert!(SWITCHES.iter().all(|key| menu[*key] == "0"));
         fs::remove_file(root.join("victory-settings.txt")).unwrap();
         fs::remove_dir(root).unwrap();
+    }
+
+    #[test]
+    fn library_preflight_skips_only_incomplete_inactive_runtimes() {
+        let root = std::env::temp_dir().join(format!("vi-mzz-library-test-{}", std::process::id()));
+        let cache = root.join("cache");
+        let data = root.join("data");
+        fs::create_dir_all(&cache).unwrap();
+        fs::create_dir_all(data.join("7952987A/saves")).unwrap();
+        assert!(!incomplete_library(true, "1.0", &cache, &data, &root).unwrap());
+        fs::remove_dir_all(&cache).unwrap();
+        assert!(incomplete_library(false, "0.9.1-lite1", &cache, &data, &root).unwrap());
+        assert!(incomplete_library(true, "1.0", &cache, &data, &root).is_err());
+        let outside = std::env::temp_dir();
+        assert!(incomplete_library(false, "0.9.1-lite1", &outside, &data, &root).is_err());
+        fs::remove_dir_all(&root).unwrap();
     }
 }
