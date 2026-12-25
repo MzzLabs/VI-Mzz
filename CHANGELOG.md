@@ -1,5 +1,6 @@
 # 1.1.69
 
+- Publication de branche limitée aux sources, documentation et assets ; aucune release 1.1.69 et manifeste public conservé en 1.1.56.
 - Ajoute les trophées Vice 1.1 liés aux versions de sauvegarde commitées, avec reçus bornés et preview explicite Ctrl+Maj+F8.
 - Permet de choisir ou restaurer un dossier Data externe validé, sans fusionner les sauvegardes.
 - Épingles le runtime Vice 1.1 vérifié hors jeu. Installer ce launcher avant le moteur 1.1 ; la validation en jeu reste manuelle.

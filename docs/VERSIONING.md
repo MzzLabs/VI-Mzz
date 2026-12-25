@@ -1,34 +1,28 @@
-# Version policy — public generation vs technical package
+# Politique de version — VI Mzz Launcher
 
-The launcher has two version numbers, on purpose.
+## Version courante
 
-| Role | Value | Used by |
-|---|---|---|
-| Public generation | **1.0.0** | interface, release title, user communication |
-| Technical package | **1.1.0** | `Cargo.toml`, `tauri.conf.json`, updater semver, NSIS |
-| Git tag | `launcher-v1.1.0` | GitHub release only; no old tag is reused |
+Dans cette branche, la version publique et la version technique utilisent la même source : `CARGO_PKG_VERSION`.
 
-## Why
+| Usage | Source / valeur dans cette branche |
+|---|---|
+| Interface, `PUBLIC_VERSION` | `src-tauri/src/main.rs`, issu de `CARGO_PKG_VERSION` = **1.1.69** |
+| Paquet Rust | `src-tauri/Cargo.toml` = **1.1.69** |
+| Configuration Tauri / NSIS | `src-tauri/tauri.conf.json` = **1.1.69** |
+| Comparaison de l’updater | `CURRENT_LAUNCHER`, issu de `CARGO_PKG_VERSION` |
+| Manifeste public stable | `updates/launcher-stable.json` = **1.1.56** tant qu’aucune release 1.1.69 n’est publiée |
 
-The installed 1.0.4 updater refuses a candidate whose semver is lower than its
-own (`version_gt`). Publishing the public reset as package `1.0.0` would make the
-new generation older than 1.0.4 and the anti-downgrade protection would reject
-it. Keeping the technical package at `1.1.0` lets the existing 1.0.4 installation
-receive the new generation normally, while the interface and the release title
-show **VI Mzz Launcher 1.0.0**.
+La version du code et la version du manifeste sont donc volontairement différentes dans cette branche de publication.
 
-## Rules
+## Règles
 
-1. The public generation is displayed by `PUBLIC_VERSION` (`1.0.0`).
-2. The technical package is the only source of truth for the updater.
-3. The technical version only increases. Never lower it, never reuse a tag.
-4. Future public `1.0.x` releases use technical `1.1.x`; a future public
-   generation `1.1.0` uses technical `1.2.0` or higher.
-5. Tags and releases from the historical 0.x / 1.0.0–1.0.4 cycle stay untouched.
-6. A release is signed twice: the manifest (`launcher-stable.json.sig`) and the
-   installer asset (minisign signature inside the manifest).
+1. Ne jamais diminuer la version technique et ne jamais réutiliser un tag.
+2. Une release utilise un tag explicite, par exemple `v1.1.69`, créé seulement au moment de la publication autorisée.
+3. Le tag, l’installateur, le SHA-256, la signature de l’artefact, le manifeste stable et la signature du manifeste doivent correspondre à la même version.
+4. Une branche ou une PR contenant `1.1.69` ne signifie pas que cette version est disponible en release.
+5. L’anti-downgrade `version_gt` reste actif : une installation ne doit pas recevoir une version plus ancienne.
+6. Les anciens tags et releases restent conservés ; aucun n’est réécrit ou supprimé par cette documentation.
 
-## Historical cycle
+## Historique
 
-`docs/ARCHIVE-HISTORY.md` lists the preserved tags and reports. Nothing is
-rewritten or deleted; the new generation is additive.
+L’ancienne distinction entre génération publique `1.0.x` et paquet technique `1.1.x` est conservée dans [ARCHIVE-HISTORY.md](ARCHIVE-HISTORY.md). Elle explique les migrations passées, mais ne définit plus la version courante 1.1.69.
