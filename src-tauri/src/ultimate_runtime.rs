@@ -72,7 +72,7 @@ fn probe(line: &str) -> Option<(usize, Observation)> {
         return None;
     }
     let mut fields = fields.split_whitespace();
-    let product = fields.next()?.strip_prefix("store_id=")?;
+    let product = fields.next()?.strip_prefix("store_id=")?.trim_matches('"');
     let index = PRODUCTS.iter().position(|id| *id == product)?;
     let state = match fields.next()? {
         "owned=true" => Recognition::Recognized,
