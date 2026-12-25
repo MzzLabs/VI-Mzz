@@ -1,13 +1,21 @@
 # Lancement de VI Mzz Launcher
 
-Ce document décrit l'usage, pas le développement.
+## Première installation
 
-1. Installer `VI Mzz Launcher Setup.exe`.
-2. Au premier lancement, localiser le dossier du jeu ou utiliser une archive
-   locale que tu détiens légalement.
-3. Si une installation 0.6.6 portable existe, utiliser **Migration 0.6.6**.
-4. Préparer les shaders et pipelines si le cache est absent ou incompatible.
-5. Vérifier le profil `stable` (720p interne, DLSS Quality) avant de jouer.
+1. Télécharger l’installateur depuis une release officielle et vérifier son SHA-256 et sa signature avant exécution.
+2. Installer le launcher, puis localiser le dossier du jeu que vous détentez légalement.
+3. Importer ou installer séparément un runtime compatible et vérifier son manifeste, ses dépendances et son cache.
+4. Choisir le runtime et le profil dans l’interface. Contrôler l’écran, la résolution et les réglages avant le lancement.
+5. Préparer les shaders et pipelines seulement si nécessaire, avec le jeu fermé et sans lancer une opération lourde pendant une session.
 
-Le jeu et le launcher ne doivent pas être lancés en administrateur. Les données
-utilisateur restent dans `%LocalAppData%\MzzLabs\VI Mzz Launcher`.
+Pour Vice 1.1, l’ordre validé hors jeu est **launcher d’abord, runtime ensuite**, avec backup et possibilité de rollback.
+
+## Utilisation
+
+- Le bouton de l’accueil lance le jeu avec le runtime et le profil sélectionnés.
+- L’arrêt du jeu est une action explicite ; ne pas fermer le launcher ou le runtime pendant une écriture de sauvegarde.
+- Les pages Data et Mods verrouillent les modifications pendant l’exécution.
+- Faire des copies vérifiées avant toute suppression, restauration ou modification de sauvegarde.
+- Consulter [Fonctionnalités](docs/FONCTIONNALITES.md) pour le détail des pages et [Mises à jour](docs/mises-a-jour.md) pour le canal signé.
+
+Les données utilisateur restent dans `%LocalAppData%\MzzLabs\VI Mzz Launcher`. Ne pas lancer le jeu en administrateur par habitude. Une installation dans `Program Files` ou certaines écritures du profil NVIDIA peuvent demander une élévation explicite.
