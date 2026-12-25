@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "channel": "stable",
-  "generated_at": "2026-12-17T07:46:12.7628736Z",
+  "generated_at": "2026-12-21T20:05:36.586740+00:00",
   "launcher": {
-    "version": "1.1.47",
-    "url": "https://github.com/MzzLabs/VI-Mzz/releases/download/v1.1.47/VI.Mzz.Launcher_1.1.47_x64-setup.exe",
-    "sha256": "c0d150d5e2285f539c6a1f2031d7c876a51f6dc24379e807c88e146abbb7aa11",
-    "size": 5285837,
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVUlnUFFCUmhuY2Y1Q0V5bVMxTmNMNTlROFkzYm53bFBZODRKSXI1Yjl3OGFMNkd2UFhmVHRDVEQ1N2hiYTU3YzdRZEsxYWFxcjZPNXVMUlpwY3luK3hnYXFQd3FISndVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NDkzNTYxCWZpbGU6VkkuTXp6LkxhdW5jaGVyXzEuMS40N194NjQtc2V0dXAuZXhlCXZlcnNpb246MS4xLjQ3CisxTTBGN044OGZHWC9DeDlEZ244bnhFeE5UK0RWZjlVZTNEZlNhdkJYU2VsSHcyZlhhdTVIN2M1VmJpdHUzWE00bWk4dk1XWDNJTTJFQ0N3TUlPSERnPT0K",
-    "notes": "Qualification facultative par session pour les runtimes Larp natifs. Le lancement habituel reste disponible."
+    "version": "1.1.56",
+    "url": "https://github.com/MzzLabs/VI-Mzz/releases/download/v1.1.56/VI.Mzz.Launcher_1.1.56_x64-setup.exe",
+    "sha256": "f9be33da83c034c3c3e69d12337db7497b5df61e0e29c0ad3e20572e15aacc67",
+    "size": 5356224,
+    "signature": "ZFc1MGNuVnpkR1ZrSUdOdmJXMWxiblE2SUhOcFoyNWhkSFZ5WlNCbWNtOXRJSFJoZFhKcElITmxZM0psZENCclpYa0tVbFZVVlVsblVGRkNVbWh1WTJKeVJ6ZHVVMEl4V0RORmFqTlJXRk4yY1VGaGJWcHRha05wWlhoMUszQTJTMUJ2YkhCTlZqQkJSRGx6YVdNNWRVbDFWVUZyZG10VU5GcDVMM0V2VEZkQlFVWnRSRWhwZEhRM2NuRjJVa3BQU3pWc04wRlpQUXAwY25WemRHVmtJR052YlcxbGJuUTZJSFJwYldWemRHRnRjRG94TnprM09EZ3pOVE0xQ1dacGJHVTZWa2t1VFhwNkxreGhkVzVqYUdWeVh6RXVNUzQxTmw5NE5qUXRjMlYwZFhBdVpYaGxDWFpsY25OcGIyNDZNUzR4TGpVMkNtdGpObTlDUXpoYVEzaGFOMUZ6VERacWVGRkxOMFJwTVV0ck9YZHpkMGd5YjBaaFpFeFlWVzFTUkRJckwwWlZaVXhYVkRGaFRqSmFkR3BzVGxodFZsUXdOblYyTUVWa1VGcFNOSGxQUTI5WVVUaFdPRVIzUFQwSw==",
+    "notes": "Synchronisation de l’écran du jeu avec Mzz Tequila v0.5.1 Lite 1 R2."
   }
 }
