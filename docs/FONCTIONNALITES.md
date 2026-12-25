@@ -17,7 +17,7 @@ Cette page décrit le code de la branche 1.1.69. Elle ne transforme pas une fonc
 - Vérification du binaire, du manifeste, de la version, du SHA-256, des dépendances et de la compatibilité des shaders.
 - Activation, désactivation temporaire, stabilisation et retour à une version précédente pour les runtimes gérés.
 - Préflight de bibliothèque : un runtime actif incomplet est refusé ; les archives inactives incomplètes sont listées dans `skipped` sans être activées.
-- Options du runtime, capacités, composants VODKA et association/dissociation du profil NVIDIA.
+- Options du runtime, capacités, composants du runtime et association/dissociation du profil NVIDIA.
 - Copie du chemin ou du SHA-256 et accès aux détails du binaire.
 - L’identité du cache reste **traducteur + cache_sha**, jamais le seul SHA du binaire.
 

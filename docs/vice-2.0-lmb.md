@@ -28,7 +28,7 @@ Le CPU ciblé (Ryzen 5 5500, Zen 3) utilise `bin/larp.exe` (x86-64-v3), jamais
 ## Données
 
 - `LARP_DATA_DIR` : `runtime-state/mzz-lmb-081/data` — sauvegardes copiées
-  depuis Vodka 1.1 et vérifiées identiques ; l'original reste en place.
+  depuis l'ancienne base et vérifiées identiques ; l'original reste en place.
 - `LARP_CACHE_DIR` : `runtime-state/mzz-lmb-081/cache` (namespace
   `native-lmb-081`), propre à cette base.
 - Profil : launcher `stable`, Series S, 1920×1080, DLSS Qualité, preset K,

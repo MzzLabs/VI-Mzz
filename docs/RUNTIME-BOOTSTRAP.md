@@ -1,3 +1,5 @@
+> **Document historique.** Cette page décrit l’import des bases antérieures à Mzz Vice 2.0. Les runtimes actuels utilisent Larp More Better et le manifeste décrit dans [vice-2.0-lmb.md](vice-2.0-lmb.md).
+
 # Installer un runtime et partager un profil
 
 1. Installer VI Mzz Launcher sur Windows et sélectionner le dossier du jeu qui contient
