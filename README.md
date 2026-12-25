@@ -79,6 +79,7 @@ Vérifier également la syntaxe des scripts UI depuis la racine avec `Get-ChildI
 - [Installation Windows](docs/installation-windows.md)
 - [Intégration Mzz Vice 2.0](docs/vice-2.0-lmb.md)
 - [Frame Generation ×2](docs/vice-2.0-mfg-fgx2.md)
+- [Diagnostics et rapports de bug](docs/diagnostics.md)
 - [Trophées Vice 1.1](docs/vice-1.1-trophies.md)
 - [Mises à jour signées](docs/mises-a-jour.md)
 - [Politique de version](docs/VERSIONING.md)
