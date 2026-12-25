@@ -939,6 +939,93 @@ pub fn env(settings: &Settings, profile: &Profile) -> Vec<(String, String)> {
     env
 }
 
+/// The `lmb.toml` keys the launcher owns, mirroring the launch environment.
+/// Larp More Better reads raw `LARP_*` overrides from the `[overrides]`
+/// section of that file.
+fn lmb_overrides(profile: &Profile) -> Vec<(&'static str, String)> {
+    let mut keys: Vec<(&'static str, String)> = vec![
+        ("LARP_RESOLUTION", profile.resolution.clone()),
+        ("LARP_DISPLAY_MODE", profile.display_mode.clone()),
+        ("LARP_UPSCALER", profile.upscaler.clone()),
+        ("LARP_UPSCALER_SCALE", profile.upscaler_scale.clone()),
+        ("LARP_DLSS_PRESET", profile.dlss_preset.clone()),
+        ("LARP_FRAME_GENERATION", profile.frame_generation.clone()),
+        ("LARP_FRAME_RATE", profile.frame_rate.clone()),
+        ("LARP_REFLEX", profile.reflex.clone()),
+        ("LARP_PERF_OVERLAY", profile.perf_overlay.clone()),
+        ("LARP_RT", profile.rt.clone()),
+    ];
+    if profile.vsync {
+        keys.push(("LARP_VSYNC", "1".into()));
+    } else {
+        keys.push(("LARP_NO_TEARING", "1".into()));
+    }
+    if profile.mfg_unlocker {
+        keys.push(("LARP_MFG_UNLOCKER", "1".into()));
+    }
+    keys
+}
+
+/// Merge the launcher profile into the `[overrides]` section of `lmb.toml`.
+/// Every line outside that section, and every unknown key inside it, is kept.
+fn merge_lmb_overrides(existing: &str, keys: &[(&str, String)]) -> String {
+    let mut lines: Vec<String> = existing.lines().map(str::to_owned).collect();
+    let header = lines.iter().position(|line| line.trim().eq_ignore_ascii_case("[overrides]"));
+    let (start, end) = match header {
+        Some(index) => {
+            let end = lines[index + 1..]
+                .iter()
+                .position(|line| line.trim_start().starts_with('['))
+                .map(|offset| index + 1 + offset)
+                .unwrap_or(lines.len());
+            (index + 1, end)
+        }
+        None => {
+            if !lines.is_empty() && lines.last().is_some_and(|line| !line.trim().is_empty()) {
+                lines.push(String::new());
+            }
+            lines.push("[overrides]".into());
+            let end = lines.len();
+            (end, end)
+        }
+    };
+    let mut missing: Vec<(&str, String)> = keys.to_vec();
+    for line in &mut lines[start..end] {
+        let Some((name, _)) = line.split_once('=') else { continue };
+        let name = name.trim();
+        if let Some(position) = missing.iter().position(|(key, _)| *key == name) {
+            let (_, value) = missing.remove(position);
+            *line = format!("{name} = \"{}\"", value.replace('"', ""));
+        }
+    }
+    let inserts: Vec<String> = missing
+        .iter()
+        .map(|(name, value)| format!("{name} = \"{}\"", value.replace('"', "")))
+        .collect();
+    lines.splice(end..end, inserts);
+    let newline = if existing.contains("\r\n") { "\r\n" } else { "\n" };
+    let mut out = lines.join(newline);
+    out.push_str(newline);
+    out
+}
+
+/// Align the profile with `lmb.toml` before the launch. The file is created by
+/// the Larp More Better launcher; when it is absent, the launch environment
+/// alone selects the settings.
+fn sync_lmb_overrides(runtime: &Path, profile: &Profile) {
+    let Some(root) = runtime.parent().and_then(Path::parent) else { return };
+    let path = root.join("lmb.toml");
+    let Ok(existing) = fs::read_to_string(&path) else { return };
+    let updated = merge_lmb_overrides(&existing, &lmb_overrides(profile));
+    if updated == existing {
+        return;
+    }
+    let temp = path.with_extension("toml.mzz-stage");
+    if fs::write(&temp, updated).is_ok() {
+        let _ = fs::rename(&temp, &path);
+    }
+}
+
 pub fn streaming_summary(command: &std::process::Command) -> String {
     let get = |key: &str| command.get_envs().find(|(k,_)| *k == key)
         .and_then(|(_,v)| v).and_then(|v| v.to_str());
@@ -959,14 +1046,22 @@ pub fn renderer_command(settings: &Settings, profile: &Profile) -> std::process:
         }
     }
     command.envs(env(settings, profile));
+    if Kind::of(exe) == Kind::Larp {
+        sync_lmb_overrides(exe, profile);
+    }
     if crate::runtime_manager::managed_manifest(&crate::app_paths(), exe)
         .is_some_and(|(manifest, _)| manifest.launch_family == "larp" && manifest.native_preload)
     {
         command.env("LARP_PIPELINE_CACHE_DIR", Path::new(&profile.cache_dir).join("pipelines"));
     }
-    if let Some(dir) = exe.parent() {
-        command.current_dir(dir);
-    }
+    let workdir = if Kind::of(exe) == Kind::Larp {
+        // Larp More Better resolves lmb.toml and its title data from the
+        // package root; its own launcher starts there too.
+        package_root(exe)
+    } else {
+        exe.parent().map(Path::to_path_buf).unwrap_or_default()
+    };
+    command.current_dir(workdir);
     command
 }
 
@@ -1000,6 +1095,23 @@ mod tests {
 
     fn settings(runtime: &str) -> Settings {
         Settings { runtime_path: runtime.into(), ..Settings::default() }
+    }
+
+    #[test]
+    fn lmb_overrides_are_merged_without_losing_other_keys() {
+        let existing = "[video]\npreset = \"default\"\n\n[overrides]\nLARP_D16_BIAS = 0\nLARP_FRAME_RATE = \"30\"\n\n[controls]\nSensitivity = 1.0\n";
+        let keys = vec![
+            ("LARP_FRAME_RATE", "60".to_string()),
+            ("LARP_RT", "hardware".to_string()),
+        ];
+        let merged = merge_lmb_overrides(existing, &keys);
+        assert!(merged.contains("LARP_D16_BIAS = 0"));
+        assert!(merged.contains("LARP_FRAME_RATE = \"60\""));
+        assert!(!merged.contains("\"30\""));
+        assert!(merged.contains("LARP_RT = \"hardware\""));
+        assert!(merged.contains("[controls]"));
+        assert!(merged.contains("Sensitivity = 1.0"));
+        assert_eq!(merged.matches("LARP_RT").count(), 1);
     }
 
     #[test]

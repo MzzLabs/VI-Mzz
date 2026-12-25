@@ -1,3 +1,9 @@
+# 2.0.0
+
+- Prépare Mzz Vice 2.0 sur Larp More Better 0.8.1 : famille larp, profil LARP natif (LARP_DATA_DIR/LARP_CACHE_DIR) et surcouche lmb.toml alignée sur le profil sans écraser les clés inconnues.
+- Lit les 54 drapeaux de récompenses de profil et attribue les 13 trophées dont la correspondance est prouvée ; les 41 autres restent explicitement non résolus, sans faux succès.
+- Aucune modification du moteur Larp More Better ; validation en jeu manuelle.
+
 # 1.1.69
 
 - Ajoute les trophées Vice 1.1 liés aux versions de sauvegarde commitées, avec reçus bornés et preview explicite Ctrl+Maj+F8.

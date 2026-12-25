@@ -57,6 +57,10 @@ pub struct DetailedData {
     pub missions_completed: Option<u32>,
     pub awards_done: Option<u32>,
     pub awards_total: Option<u32>,
+    /// The 54 `(award id, obtained)` records of the profile set, in save
+    /// order, when the JSAV payload is readable. Empty otherwise.
+    #[serde(skip)]
+    pub(crate) awards: Vec<(u32, bool)>,
     pub completion: Vec<CompletionLine>,
     pub problem: Option<String>,
 }
@@ -327,7 +331,7 @@ impl Stats {
     }
 }
 
-fn parse_awards(root: &Value) -> Option<(u32, u32)> {
+fn parse_awards(root: &Value) -> Option<Vec<(u32, bool)>> {
     let section = section(root, CHALLENGES)?;
     let mut result = None;
     for set in section.get("$0x0d01aa6b")?.as_array()? {
@@ -343,18 +347,17 @@ fn parse_awards(root: &Value) -> Option<(u32, u32)> {
             return None;
         }
         let mut ids = HashSet::with_capacity(records.len());
-        let mut done = 0u32;
+        let mut awards = Vec::with_capacity(records.len());
         for record in records {
             let raw = record.get("$0xb96168ee")?.get("$data")?.as_str()?;
             let id = u32::from_str_radix(raw.trim_start_matches("0x"), 16).ok()?;
             if !ids.insert(id) {
                 return None;
             }
-            if record.get("$0x5b6d61b8")?.as_bool()? {
-                done += 1;
-            }
+            let done = record.get("$0x5b6d61b8")?.as_bool()?;
+            awards.push((id, done));
         }
-        result = Some((done, ids.len() as u32));
+        result = Some(awards);
     }
     result
 }
@@ -447,10 +450,9 @@ fn from_root(root: &Value) -> DetailedData {
     let overall_percent = stats.get(TP, 0, STORY).map(|value| value as f32);
     let missions_completed =
         stats.get(MISSIONS, STORY_MISSIONS, STORY).map(|value| value.max(0.0) as u32);
-    let (awards_done, awards_total) = match parse_awards(root) {
-        Some((done, total)) => (Some(done), Some(total)),
-        None => (None, None),
-    };
+    let awards = parse_awards(root).unwrap_or_default();
+    let awards_done = (!awards.is_empty()).then(|| awards.iter().filter(|(_, done)| *done).count() as u32);
+    let awards_total = (!awards.is_empty()).then_some(awards.len() as u32);
     let completion = completion_lines(&stats);
     DetailedData {
         detailed: true,
@@ -461,6 +463,7 @@ fn from_root(root: &Value) -> DetailedData {
         missions_completed,
         awards_done,
         awards_total,
+        awards,
         completion,
         problem: None,
     }
@@ -548,7 +551,10 @@ mod tests {
             "$0xe3232852": {"$data": "0x348d4be2"},
             "$0x272d68ad": records
         }]});
-        assert_eq!(parse_awards(&root), Some((6, 54)));
+        let awards = parse_awards(&root).unwrap();
+        assert_eq!(awards.len(), 54);
+        assert_eq!(awards.iter().filter(|(_, done)| *done).count(), 6);
+        assert!(awards.iter().all(|(id, done)| *done == (*id < 6)));
         let path = "/CodeSaveBlocks/0/$0x7a47cb05/$0x3000010d/$0x0d01aa6b/0/$0x272d68ad";
         for bad in [records[0].clone(), json!({"$0xb96168ee": {"$data": "0x1234"}})] {
             let mut corrupted = root.clone();
