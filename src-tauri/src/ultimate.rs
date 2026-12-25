@@ -210,7 +210,7 @@ const LITE1_090: &str = "f942c533f4ead9c04112cb18e6a5b0d05ede6d72d875f9865d1f9fe
 const LITE1_081: &str = "7c93b472a37935636e38e6ccefae2d58a3529df576ffbeec600fc829d52b535d";
 
 fn supports_packs(sha: &str) -> bool {
-    [VICE_110, VICE_100, LITE1_092, LITE1_091, LITE1_081, LITE1_090].iter().any(|id| sha.eq_ignore_ascii_case(id))
+    [VICE_110, VICE_100, LMB_081, LITE1_092, LITE1_091, LITE1_081, LITE1_090].iter().any(|id| sha.eq_ignore_ascii_case(id))
 }
 
 pub(crate) fn configure_lite1(cmd: &mut std::process::Command, root: &Path, sha: &str) -> Result<(), String> {
