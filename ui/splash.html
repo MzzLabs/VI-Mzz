@@ -7,11 +7,21 @@
   <link rel="stylesheet" href="splash.css">
 </head>
 <body>
-  <main class="splash-card" role="status" aria-live="polite">
+  <main class="splash-card">
     <img src="assets/launcher-icon.png" alt="VI Mzz" draggable="false">
     <div class="splash-name">VI Mzz Launcher</div>
-    <div class="splash-bar"><i></i></div>
-    <div class="splash-step" id="splash-step">Démarrage…</div>
+    <div class="splash-bar" id="splash-animation" aria-hidden="true"><i></i></div>
+    <div class="splash-step" id="splash-step" role="status">Démarrage…</div>
+    <section class="startup-update" id="startup-update" hidden aria-labelledby="startup-title">
+      <h1 id="startup-title">Mise à jour disponible</h1>
+      <p id="startup-description"></p>
+      <progress id="startup-progress" max="100" aria-label="Téléchargement" hidden></progress>
+      <p id="startup-message" role="status" hidden></p>
+      <div class="startup-actions">
+        <button type="button" id="startup-install">Installer la mise à jour</button>
+        <button type="button" id="startup-later">Plus tard</button>
+      </div>
+    </section>
   </main>
   <script src="splash.js"></script>
 </body>

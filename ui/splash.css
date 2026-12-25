@@ -90,3 +90,17 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .splash-bar i { animation-duration: 2.4s; }
 }
+
+[hidden] { display: none !important; }
+.update-offered .splash-card { width: 100%; height: 100%; gap: 8px; padding: 18px 22px; }
+.update-offered .splash-card img { width: 61px; height: 61px; }
+.update-offered .splash-name { color: #b7bdcd; font-size: 13px; }
+.startup-update { width: 100%; text-align: center; }
+.startup-update h1 { margin: 8px 0; font-size: 22px; }
+.startup-update p { margin: 8px auto; color: #c3c8d7; font-size: 13px; line-height: 1.5; }
+#startup-message { max-height: 56px; overflow: auto; overflow-wrap: anywhere; }
+#startup-progress { display: block; width: min(295px,100%); margin: 16px auto 10px; height: 8px; accent-color: #f4c451; }
+.startup-actions { margin-top: 16px; display: flex; justify-content: center; gap: 8px; }
+.startup-actions button { padding: 9px 13px; border-radius: 8px; border: 1px solid #ffffff35; background: #101322; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+#startup-install { background: #f4c451; color: #1c160b; border-color: transparent; font-weight: 750; }
+.startup-actions button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }

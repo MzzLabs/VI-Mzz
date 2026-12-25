@@ -9,6 +9,7 @@ pub(crate) struct Progress {
     pub chapter: Option<u32>,
     pub completed_chapter: Option<u32>,
     completions: Option<BTreeMap<u32, u32>>,
+    pub(crate) missions: Vec<MissionRow>,
     pub vehicles: BTreeSet<u32>,
     pub weapons: BTreeSet<u32>,
     pub wardrobe: BTreeSet<u32>,
@@ -17,7 +18,57 @@ pub(crate) struct Progress {
     delivered: BTreeSet<&'static str>,
 }
 
+// Chapter order and record associations adapted from Save Garage (NotHGM, GPL-3.0).
+const MEDAL_HASH: u32 = 0x88b7a27f;
+const TIME_HASH: u32 = 0x6c7628d0;
+
+#[derive(serde::Deserialize)]
+struct Mission {
+    title: String,
+    chapter: u8,
+    optional: bool,
+    parts: Vec<MissionPart>,
+}
+
+#[derive(serde::Deserialize)]
+struct MissionPart {
+    ids: Vec<u32>,
+    owner: Option<u32>,
+}
+
+#[derive(Clone, Debug, serde::Serialize)]
+pub(crate) struct MissionRow {
+    title: String,
+    chapter: u8,
+    optional: bool,
+    done: Option<bool>,
+    best_ms: Option<u64>,
+}
+
 impl Progress {
+    pub(crate) fn build_missions(&mut self, stat: impl Fn(u32, u32) -> Option<f64>) {
+        static CATALOG: std::sync::OnceLock<Vec<Mission>> = std::sync::OnceLock::new();
+        let catalog = CATALOG.get_or_init(|| serde_json::from_str(include_str!("../data/story-missions.json"))
+            .expect("story metadata must be valid"));
+        let known = self.completions.is_some();
+        self.missions = catalog.iter().map(|mission| {
+            let done = known.then(|| mission.parts.iter().all(|part|
+                part.ids.iter().any(|&id| self.story_complete(id))
+                    || part.owner.and_then(|id| stat(MEDAL_HASH, id)).is_some_and(|medal| medal > 0.0)));
+            let best: u64 = mission.parts.iter()
+                .filter_map(|part| part.owner.and_then(|id| stat(TIME_HASH, id)))
+                .filter(|&ms| ms.is_finite() && ms > 0.0 && ms < 86_400_000.0)
+                .map(|ms| ms as u64).sum();
+            MissionRow {
+                title: mission.title.clone(),
+                chapter: mission.chapter,
+                optional: mission.optional,
+                done,
+                best_ms: (best > 0 && done == Some(true)).then_some(best),
+            }
+        }).collect();
+    }
+
     pub fn story_complete(&self, id: u32) -> bool {
         matches!(
             self.completions
@@ -213,7 +264,12 @@ fn read_inventory(progress: &mut Progress, document: &Value) {
                 number(&items[i]) == Some(item)
                     && number(&slots[i]) == Some(slot)
                     && number(&serials[i]) == Some(serial)
-                    && number(&properties[i]) == Some(property)
+                    // The collected Stanier may have no garage pointer even when
+                    // Shore Court is registered in this character's own inventory.
+                    && (number(&properties[i]) == Some(property)
+                        || (reward == "stanier"
+                            && number(&properties[i]) == Some(0)
+                            && owned_properties(main).any(|id| id == property)))
                     && number(&flags[i]).is_some_and(|bits| bits & delivered_bit != 0)
                     && number(&keys[i]).is_some_and(|key| key != 0)
             }) {
@@ -339,6 +395,43 @@ mod tests {
         assert!(evidence.edition_vehicle_present("stanier"));
         assert!(!evidence.collection_complete("stanier"));
     }
+    #[test]
+    fn stanier_without_pointer_requires_same_owner_and_complete_vehicle_record() {
+        let garage = json!({
+            "$0xbe8e255c": [0x6b73f22bu32],
+            "$0x12ae4287": [0xe99f1e83u32]
+        });
+        let mut owner = json!({
+            "$0x3e226822": 0xc0000002u32,
+            "$0x6ebbccb1": {
+                "$0xbe8e255c": [0x381809f8u32], "$0x12ae4287": [0x15fb6b1fu32],
+                "$0x851442d9": [0x58aa0cbeu32], "$0xb4ca9f4d": [0],
+                "$0x28ce0fff": [0x830], "$0xd65b1f97": [123]
+            }
+        });
+        let check = |record: &Value| {
+            let mut progress = Progress::default();
+            read_inventory(&mut progress, &json!({
+                "$0x7a47cb05": {"$0xd3f59a5e": {"$0x789bdd41": [
+                    {"$0x3e226822": 0xc0000003u32, "$0xfc8f2620": garage}, record
+                ]}}
+            }));
+            progress.edition_vehicle_present("stanier")
+        };
+        assert!(!check(&owner));
+        owner["$0xfc8f2620"] = garage.clone();
+        assert!(check(&owner));
+        for (field, invalid) in [
+            ("$0xb4ca9f4d", json!([123])), ("$0x28ce0fff", json!([0x810])),
+            ("$0xd65b1f97", json!([0])), ("$0x851442d9", json!([0])),
+            ("$0x12ae4287", json!([])), ("$0xbe8e255c", json!([1])),
+        ] {
+            let mut bad = owner.clone();
+            bad["$0x6ebbccb1"][field] = invalid;
+            assert!(!check(&bad), "{field}");
+        }
+    }
+
     #[test]
     fn wyman_only_counts_collected_cars_with_their_own_records() {
         let mut doc = json!({

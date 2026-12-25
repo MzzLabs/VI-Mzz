@@ -35,12 +35,37 @@ pub struct RuntimeManifest {
     #[serde(default)] pub renderer_mode: String,
     #[serde(default)] pub native_preload: bool,
     #[serde(default)] pub native_live_display: bool,
+    /// The renderer accepts MZZ_MONITOR and reports a new choice in mzz-monitor.txt.
+    #[serde(default)] pub native_monitor_sync: bool,
     /// The renderer accepts LARP_MONITOR and watches LARP_PGO_STOP_FILE.
     #[serde(default)] pub native_larp_session: bool,
     #[serde(default)] pub entrypoint: String,
     #[serde(default)] pub dependencies: std::collections::BTreeMap<String, String>,
 }
 
+pub(crate) fn runtime_label(name: &str, version: &str) -> String {
+    let name = name.trim();
+    let version = version.trim();
+    let normalize = |s: &str| s.chars().filter(|c| !matches!(c, ' ' | '-' | '_')).collect::<String>().to_ascii_lowercase();
+    let suffix = normalize(version);
+    let suffix_matches = name.match_indices(char::is_whitespace)
+        .map(|(i, _)| &name[i..])
+        .chain(std::iter::once(name))
+        .any(|tail| normalize(tail) == suffix);
+    if suffix.is_empty() || suffix_matches {
+        name.to_owned()
+    } else {
+        format!("{name} {version}")
+    }
+}
+
+#[test]
+fn runtime_label_keeps_one_exact_version() {
+    assert_eq!(runtime_label("Mzz Vice", "1.0"), "Mzz Vice 1.0");
+    assert_eq!(runtime_label("Mzz Vice 1.0", "1.0"), "Mzz Vice 1.0");
+    assert_eq!(runtime_label("Vodka 0.9.2 Lite 1", "0.9.2-lite1"), "Vodka 0.9.2 Lite 1");
+    assert_eq!(runtime_label("Fork 11.0", "1.0"), "Fork 11.0 1.0");
+}
 impl RuntimeManifest {
     /// The version the interface shows: the package's version, then its
     /// revision when the manifest carries one (`0.0.1 rev.2`).
@@ -120,6 +145,11 @@ pub fn capabilities(exe: &Path) -> Option<RuntimeCapabilities> {
     })
 }
 
+pub(crate) const LITE_BUILDS: [&str; 3] = ["mzz-vodka-090-lite1", "mzz-vodka-091-lite1", "mzz-vodka-092-lite1"];
+pub(crate) fn lite_id(id: &str) -> Option<&'static str> {
+    LITE_BUILDS.into_iter().find(|&allowed| allowed == id)
+}
+
 fn read_manifest(dir: &Path) -> Option<RuntimeManifest> {
     let bytes = fs::read(dir.join("VI Mzz Engine.json")).ok()?;
     serde_json::from_slice(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes)).ok()
@@ -129,7 +159,10 @@ fn package_file(root: &Path, relative: &Path) -> Option<PathBuf> {
     if !relative.components().all(|part| matches!(part, std::path::Component::Normal(_))) {
         return None;
     }
-    let file = root.join(relative);
+    let file = relative.components().fold(root.to_path_buf(), |mut path, part| {
+        path.push(part.as_os_str());
+        path
+    });
     let canonical = file.canonicalize().ok()?;
     (canonical.starts_with(root.canonicalize().ok()?) && file.is_file()).then_some(file)
 }
@@ -165,7 +198,14 @@ pub fn verify_launch(paths: &AppPaths, exe: &Path, sha: &str) -> Result<Option<R
 
 fn verify_dependencies(parent: &Path, manifest: &RuntimeManifest) -> Result<(), String> {
     for (relative, expected) in &manifest.dependencies {
-        let file = package_file(parent, Path::new(relative))
+        // The radio is managed by Mzz. Its disabled file must still match the manifest.
+        let mut file = package_file(parent, Path::new(relative));
+        if lite_id(&manifest.build_id).is_some() && relative == "mods/vi_radio.asi" {
+            let off = package_file(parent, Path::new("mods/vi_radio.asi.off"));
+            if file.is_some() && off.is_some() { return Err("Deux versions de Spotify Radio détectées.".into()); }
+            file = file.or(off);
+        }
+        let file = file
             .ok_or_else(|| format!("Dépendance du runtime absente : {relative}"))?;
         if !crate::hash_file(&file).eq_ignore_ascii_case(expected) {
             return Err(format!("Dépendance du runtime modifiée : {relative}"));
@@ -244,15 +284,12 @@ fn installed_renderer(dir: &Path) -> PathBuf {
     let relative = fs::read(dir.join("runtime-install.json")).ok()
         .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
         .and_then(|record| record["renderer"].as_str().map(PathBuf::from));
-    if let Some(relative) = relative.filter(|path| path.components().all(|part|
-        matches!(part, std::path::Component::Normal(_)))) {
-        let exe = dir.join(relative);
-        if let (Ok(real_dir), Ok(real_exe)) = (dir.canonicalize(), exe.canonicalize()) {
-            if real_exe.starts_with(real_dir) && exe.is_file() { return exe; }
-        }
+    if let Some(exe) = relative.as_deref().and_then(|path| package_file(dir, path)) {
+        return exe;
     }
-    let vodka = dir.join(VODKA_RENDERER);
-    if vodka.is_file() && read_manifest(dir).is_some() { return vodka; }
+    if let Some(vodka) = package_file(dir, Path::new(VODKA_RENDERER)).filter(|_| read_manifest(dir).is_some()) {
+        return vodka;
+    }
     dir.join("VI Mzz Engine.exe")
 }
 
@@ -504,19 +541,20 @@ pub fn activate(paths: &AppPaths, record: &RuntimeRecord) -> Result<(), String> 
         "activated_at": crate::launcher_state::now_iso(),
     });
     fs::create_dir_all(&paths.runtimes_dir).map_err(|e| e.to_string())?;
-    if let Some(previous) = current {
-        let _ = fs::write(paths.runtimes_dir.join("active.previous.json"), serde_json::to_vec_pretty(&previous).unwrap_or_default());
+    if let Some(previous) = current.filter(|value| {
+        value.get("path") != pointer.get("path") || value.get("sha256") != pointer.get("sha256")
+    }) {
+        let bytes = serde_json::to_vec_pretty(&previous).map_err(|error| error.to_string())?;
+        crate::atomic_write(&paths.runtimes_dir.join("active.previous.json"), &bytes)?;
     }
-    fs::write(paths.runtimes_dir.join("active.json"), serde_json::to_vec_pretty(&pointer).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())
+    let bytes = serde_json::to_vec_pretty(&pointer).map_err(|error| error.to_string())?;
+    crate::atomic_write(&paths.runtimes_dir.join("active.json"), &bytes)
 }
 
-pub fn rollback(paths: &AppPaths) -> Result<serde_json::Value, String> {
-    let previous = fs::read(paths.runtimes_dir.join("active.previous.json")).map_err(|_| "aucun runtime précédent".to_string())?;
-    let value = serde_json::from_slice::<serde_json::Value>(&previous).map_err(|e| e.to_string())?;
-    fs::write(paths.runtimes_dir.join("active.json"), serde_json::to_vec_pretty(&value).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())?;
-    Ok(value)
+pub fn previous(paths: &AppPaths) -> Result<serde_json::Value, String> {
+    let previous = fs::read(paths.runtimes_dir.join("active.previous.json"))
+        .map_err(|_| "Aucun runtime précédent.".to_string())?;
+    serde_json::from_slice(&previous).map_err(|error| error.to_string())
 }
 
 #[cfg(test)]
@@ -1160,5 +1198,26 @@ mod import_tests {
         let settings: serde_json::Value = serde_json::from_slice(&fs::read(paths.settings_path()).unwrap()).unwrap();
         assert_eq!(settings["runtime_path"].as_str(), Some(again.path.as_str()));
         fs::remove_dir_all(&root).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod mods_radio_tests {
+    use super::*;
+    #[test]
+    fn disabled_radio_still_requires_matching_hash() {
+        let root=std::env::temp_dir().join(format!("mzz-radio-{}",std::process::id()));
+        fs::create_dir_all(root.join("mods")).unwrap();
+        let file=root.join("mods/vi_radio.asi.off");
+        fs::write(&file,b"radio").unwrap();
+        let mut m=RuntimeManifest::default();
+        m.dependencies.insert("mods/vi_radio.asi".into(),crate::hash_file(&file));
+        assert!(verify_dependencies(&root,&m).is_err());
+        m.build_id="mzz-vodka-090-lite1".into();
+        assert!(verify_dependencies(&root,&m).is_ok());
+        fs::write(&file,b"changed").unwrap();
+        assert!(verify_dependencies(&root,&m).is_err());
+        fs::remove_file(&file).unwrap();
+        assert!(verify_dependencies(&root,&m).is_err());
     }
 }

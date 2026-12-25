@@ -11,6 +11,49 @@ use std::process::Command;
 
 pub const CURRENT_LAUNCHER: &str = env!("CARGO_PKG_VERSION");
 pub const DEFAULT_UPDATE_URL: &str = include_str!("../update-url.txt");
+const RUNTIME_CATALOG_URL: &str = "https://raw.githubusercontent.com/MzzLabs/VI-Mzz/main/updates/runtimes.json";
+
+#[derive(Deserialize)]
+struct RuntimeCatalog {
+    schema: u32,
+    versions: Vec<Component>,
+}
+
+fn parse_runtime_catalog(bytes: &[u8]) -> Result<Vec<Component>, String> {
+    let catalog: RuntimeCatalog = serde_json::from_slice(bytes).map_err(|error| error.to_string())?;
+    if catalog.schema != 1 {
+        return Err("Format du catalogue de runtimes inconnu.".into());
+    }
+    let mut valid = Vec::new();
+    for entry in catalog.versions {
+        if entry.version.trim().is_empty() || !entry.url.starts_with("https://")
+            || entry.sha256.len() != 64 || !entry.sha256.bytes().all(|b| b.is_ascii_hexdigit())
+            || entry.signature.trim().is_empty()
+            || (!entry.min_launcher.is_empty() && version_gt(&entry.min_launcher, CURRENT_LAUNCHER))
+        {
+            continue;
+        }
+        valid.push(entry);
+    }
+    Ok(valid)
+}
+
+pub fn runtime_catalog() -> Result<Vec<Component>, String> {
+    let output = crate::background_command(curl())
+        .args(["--fail", "--silent", "--show-error", "--max-time", "8",
+            "--max-filesize", "524288", "--write-out", "\\n%{http_code}", RUNTIME_CATALOG_URL])
+        .output().map_err(|error| error.to_string())?;
+    if output.stdout.ends_with(b"\n404") {
+        return Ok(Vec::new());
+    }
+    if !output.status.success() {
+        return Err("Catalogue GitHub indisponible. Les versions installées restent accessibles.".into());
+    }
+    let (body, _) = output.stdout.iter().rposition(|byte| *byte == b'\n').map(|split| output.stdout.split_at(split))
+        .ok_or("Réponse du catalogue invalide.")?;
+    parse_runtime_catalog(body)
+}
+
 pub const GITHUB_RELEASE_PAGE: &str = "https://github.com/MzzLabs/VI-Mzz/releases/latest";
 const GITHUB_RELEASE_API: &str = "https://api.github.com/repos/MzzLabs/VI-Mzz/releases/latest";
 pub const TRUSTED_UPDATE_PUBKEY: &str = include_str!("../update-pubkey.txt");

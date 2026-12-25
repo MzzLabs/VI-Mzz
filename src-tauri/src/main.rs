@@ -40,9 +40,11 @@ mod runtime_options;
 #[cfg(windows)]
 mod game_job;
 mod larp;
+mod mods_manager;
 mod save_reader;
 mod save_progress;
 mod trophies;
+mod mzz_trophies;
 mod ultimate;
 mod ultimate_runtime;
 mod preflight;
@@ -57,6 +59,7 @@ static SPLASH_STEP: std::sync::Mutex<String> = std::sync::Mutex::new(String::new
 /// The game this launcher started. The launcher manages only this process,
 /// never a `victory.exe` started by another launcher.
 static LAST_GAME_PID: AtomicU32 = AtomicU32::new(0);
+static MONITOR_SESSION: Mutex<Option<MonitorSession>> = Mutex::new(None);
 #[cfg(windows)]
 static NATIVE_GAME_STOP: Mutex<Option<(u32, PathBuf)>> = Mutex::new(None);
 
@@ -198,6 +201,7 @@ struct AppState {
     /// by the first `load_state` the interface makes.
     pending_page: Option<String>,
     runtime_rt: Option<bool>,
+    native_monitor_sync: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -382,6 +386,7 @@ struct GameStatus {
     pid: Option<u32>,
     error: Option<String>,
     edition: ultimate_runtime::Status,
+    monitor: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -459,11 +464,14 @@ fn descendant_pids(_root: u32) -> Vec<u32> {
 #[tauri::command(async)]
 fn game_status() -> GameStatus {
     let pids = own_game_pids();
+    let settings = load_settings();
+    let monitor = selected_runtime_syncs_monitor(&settings).then(|| settings.monitor.clone());
     GameStatus {
         running: !pids.is_empty(),
         pid: pids.first().copied(),
         error: integration::last_launch_error(),
-        edition: edition_status(),
+        edition: ultimate_runtime::status(&local_root(), &settings.runtime_sha, darner::selected(&settings)),
+        monitor,
     }
 }
 
@@ -688,14 +696,111 @@ fn watch_game_window_icon(icon_source: &Path) {
 
 fn runtime_monitor_path(settings: &Settings, profile: &larp::Profile) -> Option<PathBuf> {
     let (manifest, _) = runtime_manager::managed_manifest(&app_paths(), Path::new(&settings.runtime_path))?;
-    (manifest.cache_namespace == "native-mzz-vodka072-vsh5" || manifest.native_live_display)
+    (!manifest.native_monitor_sync
+        && (manifest.cache_namespace == "native-mzz-vodka072-vsh5" || manifest.native_live_display))
         .then(|| Path::new(&profile.data_dir).join("7952987A/mzz-interface.ini"))
 }
 
+// Mzz Vodka profiles carry a copied interface.ini. The display belongs to the
+// launcher, including the explicit automatic choice, not to the save slot.
+fn launcher_display(settings: &Settings) -> bool {
+    runtime_manager::managed_manifest(&app_paths(), Path::new(&settings.runtime_path))
+        .is_some_and(|(manifest, _)| runtime_manager::lite_id(&manifest.build_id).is_some())
+}
+
+fn checked_display(id: &str, connected: impl FnOnce(&str) -> Option<String>) -> Result<String, String> {
+    if id.is_empty() { return Ok(String::new()); }
+    connected(id).ok_or_else(|| "Écran sélectionné indisponible. Rebranche-le ou choisis un autre écran dans les paramètres.".to_owned())
+}
+
+#[test]
+fn explicit_display_never_falls_back_to_primary() {
+    assert_eq!(checked_display("DISPLAY1", |id| Some(id.to_owned())).unwrap(), "DISPLAY1");
+    assert!(checked_display("DISPLAY1", |_| None).is_err());
+    assert_eq!(checked_display("", |_| None).unwrap(), "");
+}
+
 fn runtime_monitor_override(settings: &Settings, profile: &larp::Profile) -> Option<String> {
+    if launcher_display(settings) { return None; }
     let text = fs::read_to_string(runtime_monitor_path(settings, profile)?).ok()?;
     let id = text.lines().find_map(|line| line.strip_prefix("monitor="))?;
     monitors::list().into_iter().find(|monitor| monitor.id.eq_ignore_ascii_case(id)).map(|monitor| monitor.id)
+}
+
+struct MonitorSession {
+    pid: u32,
+    started: SystemTime,
+    path: PathBuf,
+}
+
+fn selected_runtime_syncs_monitor(settings: &Settings) -> bool {
+    runtime_manager::managed_manifest(&app_paths(), Path::new(&settings.runtime_path))
+        .is_some_and(|(manifest, _)| manifest.native_monitor_sync)
+}
+
+fn monitor_preference(value: &str) -> Option<String> {
+    monitors::list().into_iter()
+        .find(|monitor| monitor.id.eq_ignore_ascii_case(value))
+        .map(|monitor| monitor.id)
+}
+
+fn monitor_environment(value: &str) -> String {
+    monitor_preference(value).unwrap_or_else(|| "auto".into())
+}
+
+fn read_session_monitor(path: &Path, started: SystemTime) -> Option<String> {
+    let file = fs::File::open(path).ok()?;
+    let metadata = file.metadata().ok()?;
+    if metadata.modified().ok()? < started || metadata.len() > 64 {
+        return None;
+    }
+    let mut value = String::new();
+    file.take(65).read_to_string(&mut value).ok()?;
+    (value.len() <= 64).then(|| value.trim().to_owned())
+}
+
+fn sync_session_monitor(pid: u32, launched: &Settings) -> Result<Option<String>, String> {
+    let mut session = MONITOR_SESSION.lock().map_err(|error| error.to_string())?;
+    if session.as_ref().map(|session| session.pid) != Some(pid) {
+        return Ok(None);
+    }
+    let session = session.take().expect("matching monitor session");
+    let Some(value) = read_session_monitor(&session.path, session.started) else {
+        return Ok(None);
+    };
+    let monitor = if value.eq_ignore_ascii_case("auto") {
+        String::new()
+    } else if let Some(id) = monitor_preference(&value) {
+        id
+    } else {
+        return Ok(None);
+    };
+    let mut settings = load_settings();
+    if settings.runtime_path != launched.runtime_path
+        || !settings.runtime_sha.eq_ignore_ascii_case(&launched.runtime_sha)
+        || settings.monitor != launched.monitor
+    {
+        return Ok(None);
+    }
+    if settings.monitor != monitor {
+        settings.monitor = monitor.clone();
+        save_settings_file(&settings)?;
+    }
+    Ok(Some(monitor))
+}
+
+#[test]
+fn session_monitor_rejects_stale_and_oversized_files() {
+    let path = std::env::temp_dir().join(format!(
+        "mzz-monitor-test-{}.txt", SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+    ));
+    fs::write(&path, "auto\r\n").unwrap();
+    let written = fs::metadata(&path).unwrap().modified().unwrap();
+    assert_eq!(read_session_monitor(&path, written).as_deref(), Some("auto"));
+    assert_eq!(read_session_monitor(&path, written + Duration::from_secs(1)), None);
+    fs::write(&path, "x".repeat(65)).unwrap();
+    assert_eq!(read_session_monitor(&path, written), None);
+    fs::remove_file(path).unwrap();
 }
 
 fn app_paths() -> paths::AppPaths {
@@ -1865,6 +1970,9 @@ fn latest_backup_at(root: &Path, prefix: &str) -> Option<PathBuf> {
 }
 
 fn open_path(path: &Path) -> Result<(), String> {
+    // Explorer treats forward slashes as command switches and opens Documents.
+    #[cfg(windows)]
+    let path: PathBuf = path.components().collect();
     Command::new("explorer.exe").arg(path).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
@@ -1891,7 +1999,7 @@ fn runtime_install_zip(source: String) -> Result<runtime_manager::RuntimeRecord,
     runtime_manager::install_zip(&app_paths(), Path::new(&source))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn runtime_install_url(
     url: String,
     sha256: String,
@@ -1903,6 +2011,11 @@ fn runtime_install_url(
     if any_game_running() { return Err("Ferme le jeu avant d’installer un runtime.".into()); }
     let record = runtime_manager::install_url(&app_paths(), &url, &sha256, &signature)?;
     runtime_manager::apply_metadata(&record, translator.as_deref(), cache_sha.as_deref(), contract)
+}
+
+#[tauri::command(async)]
+fn mzz_runtime_catalog() -> Result<Vec<update_manager::Component>, String> {
+    update_manager::runtime_catalog()
 }
 
 #[tauri::command]
@@ -2071,33 +2184,48 @@ fn runtime_activate_managed(id: String) -> Result<AppState, String> {
     let records = runtime_manager::inventory(&paths, &settings.runtime_path, &settings.runtime_sha);
     let record = records.into_iter().find(|record| record.id == id).ok_or("runtime inconnu")?;
     runtime_manager::verify_launch(&paths, Path::new(&record.path), &hash_file(Path::new(&record.path)))?;
-    runtime_manager::activate(&paths, &record)?;
     if runtime_manager::configured_family(Path::new(&record.path)).is_some()
         || larp::is_runtime_name(Path::new(&record.path).file_name().and_then(|name| name.to_str()).unwrap_or_default()) {
         runtime_manager::activate_settings(&paths, &record)?;
+        runtime_manager::activate(&paths, &record)?;
         return Ok(app_state(load_settings()));
     }
     let mut source = settings;
     source.runtime_path = record.path.clone();
     source.runtime_sha = record.sha256.clone();
     let stable = deploy_stable_runtime(&source, Path::new(&record.path))?;
+    runtime_manager::activate(&paths, &record)?;
     logging::event("runtime", "info", "managed_runtime_activated", serde_json::json!({"id": id, "sha256": record.sha256, "stable": stable.display().to_string()}));
     Ok(app_state(load_settings()))
 }
 
 #[tauri::command]
 fn runtime_rollback_managed() -> Result<AppState, String> {
-    let value = runtime_manager::rollback(&app_paths())?;
-    let path = value.get("path").and_then(|v| v.as_str()).unwrap_or_default().to_string();
-    let sha = value.get("sha256").and_then(|v| v.as_str()).unwrap_or_default().to_string();
-    if path.is_empty() || !Path::new(&path).is_file() {
-        return Err("Le runtime précédent n’existe plus ; rollback annulé.".into());
+    let _guard = data_library::lock_idle()?;
+    let paths = app_paths();
+    let value = runtime_manager::previous(&paths)?;
+    let path = value.get("path").and_then(|v| v.as_str()).ok_or("Chemin précédent absent.")?;
+    let sha = value.get("sha256").and_then(|v| v.as_str()).ok_or("SHA précédent absent.")?;
+    let settings = load_settings();
+    let record = runtime_manager::inventory(&paths, &settings.runtime_path, &settings.runtime_sha)
+        .into_iter().find(|record| record.path.eq_ignore_ascii_case(path)
+            && record.sha256.eq_ignore_ascii_case(sha))
+        .ok_or("La version précédente ne figure plus dans la bibliothèque.")?;
+    let actual = hash_file(Path::new(&record.path));
+    if actual.is_empty() || !actual.eq_ignore_ascii_case(&record.sha256) {
+        return Err("Le renderer précédent a changé.".into());
     }
-    let mut source = load_settings();
-    source.runtime_path = path.clone();
-    source.runtime_sha = sha.clone();
-    deploy_stable_runtime(&source, Path::new(&path))?;
-    logging::event("runtime", "info", "managed_runtime_rollback", serde_json::json!({"sha256": sha, "stable": path}));
+    runtime_manager::verify_launch(&paths, Path::new(&record.path), &actual)?;
+    if runtime_manager::configured_family(Path::new(&record.path)).is_some()
+        || larp::is_runtime_name(Path::new(&record.path).file_name().and_then(|name| name.to_str()).unwrap_or_default()) {
+        runtime_manager::activate_settings(&paths, &record)?;
+    } else {
+        let mut source = settings;
+        source.runtime_path = record.path.clone();
+        source.runtime_sha = record.sha256.clone();
+        deploy_stable_runtime(&source, Path::new(&record.path))?;
+    }
+    runtime_manager::activate(&paths, &record)?;
     Ok(app_state(load_settings()))
 }
 
@@ -2337,6 +2465,34 @@ fn load_state() -> AppState {
     state
 }
 
+// This handle only belongs to a renderer started by this launcher instance.
+static RT_SESSION: Mutex<Option<(u32, String, PathBuf)>> = Mutex::new(None);
+
+fn observed_rt(text: &str) -> Option<bool> {
+    text.lines().rev().find_map(|line| {
+        if line.contains("host ray tracing: on,") { Some(true) }
+        else if line.contains("host ray tracing: off,") { Some(false) }
+        else { None }
+    })
+}
+
+fn live_larp_rt(runtime: &str) -> Option<bool> {
+    let (pid, path, log) = RT_SESSION.lock().ok()?.clone()?;
+    if pid != LAST_GAME_PID.load(Ordering::SeqCst) || !path.eq_ignore_ascii_case(runtime) || !process_alive(pid) {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    fs::File::open(log).ok()?.take(512 * 1024).read_to_end(&mut bytes).ok()?;
+    observed_rt(&String::from_utf8_lossy(&bytes))
+}
+
+#[test]
+fn rt_requires_a_device_verdict() {
+    assert_eq!(observed_rt("host ray tracing: the device's ray-tracing tier tier=1.2"), None);
+    assert_eq!(observed_rt("host ray tracing: on, the triangles"), Some(true));
+    assert_eq!(observed_rt("host ray tracing: on, ok\nhost ray tracing: off, failed"), Some(false));
+}
+
 fn effective_runtime_rt(settings: &Settings) -> Option<bool> {
     if larp::selected(settings) {
         let profile = larp::profile_snapshot(&local_root(), settings).ok()?;
@@ -2347,6 +2503,7 @@ fn effective_runtime_rt(settings: &Settings) -> Option<bool> {
                 _ => None,
             };
         }
+        return live_larp_rt(&settings.runtime_path);
     } else if darner::selected(settings) {
         return match effective_settings(settings, false).0.ray_tracing.as_str() {
             "1" => Some(true),
@@ -2447,6 +2604,7 @@ fn app_state(mut settings: Settings) -> AppState {
         launcher,
         pending_page: None,
         runtime_rt,
+        native_monitor_sync: selected_runtime_syncs_monitor(&settings),
         settings,
         settings_conflicts: Vec::new(),
     }
@@ -2802,7 +2960,7 @@ fn session_stats(log_path: Option<String>) -> Option<SessionStats> {
 fn state_runtime_name(settings: &Settings) -> String {
     if let Some((manifest, _)) = runtime_manager::managed_manifest(&app_paths(), Path::new(&settings.runtime_path)) {
         if !manifest.name.is_empty() && !manifest.version.is_empty() {
-            return format!("{} {}", manifest.name, manifest.display_version());
+            return crate::runtime_manager::runtime_label(&manifest.name, &manifest.display_version());
         }
     }
     let dir = Path::new(&settings.runtime_path).parent().unwrap_or(Path::new("."));
@@ -3050,6 +3208,9 @@ fn set_preference(field: String, value: String) -> Result<AppState, String> {
         "monitor" => {
             if !value.is_empty() && !monitors::list().iter().any(|monitor| monitor.id == value) {
                 return Err("Cet écran n’est plus connecté.".into());
+            }
+            if selected_runtime_syncs_monitor(&settings) && any_game_running() {
+                return Err("Utilise le menu du runtime pour changer d’écran pendant le jeu.".into());
             }
             if let Some(path) = larp::profile_snapshot(&local_root(), &settings).ok()
                 .and_then(|profile| runtime_monitor_path(&settings, &profile))
@@ -3716,7 +3877,16 @@ fn import_saves() -> Result<String, String> {
 
 #[tauri::command]
 fn open_saves() -> Result<(), String> {
-    let path = save_data_dir(&load_settings());
+    let settings = load_settings();
+    if larp::selected(&settings) {
+        let profile = larp::profile_snapshot(&local_root(), &settings)?;
+        let dir = PathBuf::from(profile.data_dir);
+        let saves = dir.join("7952987A/saves");
+        if data_library::plain_dir(&saves) { return open_path(&saves); }
+        if dir.is_dir() { return open_path(&dir); }
+        return Err("Aucun dossier de sauvegarde pour ce profil.".into());
+    }
+    let path = save_data_dir(&settings);
     fs::create_dir_all(&path).map_err(|e| e.to_string())?;
     open_path(&path)
 }
@@ -4856,12 +5026,16 @@ fn launch_preview(settings: Settings) -> Result<LaunchPreview, String> {
     if larp::selected(&settings) {
         let profile = larp::profile_snapshot(&local_root(), &settings)?;
         let executable = Path::new(&settings.runtime_path);
-        runtime_manager::verify_launch(&app_paths(), executable, &runtime.sha256)?;
+        let manifest = runtime_manager::verify_launch(&app_paths(), executable, &runtime.sha256)?;
         let args = larp::play_args(&settings, Path::new(&game.exe), &profile);
+        let mut env = larp::env(&settings, &profile);
+        if manifest.is_some_and(|entry| entry.native_monitor_sync) {
+            env.push(("MZZ_MONITOR".into(), monitor_environment(&settings.monitor)));
+        }
         return Ok(LaunchPreview {
             command: format!("{} {}", quote_arg(&settings.runtime_path), args.iter().map(|arg| quote_arg(arg)).collect::<Vec<_>>().join(" ")),
             args,
-            env: larp::env(&settings, &profile),
+            env,
             cwd: executable.parent().unwrap_or(Path::new(".")).display().to_string(),
             menu_file: Path::new(&profile.data_dir).join("7952987A/settings.ini").display().to_string(),
             f1_imported: Vec::new(),
@@ -4897,6 +5071,54 @@ fn runtime_disabled(settings: &Settings) -> bool {
 
 /// Keep the normal renderer environment filter. Only these two experiments
 /// can request a session-local recorder, never a caller-supplied output path.
+fn configure_007(cmd: &mut Command, mode: &str) {
+    let (release, burst) = match mode.trim() {
+        "queue" => ("1", "0"),
+        "stream" => ("0", "1"),
+        "combined" => ("1", "1"),
+        _ => ("0", "0"),
+    };
+    cmd.env("MZZ_RELEASE_FULL_QUEUE", release)
+        .env("MZZ_STORAGE_BURST", burst)
+        .env("MZZ_TRACE_RESOURCES", "1");
+}
+
+#[test]
+fn isolated_007_switches() {
+    for (mode, release, burst) in [("queue", "1", "0"), ("stream", "0", "1"),
+        ("combined\n", "1", "1"), ("other", "0", "0")] {
+        let mut cmd = Command::new("unused");
+        configure_007(&mut cmd, mode);
+        let vars: BTreeMap<_,_> = cmd.get_envs().map(|(k,v)|
+            (k.to_str().unwrap(),v.unwrap().to_str().unwrap())).collect();
+        assert_eq!(vars["MZZ_RELEASE_FULL_QUEUE"], release);
+        assert_eq!(vars["MZZ_STORAGE_BURST"], burst);
+        assert_eq!(vars["MZZ_TRACE_RESOURCES"], "1");
+    }
+}
+
+fn configure_measurement(cmd: &mut Command, split: bool) {
+    // Explicitly set these after renderer_command has removed inherited overrides.
+    cmd.env("LARP_SENDPREP", if split { "1" } else { "0" })
+        .env("LARP_SLOW_SUBMIT_MS", "15")
+        .env("LARP_SUBMIT_PHASE_CLOCKS", "1")
+        .env("LARP_CARD_CLOCK", "1");
+}
+
+#[test]
+fn measurement_survives_environment_filtering() {
+    for split in [true, false] {
+        let mut cmd = Command::new("unused");
+        cmd.env_remove("LARP_SLOW_SUBMIT_MS");
+        configure_measurement(&mut cmd, split);
+        let vars: BTreeMap<_,_> = cmd.get_envs().map(|(k,v)| (k.to_str().unwrap(),v.unwrap().to_str().unwrap())).collect();
+        assert_eq!(vars["LARP_SLOW_SUBMIT_MS"], "15");
+        assert_eq!(vars["LARP_CARD_CLOCK"], "1");
+        assert_eq!(vars["LARP_SUBMIT_PHASE_CLOCKS"], "1");
+        assert_eq!(vars["LARP_SENDPREP"], if split { "1" } else { "0" });
+    }
+}
+
 fn qualification_arm(native: bool, value: &str) -> Option<bool> {
     match (native, value.trim()) {
         (true, "baseline") => Some(false),
@@ -4918,6 +5140,7 @@ fn qualification_requires_native_runtime_and_known_arm() {
 /// the Darner path: no prepared-runtime receipt, no F1 menu file and no cache
 /// compatibility gate — the runtime owns its cache and its settings.
 fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), String> {
+    let _mod_lock = mods_manager::LOCK.lock().map_err(|e|e.to_string())?;
     if runtime_disabled(&settings) {
         return Err(DISABLED_RUNTIME.into());
     }
@@ -4933,7 +5156,7 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     }
     let exe = Path::new(&settings.runtime_path);
     let manifest = runtime_manager::verify_launch(&app_paths(), exe, &runtime.sha256)?;
-    let identity = manifest.as_ref().map(|entry| format!("{} {}", entry.name, entry.version))
+    let identity = manifest.as_ref().map(|entry| crate::runtime_manager::runtime_label(&entry.name, &entry.version))
         .or_else(|| ultimate_runtime::version(&runtime.sha256).map(str::to_owned));
     let profile = larp::profile(&root, &settings)?;
     let logs = root.join("logs");
@@ -4968,7 +5191,22 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     let log_err = log.try_clone().map_err(|error| error.to_string())?;
     let args = larp::play_args(&settings, Path::new(&game.exe), &profile);
     let mut cmd = larp::renderer_command(&settings, &profile);
-    let monitor = runtime_monitor_override(&settings, &profile).unwrap_or_else(|| settings.monitor.clone());
+    ultimate::configure_lite1(&mut cmd, &root, &runtime.sha256)?;
+    if larp::Kind::of(exe) == larp::Kind::Vodka {
+        use std::io::Write as _;
+        let _ = writeln!(log, "MZZ requested profile={:?} console={} rt={} streaming={}",
+            settings.profile, profile.console, profile.rt, larp::streaming_summary(&cmd));
+    }
+    let native_monitor_sync = manifest.as_ref().is_some_and(|entry| entry.native_monitor_sync);
+    let monitor = if launcher_display(&settings) {
+        checked_display(&settings.monitor, monitor_preference)?
+    } else if native_monitor_sync {
+        let monitor = monitor_environment(&settings.monitor);
+        cmd.env("MZZ_MONITOR", &monitor);
+        monitor
+    } else {
+        runtime_monitor_override(&settings, &profile).unwrap_or_else(|| settings.monitor.clone())
+    };
     let stop_file = log_path.with_extension("native-stop");
     if native_session {
         if !monitor.is_empty() {
@@ -4981,12 +5219,25 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     let inherited_log = std::env::var("RUST_LOG").unwrap_or_default();
     let log_filter = inherited_log.trim();
     let log_filter = if log_filter.is_empty() { "info" } else { log_filter };
+    let measured;
+    let log_filter = if manifest.as_ref().is_some_and(|entry| entry.build_id == "mzz-dstorage-077") {
+        // Request aggregate queue reports, never a trace of every file read.
+        cmd.env("LARP_THIN_TRACE_MS", "25");
+        measured = format!("{log_filter},larp_hle::modules::dstorage::stats=debug");
+        measured.as_str()
+    } else {
+        log_filter
+    };
 
     if qualification {
         let evidence = log_path.parent().expect("qualification log directory");
         if let Some(split) = arm {
             cmd.env("LARP_FLIGHT_RECORDER", evidence.join("flight.csv"));
-            cmd.env("LARP_SENDPREP", if split { "1" } else { "0" });
+            configure_measurement(&mut cmd, split);
+            if manifest.as_ref().is_some_and(|entry| entry.build_id == "mzz-007-rc1-lmb063") {
+                let mode = fs::read_to_string(root.join("mzz007-mode.txt")).unwrap_or_default();
+                configure_007(&mut cmd, &mode);
+            }
         }
         cmd.env("MZZ_CRASH_DUMP_DIR", evidence);
         let native = Path::new(&profile.data_dir).join("7952987A").join("settings.ini");
@@ -4996,6 +5247,7 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
         if std::env::var("MZZ_QUALIFICATION_DRED").as_deref() == Ok("1") {
             cmd.env("LARP_D3D12_DRED", "1");
         }
+        let log_filter = if arm.is_some() { "info" } else { log_filter };
         let evidence_filter = if std::env::var("MZZ_QUALIFICATION_TRACE").as_deref() == Ok("1")
             || std::env::var("MZZ_QUALIFICATION_DRED").as_deref() == Ok("1")
         {
@@ -5006,8 +5258,13 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
         cmd.env("LARP_LOG", format!(
             "{log_filter},larp_hle::modules::xstore=info{evidence_filter}"
         ));
+        let mut recorded = serde_json::to_value(&profile).map_err(|e| e.to_string())?;
+        if native_session && larp::Kind::of(exe) == larp::Kind::Larp {
+            recorded["rt"] = serde_json::Value::Null;
+            recorded["rt_source"] = "native renderer.log".into();
+        }
         let requested = serde_json::json!({
-            "profile": profile,
+            "profile": recorded,
             "renderer_sha256": runtime.sha256,
             "launcher_version": env!("CARGO_PKG_VERSION"),
             "session_unix_ns": stamp.to_string(),
@@ -5024,6 +5281,7 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     }
     cmd.args(&args);
     cmd.stdout(Stdio::from(log)).stderr(Stdio::from(log_err)).stdin(Stdio::null());
+    let monitor_started = SystemTime::now();
     let child = cmd.spawn().map_err(|error| format!("lancement : {error}"))?;
     #[cfg(windows)]
     let child = {
@@ -5040,8 +5298,17 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     {
         *NATIVE_GAME_STOP.lock().unwrap_or_else(|error| error.into_inner()) =
             native_session.then_some((pid, stop_file));
+        *RT_SESSION.lock().unwrap_or_else(|e| e.into_inner()) =
+            native_session.then(|| (pid, settings.runtime_path.clone(), log_path.clone()));
     }
     LAST_GAME_PID.store(pid, Ordering::SeqCst);
+    if native_monitor_sync {
+        *MONITOR_SESSION.lock().unwrap_or_else(|error| error.into_inner()) = Some(MonitorSession {
+            pid,
+            started: monitor_started,
+            path: Path::new(&profile.data_dir).join("mzz-monitor.txt"),
+        });
+    }
     ultimate_runtime::start(&root, log_path.clone(), stamp, pid, &runtime.sha256, identity.as_deref());
     let receipt = serde_json::json!({
         "session": stamp.to_string(), "pid": pid, "renderer": exe, "sha256": runtime.sha256,
@@ -5052,7 +5319,7 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     if let Ok(bytes) = serde_json::to_vec_pretty(&receipt) {
         let _ = atomic_write(&logs.join(format!("runtime-session-{stamp}.json")), &bytes);
     }
-    if !native_session {
+    if !native_session && !native_monitor_sync {
         monitors::place_game_window(pid, &monitor);
     }
     integration::track_state(pid, logs.join(format!("session-{stamp}.state")));
@@ -5175,7 +5442,7 @@ fn launch_game_inner(settings: Settings, force_preload: bool) -> Result<(LaunchR
     if let Some(manifest) = manifest {
         let receipt = serde_json::json!({
             "session": stamp.to_string(), "pid": pid, "renderer": settings.runtime_path,
-            "sha256": runtime.sha256, "runtime": format!("{} {}", manifest.name, manifest.version),
+            "sha256": runtime.sha256, "runtime": crate::runtime_manager::runtime_label(&manifest.name, &manifest.version),
             "args": args, "cwd": Path::new(&settings.runtime_path).parent(),
             "cache": cache, "data": data, "monitor_requested": settings.monitor,
             "log": log_path,
@@ -5418,6 +5685,29 @@ fn splash_step(app: tauri::AppHandle, step: String) {
         let _ = splash.eval(&format!("window.setStep && window.setStep({quoted})"));
         let _ = splash.emit("splash-step", step);
     }
+}
+
+#[tauri::command]
+fn splash_update_view(app: tauri::AppHandle, phase: String, version: String, message: String, percent: Option<f64>) -> Result<bool, String> {
+    let Some(splash) = app.get_webview_window("splash") else { return Ok(false); };
+    if phase == "offer" {
+        splash.set_size(tauri::LogicalSize::new(430.0, 335.0)).map_err(|e| e.to_string())?;
+        let _ = splash.center();
+        #[cfg(windows)]
+        round_splash_window(&splash);
+        let _ = splash.set_focus();
+    }
+    let payload = serde_json::json!({ "phase":phase, "version":version, "message":message, "percent":percent });
+    splash.eval(&format!("window.showStartupUpdate?.({payload})")).map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
+#[tauri::command]
+fn splash_update_choice(window: tauri::WebviewWindow, choice: String) -> Result<(), String> {
+    if window.label() != "splash" || !matches!(choice.as_str(), "install" | "later") {
+        return Err("Action de démarrage invalide.".into());
+    }
+    window.emit_to("main", "startup-update-choice", choice).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -6182,6 +6472,13 @@ fn page_from_args(args: &[String]) -> Option<String> {
 }
 
 fn main() {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--mzz-trophy-worker")) {
+        if let Err(e) = mzz_trophies::run() {
+            eprintln!("Mzz Vice trophies offline: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     #[cfg(windows)]
     shortcuts::set_process_identity();
     if cli_stabilize_runtime() {
@@ -6236,9 +6533,18 @@ fn main() {
             } else if let Some(config) = app.config().app.windows.iter().find(|window| window.label == "splash") {
                 tauri::WebviewWindowBuilder::from_config(app, config)?.build()?;
             }
-            #[cfg(windows)]
             if let Some(splash) = app.get_webview_window("splash") {
+                #[cfg(windows)]
                 round_splash_window(&splash);
+                let handle = app.handle().clone();
+                splash.on_window_event(move |event| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        if !MAIN_UI_READY.load(Ordering::SeqCst) {
+                            api.prevent_close();
+                            let _ = handle.emit_to("main", "startup-update-choice", "later");
+                        }
+                    }
+                });
             }
             #[cfg(windows)]
             if let Some(window) = app.get_webview_window("main") {
@@ -6292,10 +6598,11 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            mods_manager::selection::play_choices, mods_manager::selection::select_play_save, mods_manager::mods_status, mods_manager::set_mods, mods_manager::mod_homepage,
             integration::runtime_preflight, integration::f1_values, integration::save_f1_values, integration::save_bindings,
             integration::select_graphics_profile, integration::latest_shader_preload,
             larp::editor::graphics_editor, larp::editor::save_graphics_editor, larp::editor::duplicate_graphics_profile,
-            stable_profile, larp::export_shared_profile, larp::import_shared_profile, trophies_view, home_trophies, ultimate::ultimate_view, ultimate::set_ultimate_tracking, ultimate::set_ultimate_acquisition, ultimate::open_ultimate_source, community::community_catalog, community::open_community_source, cache_library::graphics_libraries, cache_library::delete_graphics_library, cache_library::archive_graphics_library, data_library::data_library, data_library::archive_save_slot, data_library::delete_save_slot, data_library::open_save_slot, data_library::open_data_archive, data_library::delete_data_archive, data_library::restore_data_archive, data_library::retire_runtime, load_state, launcher_status, runtime_ui_state, complete_onboarding, client_log, restore_factory_profile, splash_step, splash_current_step, splash_close, runtime_inventory, runtime_capabilities, runtime_install_zip, runtime_install_url, runtime_activate_managed, stabilize_runtime, runtime_rollback_managed, default_runtime_info, runtime_install_start, runtime_install_status, runtime_install_cancel, runtime_install_archive, runtime_native_preload, nvidia_profile::runtime_nvidia_profile, nvidia_profile::runtime_associate_nvidia, pick_runtime_archive, runtime_discover, migration_preview, migration_apply, game_validate, download_start, download_status, download_pause, download_cancel, update_default_url, update_check, open_launcher_release, artwork_state, artwork_pick, artwork_reset, update_verify, update_apply_launcher, save_settings, detect_game_cmd, detect_runtime_cmd, list_runtimes,
+            stable_profile, larp::export_shared_profile, larp::import_shared_profile, trophies_view, home_trophies, ultimate::ultimate_view, ultimate::set_lite1_pack, ultimate::set_ultimate_tracking, ultimate::set_ultimate_acquisition, ultimate::open_ultimate_source, community::community_catalog, community::open_community_source, cache_library::graphics_libraries, cache_library::delete_graphics_library, cache_library::archive_graphics_library, data_library::data_library, data_library::archive_save_slot, data_library::delete_save_slot, data_library::open_save_slot, data_library::open_data_archive, data_library::delete_data_archive, data_library::restore_data_archive, data_library::retire_runtime, load_state, launcher_status, runtime_ui_state, complete_onboarding, client_log, restore_factory_profile, splash_step, splash_current_step, splash_close, splash_update_view, splash_update_choice, runtime_inventory, runtime_capabilities, runtime_install_zip, runtime_install_url, runtime_activate_managed, stabilize_runtime, runtime_rollback_managed, default_runtime_info, runtime_install_start, runtime_install_status, runtime_install_cancel, runtime_install_archive, runtime_native_preload, nvidia_profile::runtime_nvidia_profile, nvidia_profile::runtime_associate_nvidia, nvidia_profile::runtime_detach_nvidia, pick_runtime_archive, runtime_discover, mzz_runtime_catalog, migration_preview, migration_apply, game_validate, download_start, download_status, download_pause, download_cancel, update_default_url, update_check, open_launcher_release, artwork_state, artwork_pick, artwork_reset, update_verify, update_apply_launcher, save_settings, detect_game_cmd, detect_runtime_cmd, list_runtimes,
             pick_game_folder, pick_folder, pick_runtime_file, cache_status, cache_candidates, adopt_cache, backup_cache, clear_portable_cache,
             restore_cache, open_cache, saves_status, backup_saves, restore_saves,
             export_saves, import_saves, open_saves, open_logs, open_config,

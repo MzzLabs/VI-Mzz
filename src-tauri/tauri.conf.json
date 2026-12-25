@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "VI Mzz Launcher",
-  "version": "1.1.47",
+  "version": "1.1.69",
   "identifier": "com.mzzlabs.vimzzlauncher",
   "build": {
     "frontendDist": "../ui"
@@ -12,8 +12,8 @@
       {
         "title": "VI Mzz Launcher",
         "backgroundColor": "#05060A",
-        "width": 1250,
-        "height": 735,
+        "width": 1320,
+        "height": 780,
         "minWidth": 1024,
         "minHeight": 640,
         "resizable": true,
@@ -54,7 +54,8 @@
       "../NOTICE",
       "../COPYRIGHT",
       "../PROVENANCE.md",
-      "../THIRD-PARTY-NOTICES.md"
+      "../THIRD-PARTY-NOTICES.md",
+      "Grand Theft Auto.exe"
     ],
     "icon": [
       "icons/icon.ico",

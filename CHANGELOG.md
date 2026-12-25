@@ -1,3 +1,26 @@
+# 1.1.69
+
+- Publication de branche limitée aux sources, documentation et assets ; aucune release 1.1.69 et manifeste public conservé en 1.1.56.
+- Ajoute les trophées Vice 1.1 liés aux versions de sauvegarde commitées, avec reçus bornés et preview explicite Ctrl+Maj+F8.
+- Permet de choisir ou restaurer un dossier Data externe validé, sans fusionner les sauvegardes.
+- Épingles le runtime Vice 1.1 vérifié hors jeu. Installer ce launcher avant le moteur 1.1 ; la validation en jeu reste manuelle.
+
+# 1.1.56
+
+- Synchronise l’écran de lancement avec le choix effectué dans Mzz Tequila v0.5.1 Lite 1 R2.
+
+# 1.1.55
+
+- Sélecteur de profil compact sur l’accueil.
+- Paramètres adaptés à la largeur disponible.
+- Proposition et installation des mises à jour signées depuis l’écran de démarrage.
+
+# 1.1.54
+
+- Accueil Mzz rééquilibré et raccourci GTA VI dans la barre latérale.
+- Journal de missions en lecture seule et paramètres de démarrage Series S, Series X et PS5 Pro pour Vodka.
+- Fenêtre par défaut agrandie et défilement aligné.
+
 # Changelog
 
 ## 1.0.17 (technical package 1.1.17) — Retrait de la section Mods

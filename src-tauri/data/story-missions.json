@@ -1,0 +1,1438 @@
+[
+  {
+    "id": "int_prolo",
+    "title": "Prologue",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1645420341,
+          2563268394
+        ],
+        "owner": 1645420341
+      }
+    ]
+  },
+  {
+    "id": "int_chase",
+    "title": "Gone Fishing",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          64636423
+        ],
+        "owner": 64636423
+      }
+    ]
+  },
+  {
+    "id": "ft_amuco",
+    "title": "Gear Up",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1555553116,
+          2874888770
+        ],
+        "owner": 3425824578
+      }
+    ]
+  },
+  {
+    "id": "ft_kmodshp",
+    "title": "Just a Scratch",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3527723888,
+          3834417994
+        ],
+        "owner": 882676847
+      }
+    ]
+  },
+  {
+    "id": "com_kbos_shop",
+    "title": "Lab Fees",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          763175268
+        ],
+        "owner": 763175268
+      }
+    ]
+  },
+  {
+    "id": "com_kbos_colat",
+    "title": "Unwanted Attention",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1525089684
+        ],
+        "owner": 1525089684
+      }
+    ]
+  },
+  {
+    "id": "com_kbos_neighb",
+    "title": "Pipework",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3360764313
+        ],
+        "owner": 3360764313
+      }
+    ]
+  },
+  {
+    "id": "com_kbos_radr",
+    "title": "Hey Arnold!",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          567295567
+        ],
+        "owner": 567295567
+      }
+    ]
+  },
+  {
+    "id": "csc_trh_chart",
+    "title": "Island Dreams",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1635391589
+        ],
+        "owner": 1635391589
+      }
+    ]
+  },
+  {
+    "id": "com_sfh_mvfn",
+    "title": "Feng Shui",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          793331796
+        ],
+        "owner": 793331796
+      }
+    ]
+  },
+  {
+    "id": "int_priso",
+    "title": "Coming Home",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3852997374,
+          2123565410
+        ],
+        "owner": 2539818655
+      }
+    ]
+  },
+  {
+    "id": "int_bank",
+    "title": "Buck Me",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          123079358
+        ],
+        "owner": 123079358
+      }
+    ]
+  },
+  {
+    "id": "cti_pil_rd_bc_parent",
+    "title": "Donnie's Drop",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          9749882,
+          3937944236
+        ],
+        "owner": 104699535
+      }
+    ]
+  },
+  {
+    "id": "com_kbos_plndate",
+    "title": "Down to Earth",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          984180265
+        ],
+        "owner": 1287179335
+      }
+    ]
+  },
+  {
+    "id": "com_sfh_fltpk",
+    "title": "Building a Life",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1765024884
+        ],
+        "owner": 1765024884
+      }
+    ]
+  },
+  {
+    "id": "int_plnsh",
+    "title": "Clear Skies",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          4267441815
+        ],
+        "owner": 4267441815
+      }
+    ]
+  },
+  {
+    "id": "bil_fun",
+    "title": "Day Release",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          2767286861
+        ],
+        "owner": 2767286861
+      }
+    ]
+  },
+  {
+    "id": "int_air",
+    "title": "Swamped",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          821132866
+        ],
+        "owner": 821132866
+      }
+    ]
+  },
+  {
+    "id": "com_kbos_clean",
+    "title": "Don Gone",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          280906900
+        ],
+        "owner": 280906900
+      }
+    ]
+  },
+  {
+    "id": "ho_par_keyco",
+    "title": "Recalibration",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1107698607
+        ],
+        "owner": 1107698607
+      }
+    ]
+  },
+  {
+    "id": "bil_pick",
+    "title": "Tourist Trap",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3149655030
+        ],
+        "owner": 2335553228
+      }
+    ]
+  },
+  {
+    "id": "bil_house",
+    "title": "Home Sweet Home",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          436584875
+        ],
+        "owner": 436584875
+      }
+    ]
+  },
+  {
+    "id": "bil_wheel",
+    "title": "Discharge Time",
+    "chapter": 1,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          4120625770
+        ],
+        "owner": 4120625770
+      }
+    ]
+  },
+  {
+    "id": "mtl_wake",
+    "title": "What's in the Bag?",
+    "chapter": 2,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1016828852
+        ],
+        "owner": 1016828852
+      }
+    ]
+  },
+  {
+    "id": "mtl_ambul",
+    "title": "Ambulance Chaser",
+    "chapter": 2,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [],
+        "owner": 1128570837
+      }
+    ]
+  },
+  {
+    "id": "ft_motel_shop",
+    "title": "Just Moved In",
+    "chapter": 2,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          341596963
+        ],
+        "owner": 341596963
+      }
+    ]
+  },
+  {
+    "id": "mtl_check",
+    "title": "Play Nurse",
+    "chapter": 2,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          51073933,
+          3928056475
+        ],
+        "owner": 2749770591
+      }
+    ]
+  },
+  {
+    "id": "mtl_drive",
+    "title": "Girls' Trip",
+    "chapter": 2,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          2160409261
+        ],
+        "owner": 2160409261
+      }
+    ]
+  },
+  {
+    "id": "up_mlspm",
+    "title": "Overnight Charges",
+    "chapter": 2,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3856550733,
+          2638589893
+        ],
+        "owner": 3856550733
+      }
+    ]
+  },
+  {
+    "id": "ft_up_mmrent",
+    "title": "Behind on Payments",
+    "chapter": 2,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3432781250,
+          3632148728
+        ],
+        "owner": 198875542
+      }
+    ]
+  },
+  {
+    "id": "com_mech_intr",
+    "title": "Moses",
+    "chapter": 2,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1804783802
+        ],
+        "owner": 1804783802
+      }
+    ]
+  },
+  {
+    "id": "cti_mech_stfc",
+    "title": "Daily Driver",
+    "chapter": 2,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [],
+        "owner": 3166114512
+      }
+    ]
+  },
+  {
+    "id": "mtl_pain",
+    "title": "Slam Dunk",
+    "chapter": 2,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          2447732397
+        ],
+        "owner": 2447732397
+      }
+    ]
+  },
+  {
+    "id": "mtl_mont",
+    "title": "Breakfast Run",
+    "chapter": 2,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          2604845360
+        ],
+        "owner": 2604845360
+      }
+    ]
+  },
+  {
+    "id": "ho_par_frint",
+    "title": "Coffee Break",
+    "chapter": 2,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          747786669
+        ],
+        "owner": 747786669
+      }
+    ]
+  },
+  {
+    "id": "mtl_cont",
+    "title": "Afternoon Delight",
+    "chapter": 2,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          4160404736
+        ],
+        "owner": 4160404736
+      }
+    ]
+  },
+  {
+    "id": "bil_motel",
+    "title": "Checking Out",
+    "chapter": 2,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          599754616,
+          3774190964
+        ],
+        "owner": 170860792
+      }
+    ]
+  },
+  {
+    "id": "mtl_mud",
+    "title": "Thrillbillies",
+    "chapter": 2,
+    "optional": true,
+    "parts": [
+      {
+        "ids": [
+          63810900
+        ],
+        "owner": 63810900
+      }
+    ]
+  },
+  {
+    "id": "csc_drt_cnvy",
+    "title": "Twist Wrist, Smash, Grab",
+    "chapter": 2,
+    "optional": true,
+    "parts": [
+      {
+        "ids": [
+          2498201311
+        ],
+        "owner": 2498201311
+      }
+    ]
+  },
+  {
+    "id": "clb_meet",
+    "title": "Welcome to Vice City",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1145404032
+        ],
+        "owner": 1145404032
+      }
+    ]
+  },
+  {
+    "id": "clb_deal",
+    "title": "Dealer's Choice",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3521374014
+        ],
+        "owner": 3521374014
+      }
+    ]
+  },
+  {
+    "id": "rob_veh",
+    "title": "Meet the Heders",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3062680556
+        ],
+        "owner": 3062680556
+      }
+    ]
+  },
+  {
+    "id": "ant_intro",
+    "title": "Dubious Provenance",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          986732076
+        ],
+        "owner": 1543558544
+      },
+      {
+        "ids": [
+          4051636857
+        ],
+        "owner": 4051636857
+      },
+      {
+        "ids": [
+          2927138575,
+          3730525887
+        ],
+        "owner": 2927138575
+      }
+    ]
+  },
+  {
+    "id": "csc_mom_flip",
+    "title": "Mami Knows Best",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          118703441
+        ],
+        "owner": 118703441
+      }
+    ]
+  },
+  {
+    "id": "csc_mom_msevn",
+    "title": "South Leonida Real Estate",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          44212037
+        ],
+        "owner": 44212037
+      }
+    ]
+  },
+  {
+    "id": "com_deal_intr",
+    "title": "Tyrone",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1327718121
+        ],
+        "owner": 1327718121
+      }
+    ]
+  },
+  {
+    "id": "com_dlr_miss",
+    "title": "Here, Kitty Kitty",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          76631693
+        ],
+        "owner": 76631693
+      }
+    ]
+  },
+  {
+    "id": "com_rob_driveprep",
+    "title": "Car Service",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          736708755
+        ],
+        "owner": 736708755
+      }
+    ]
+  },
+  {
+    "id": "clb_scuff",
+    "title": "Top Billing",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          4286179052
+        ],
+        "owner": 4286179052
+      }
+    ]
+  },
+  {
+    "id": "com_cbo_cbint",
+    "title": "Boobie Time",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3463378988
+        ],
+        "owner": 3463378988
+      }
+    ]
+  },
+  {
+    "id": "rob_drive",
+    "title": "First Impressions",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3770059350
+        ],
+        "owner": 3770059350
+      }
+    ]
+  },
+  {
+    "id": "bil_red",
+    "title": "Caught Slipping",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1548977899
+        ],
+        "owner": 1548977899
+      }
+    ]
+  },
+  {
+    "id": "rob_boat_j",
+    "title": "Crosstown Traffic",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3540841646,
+          2371273597
+        ],
+        "owner": 2356129234
+      }
+    ]
+  },
+  {
+    "id": "rob_bank",
+    "title": "Credit Check",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1975911385
+        ],
+        "owner": 1975911385
+      }
+    ]
+  },
+  {
+    "id": "ban_setup",
+    "title": "Sinfrontera National Bank",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          531958402
+        ],
+        "owner": 531958402
+      }
+    ]
+  },
+  {
+    "id": "ban_rescu",
+    "title": "Security Expert",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1384688143
+        ],
+        "owner": 1384688143
+      }
+    ]
+  },
+  {
+    "id": "clb_steal",
+    "title": "Ride or Die",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1941948277
+        ],
+        "owner": 1941948277
+      }
+    ]
+  },
+  {
+    "id": "ban_explo",
+    "title": "Company Property",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3997293814
+        ],
+        "owner": 3997293814
+      }
+    ]
+  },
+  {
+    "id": "ban_carte",
+    "title": "The Missing Link",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3119872752
+        ],
+        "owner": 3119872752
+      }
+    ]
+  },
+  {
+    "id": "ban_safe",
+    "title": "Safe Word",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          724345545
+        ],
+        "owner": 724345545
+      }
+    ]
+  },
+  {
+    "id": "clb_video",
+    "title": "Cooties",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3049638890
+        ],
+        "owner": 3049638890
+      }
+    ]
+  },
+  {
+    "id": "clb_tower",
+    "title": "Bricked Up",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          4012415466
+        ],
+        "owner": 4012415466
+      }
+    ]
+  },
+  {
+    "id": "ban_pkbmb",
+    "title": "Hidden Charges",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1811282998
+        ],
+        "owner": 1811282998
+      }
+    ]
+  },
+  {
+    "id": "ban_final",
+    "title": "The Cartel Heist",
+    "chapter": 3,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3917573495
+        ],
+        "owner": 3917573495
+      }
+    ]
+  },
+  {
+    "id": "com_dlr_cook",
+    "title": "Spin on This",
+    "chapter": 3,
+    "optional": true,
+    "parts": [
+      {
+        "ids": [
+          291543095
+        ],
+        "owner": 291543095
+      }
+    ]
+  },
+  {
+    "id": "mny_hotel",
+    "title": "Ocean Beach",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          639967290,
+          842431165
+        ],
+        "owner": 639967290
+      }
+    ]
+  },
+  {
+    "id": "sfh_taxi",
+    "title": "Another Life",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          4489279
+        ],
+        "owner": 4489279
+      }
+    ]
+  },
+  {
+    "id": "ant_recov",
+    "title": "Dubious Provenance",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3373139125
+        ],
+        "owner": 3373139125
+      }
+    ]
+  },
+  {
+    "id": "mny_car",
+    "title": "Company Cars",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1679575412
+        ],
+        "owner": 1679575412
+      }
+    ]
+  },
+  {
+    "id": "csc_dig_data",
+    "title": "Lawyer Up",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1092105876
+        ],
+        "owner": 1092105876
+      }
+    ]
+  },
+  {
+    "id": "mny_party",
+    "title": "Party Hard",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          4169571872
+        ],
+        "owner": 4169571872
+      }
+    ]
+  },
+  {
+    "id": "air_tail",
+    "title": "Heavy Lifting",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3347478952
+        ],
+        "owner": 3347478952
+      }
+    ]
+  },
+  {
+    "id": "clb_heli",
+    "title": "Photo/Shoot",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3087219248
+        ],
+        "owner": 3087219248
+      }
+    ]
+  },
+  {
+    "id": "air_train",
+    "title": "Making Gainz",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1367635007
+        ],
+        "owner": 1367635007
+      }
+    ]
+  },
+  {
+    "id": "com_up_bbwor",
+    "title": "Blood Sweat and Gear",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1217418678
+        ],
+        "owner": 1217418678
+      }
+    ]
+  },
+  {
+    "id": "clb_promo",
+    "title": "Watch It",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3550442919
+        ],
+        "owner": 3550442919
+      }
+    ]
+  },
+  {
+    "id": "air_beach",
+    "title": "Cash Injections",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          458955862
+        ],
+        "owner": 458955862
+      }
+    ]
+  },
+  {
+    "id": "air_bus",
+    "title": "Amateur Hour",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1874004495
+        ],
+        "owner": 1874004495
+      }
+    ]
+  },
+  {
+    "id": "air_gang",
+    "title": "Dirty Work",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1865419535
+        ],
+        "owner": 1865419535
+      }
+    ]
+  },
+  {
+    "id": "air_scope",
+    "title": "Too Much Baggage",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3384503737
+        ],
+        "owner": 3384503737
+      }
+    ]
+  },
+  {
+    "id": "mny_escrt",
+    "title": "Adventures in Babysitting",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          2280261345
+        ],
+        "owner": 2280261345
+      }
+    ]
+  },
+  {
+    "id": "clb_evi",
+    "title": "Fresh Evidence",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1900224111
+        ],
+        "owner": 1900224111
+      }
+    ]
+  },
+  {
+    "id": "air_truck",
+    "title": "Power Play",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1078905199
+        ],
+        "owner": 1078905199
+      }
+    ]
+  },
+  {
+    "id": "mny_kidnp",
+    "title": "Child's Play",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1986977938
+        ],
+        "owner": 1986977938
+      }
+    ]
+  },
+  {
+    "id": "clb_party",
+    "title": "Headliners",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          307931150
+        ],
+        "owner": 307931150
+      }
+    ]
+  },
+  {
+    "id": "air_drone",
+    "title": "Close Surveillance",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          177734995
+        ],
+        "owner": 177734995
+      }
+    ]
+  },
+  {
+    "id": "air_hack",
+    "title": "Delivery Method",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1031901529
+        ],
+        "owner": 1031901529
+      }
+    ]
+  },
+  {
+    "id": "air_recru",
+    "title": "Team Building",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3820061939
+        ],
+        "owner": 3820061939
+      }
+    ]
+  },
+  {
+    "id": "air_cater",
+    "title": "Fully Catered",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          2940664006
+        ],
+        "owner": 1492884811
+      }
+    ]
+  },
+  {
+    "id": "air_final",
+    "title": "VCIA Takedown",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          906665767
+        ],
+        "owner": 923832316
+      }
+    ]
+  },
+  {
+    "id": "rob_death",
+    "title": "Sunset",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          279359259
+        ],
+        "owner": 279359259
+      }
+    ]
+  },
+  {
+    "id": "bil_confr",
+    "title": "Starting From Zero",
+    "chapter": 4,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          883434115
+        ],
+        "owner": 883434115
+      }
+    ]
+  },
+  {
+    "id": "coa_helis",
+    "title": "Bird in the Hand",
+    "chapter": 5,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1594156769
+        ],
+        "owner": 1594156769
+      }
+    ]
+  },
+  {
+    "id": "bil_law",
+    "title": "Honest Abe",
+    "chapter": 5,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3042318758
+        ],
+        "owner": 3042318758
+      }
+    ]
+  },
+  {
+    "id": "bil_boss",
+    "title": "Taking Liberties",
+    "chapter": 5,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1949726067
+        ],
+        "owner": 1949726067
+      }
+    ]
+  },
+  {
+    "id": "bil_preg",
+    "title": "VC Baby",
+    "chapter": 5,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          3708674544
+        ],
+        "owner": 3708674544
+      }
+    ]
+  },
+  {
+    "id": "coa_dog",
+    "title": "Doggie Bag",
+    "chapter": 5,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          1489650994
+        ],
+        "owner": 1489650994
+      }
+    ]
+  },
+  {
+    "id": "coa_ship",
+    "title": "Operation Savage Glory",
+    "chapter": 5,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          84897335
+        ],
+        "owner": 84897335
+      }
+    ]
+  },
+  {
+    "id": "bil_preci",
+    "title": "Protective Custody",
+    "chapter": 5,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          2060394961
+        ],
+        "owner": 2060394961
+      }
+    ]
+  },
+  {
+    "id": "bil_pent",
+    "title": "The End of the Road",
+    "chapter": 5,
+    "optional": false,
+    "parts": [
+      {
+        "ids": [
+          2502994833,
+          2532942146,
+          2681228133
+        ],
+        "owner": 118230171
+      }
+    ]
+  },
+  {
+    "id": "com_show_trailer",
+    "title": "Delivery Day",
+    "chapter": 5,
+    "optional": true,
+    "parts": [
+      {
+        "ids": [
+          1770015613
+        ],
+        "owner": 1770015613
+      }
+    ]
+  }
+]

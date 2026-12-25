@@ -151,7 +151,7 @@ pub fn archive_save_slot(path: String) -> Result<(), String> {
     fs::rename(staging, dest).map_err(|error| error.to_string())
 }
 
-fn checked_copy(source: &Path, target: &Path) -> Result<(), String> {
+pub(crate) fn checked_copy(source: &Path, target: &Path) -> Result<(), String> {
     let original = verified_files(source)?;
     if original.is_empty() { return Err("La sauvegarde est vide.".into()); }
     crate::copy_tree(source, target)?;
@@ -263,7 +263,7 @@ fn verified_files(root: &Path) -> Result<Vec<(PathBuf, u64, String)>, String> {
     Ok(files)
 }
 
-fn preserve_save_profile(source: &Path) -> Result<(), String> {
+pub(crate) fn preserve_save_profile(source: &Path) -> Result<(), String> {
     let title_dir = source.ancestors().find(|ancestor| ancestor.file_name()
         .is_some_and(|name| name.eq_ignore_ascii_case("7952987A")))
         .ok_or("Impossible d’identifier le dossier 7952987A pour la sauvegarde de sécurité.")?;

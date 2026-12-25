@@ -114,7 +114,17 @@ pub struct Profile {
     /// the Mzz Stable while the NVIDIA block artifacts are open upstream.
     pub promote_bindings: bool,
     pub thin_early_priority: bool,
+    /// Optional retained texture mip budget in MiB. Zero leaves VODKA on Auto.
+    pub kept_mips_mb: u16,
+    /// Allow VODKA to yield translation work under streaming pressure.
+    pub thin_stream_yield: bool,
     pub native_picture_settings: bool,
+    #[serde(default)]
+    pub stream_score: bool,
+    #[serde(default)]
+    pub adaptive_cpu: bool,
+    #[serde(default)]
+    pub stream_soft: bool,
 }
 
 impl Default for Profile {
@@ -154,7 +164,12 @@ impl Default for Profile {
             dlss_int8: String::new(),
             promote_bindings: false,
             thin_early_priority: false,
+            kept_mips_mb: 0,
+            thin_stream_yield: false,
             native_picture_settings: false,
+            stream_score: false,
+            adaptive_cpu: false,
+            stream_soft: false,
         }
     }
 }
@@ -220,7 +235,8 @@ fn default_for(runtime: &Path) -> Profile {
         cache_dir: cache.display().to_string(),
         data_dir: data.display().to_string(),
         native_picture_settings: crate::runtime_manager::managed_manifest(&managed, runtime)
-            .is_some_and(|(manifest, _)| manifest.launch_family == "vodka" && manifest.native_live_display),
+            .is_some_and(|(manifest, _)| (manifest.launch_family == "vodka" && manifest.native_live_display)
+                || (manifest.launch_family == "larp" && manifest.native_larp_session)),
         ..Profile::default()
     }
 }
@@ -272,6 +288,7 @@ fn profile_files<'a>(root: &Path, settings: &'a Settings) -> impl Iterator<Item 
 }
 
 fn selected_named_profile(root: &Path, settings: &Settings, mut base: Profile) -> Result<Profile, String> {
+    crate::mods_manager::route(root, &settings.runtime_path, &mut base.data_dir)?;
     if settings.profile.eq_ignore_ascii_case("stable") {
         return Ok(base);
     }
@@ -783,8 +800,12 @@ pub fn env(settings: &Settings, profile: &Profile) -> Vec<(String, String)> {
         ("LARP_PERF_OVERLAY".into(), profile.perf_overlay.clone()),
     ];
     if profile.native_picture_settings {
+        // VODKA ignores resolution in settings.ini. Only the launch environment selects output size.
+        if Kind::of(runtime) != Kind::Vodka {
+            env.retain(|(key, _)| key != "LARP_RESOLUTION");
+        }
         env.retain(|(key, _)| !matches!(key.as_str(),
-            "LARP_RESOLUTION" | "LARP_FRAME_GENERATION" | "LARP_DISPLAY_MODE" | "LARP_UPSCALER"
+            "LARP_FRAME_GENERATION" | "LARP_DISPLAY_MODE" | "LARP_UPSCALER"
             | "LARP_UPSCALER_SCALE" | "LARP_FRAME_RATE" | "LARP_REFLEX"));
     }
     if profile.dualsense_triggers {
@@ -871,6 +892,36 @@ pub fn env(settings: &Settings, profile: &Profile) -> Vec<(String, String)> {
             env.push(("LARP_NV_COMPILER_PRIO".into(), profile.nv_compiler_prio.clone()));
             env.push(("LARP_LAZY_PIPELINES".into(), profile.lazy_pipelines.clone()));
             env.push(("LARP_DSTORAGE_CACHE_GB".into(), profile.dstorage_cache_gb.clone()));
+            // Process-local only. renderer_command clears inherited LARP_* first.
+            if matches!(package.file_name().and_then(|s| s.to_str()), Some("mzz-vodka-091-lite1" | "mzz-vodka-092-lite1")) {
+                if settings.runtime_sha.eq_ignore_ascii_case(crate::ultimate::VICE_110) {
+                    env.push(("MZZ_TROPHY_DATA".into(), profile.data_dir.clone()));
+                    env.push(("MZZ_TROPHY_OVERLAY".into(), "1".into()));
+                } else if settings.runtime_sha.eq_ignore_ascii_case(crate::ultimate::VICE_100) {
+                    env.push(("MZZ_TROPHY_OVERLAY".into(), "1".into()));
+                }
+                // 0.9.2 remembers its own window. An explicit Mzz selection wins
+                // before swapchain/HDR setup. The launch path checks connectivity.
+                if package.file_name().and_then(|s| s.to_str()) == Some("mzz-vodka-092-lite1")
+                    && !settings.monitor.is_empty()
+                {
+                    env.push(("LARP_DISPLAY".into(), settings.monitor.clone()));
+                }
+                let policies = if profile.adaptive_cpu { "cpu,mips" } else { "mips" };
+                env.push(("MZZ_LITE_POLICIES".into(), policies.into()));
+                if profile.stream_score {
+                    env.push(("LARP_STREAM_SCORE".into(), "1".into()));
+                }
+                if profile.stream_soft {
+                    env.push(("LARP_STREAM_SPEED_RULE".into(), "soft".into()));
+                }
+            }
+            if matches!(profile.kept_mips_mb, 512 | 768) {
+                env.push(("LARP_KEPT_MIPS_MB".into(), profile.kept_mips_mb.to_string()));
+            }
+            if profile.thin_stream_yield {
+                env.push(("LARP_THIN_STREAM_YIELD".into(), "1".into()));
+            }
             if !profile.overlay_theme.is_empty() {
                 env.push(("LARP_OVERLAY_THEME".into(), profile.overlay_theme.clone()));
             }
@@ -888,13 +939,21 @@ pub fn env(settings: &Settings, profile: &Profile) -> Vec<(String, String)> {
     env
 }
 
+pub fn streaming_summary(command: &std::process::Command) -> String {
+    let get = |key: &str| command.get_envs().find(|(k,_)| *k == key)
+        .and_then(|(_,v)| v).and_then(|v| v.to_str());
+    format!("kept_mips_mb={} thin_stream_yield={}",
+        get("LARP_KEPT_MIPS_MB").unwrap_or("auto"),
+        get("LARP_THIN_STREAM_YIELD").unwrap_or("default"))
+}
+
 pub fn renderer_command(settings: &Settings, profile: &Profile) -> std::process::Command {
     let exe = Path::new(&settings.runtime_path);
     let mut command = crate::background_command(exe);
     for (name, _) in std::env::vars_os() {
         let upper = name.to_string_lossy().to_ascii_uppercase();
         if upper.starts_with("LARP_") || upper.starts_with("DARNER_") || upper.starts_with("VICTORY_")
-            || upper == "MZZ_ALLOW_FRAME_GENERATION"
+            || upper == "MZZ_ALLOW_FRAME_GENERATION" || upper == "MZZ_MONITOR" || upper == "MZZ_LITE_POLICIES" || upper.starts_with("MZZ_TROPHY_")
         {
             command.env_remove(name);
         }
@@ -1052,6 +1111,74 @@ mod tests {
     }
 
     #[test]
+    fn lite_policies_only_on_supported_builds_per_profile() {
+        let root = std::env::temp_dir().join(format!("mzz-policy-{}", std::process::id()));
+        for version in ["090", "091", "092", "093"] {
+            let bin = root.join(format!("mzz-vodka-{version}-lite1")).join("bin");
+            fs::create_dir_all(&bin).unwrap();
+            fs::write(bin.join("vodka-launcher.exe"), []).unwrap();
+            let exe = bin.join("Grand Theft Auto VI.exe");
+            let mut cfg = settings(exe.to_str().unwrap());
+            let mut profile = default_for(&exe);
+            cfg.monitor.clear();
+            assert!(!env(&cfg, &profile).iter().any(|(k,_)| k == "MZZ_TROPHY_OVERLAY"));
+            if version == "092" {
+                cfg.runtime_sha = crate::ultimate::VICE_110.into();
+                assert!(env(&cfg, &profile).iter().any(|(k,v)| k == "MZZ_TROPHY_DATA" && v == &profile.data_dir));
+                cfg.runtime_sha = crate::ultimate::VICE_100.into();
+                assert!(env(&cfg, &profile).iter().any(|(k,v)| k == "MZZ_TROPHY_OVERLAY" && v == "1"));
+            }
+            assert!(!env(&cfg, &profile).iter().any(|(k,_)| k == "LARP_DISPLAY"));
+            cfg.monitor = r"\\.\DISPLAY2".into();
+            for opt in [false, true] {
+                profile.adaptive_cpu = opt;
+                profile.stream_score = opt;
+                profile.stream_soft = opt;
+                let vars = env(&cfg, &profile);
+                let get = |key: &str| vars.iter().find(|(k,_)| k == key).map(|p| p.1.as_str());
+                assert_eq!(get("LARP_DISPLAY"), (version == "092").then_some(cfg.monitor.as_str()));
+                assert_eq!(get("MZZ_LITE_POLICIES"), (matches!(version, "091" | "092")).then_some(if opt {"cpu,mips"} else {"mips"}));
+                assert_eq!(get("LARP_STREAM_SCORE"), (opt && matches!(version, "091" | "092")).then_some("1"));
+                assert_eq!(get("LARP_STREAM_SPEED_RULE"), (opt && matches!(version, "091" | "092")).then_some("soft"));
+            }
+        }
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn streaming_controls_are_scoped_to_the_vodka_profile() {
+        let dir = std::env::temp_dir().join(format!("mzz-stream-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("vodka-launcher.exe"), []).unwrap();
+        let runtime = dir.join("Grand Theft Auto VI.exe");
+        let settings = settings(runtime.to_str().unwrap());
+        let mut profile = default_for(&runtime);
+        for (budget, enabled, expected) in [(0, false, None), (512, false, Some("512")),
+            (768, true, Some("768")), (65535, false, None), (0, false, None)] {
+            profile.kept_mips_mb = budget;
+            profile.thin_stream_yield = enabled;
+            let p: Profile = serde_json::from_slice(&serde_json::to_vec(&profile).unwrap()).unwrap();
+            let command = renderer_command(&settings, &p);
+            let get = |key: &str| command.get_envs().find(|(k,_)| *k == key)
+                .and_then(|(_,v)| v).and_then(|v| v.to_str());
+            assert_eq!(get("LARP_KEPT_MIPS_MB"), expected);
+            assert_eq!(get("LARP_THIN_STREAM_YIELD"), enabled.then_some("1"));
+        }
+        profile.kept_mips_mb = 512;
+        for rt in ["hardware", "off"] {
+            for enabled in [false, true] {
+                profile.rt = rt.into();
+                profile.thin_stream_yield = enabled;
+                let command = renderer_command(&settings, &profile);
+                assert!(command.get_envs().any(|(k, v)| k == "LARP_RT" && v == Some(std::ffi::OsStr::new(rt))));
+                assert_eq!(streaming_summary(&command),
+                    format!("kept_mips_mb=512 thin_stream_yield={}", if enabled { "1" } else { "default" }));
+            }
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn native_picture_leaves_f10_controls_unlocked_for_vodka() {
         let dir = std::env::temp_dir().join(format!("mzz-vodka-native-env-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
@@ -1061,7 +1188,14 @@ mod tests {
         let mut profile = default_for(&runtime);
         profile.native_picture_settings = true;
         let environment = env(&settings, &profile);
-        for key in ["LARP_RESOLUTION", "LARP_FRAME_GENERATION", "LARP_DISPLAY_MODE", "LARP_UPSCALER",
+        for size in ["1920x1080", "2560x1440"] {
+            profile.resolution = size.into();
+            let vars = env(&settings, &profile);
+            let sizes: Vec<_> = vars.iter().filter(|(k, _)| k == "LARP_RESOLUTION")
+                .map(|(_, v)| v.as_str()).collect();
+            assert_eq!(sizes, vec![size]);
+        }
+        for key in ["LARP_FRAME_GENERATION", "LARP_DISPLAY_MODE", "LARP_UPSCALER",
             "LARP_UPSCALER_SCALE", "LARP_FRAME_RATE", "LARP_REFLEX"] {
             assert!(environment.iter().all(|(name, _)| name != key));
         }
