@@ -921,7 +921,17 @@ pub(crate) fn save_slots(data_dir: &Path) -> Vec<SaveSlot> {
 }
 
 pub fn view(data_dir: &Path, registry_root: &Path, requested_slot: Option<&str>, sync_registry: bool) -> TrophiesView {
-    let slots = save_slots(data_dir);
+    evaluate_slots(save_slots(data_dir),registry_root,requested_slot,sync_registry)
+}
+
+// Validate the committed event against the very same snapshot used for decoding.
+// A newer version, a partial read or a mod-only write cannot unlock an award here.
+pub(crate) fn committed_view(data:&Path, root:&Path, slot:&str, version:u64) -> Option<TrophiesView> {
+    let save=save_slots(data).into_iter().find(|s|s.profile=="7952987A" && s.slot==slot && u64::from(s.version)==version)?;
+    Some(evaluate_slots(vec![save],root,Some(slot),true))
+}
+
+fn evaluate_slots(slots:Vec<SaveSlot>, registry_root:&Path, requested_slot:Option<&str>,sync_registry:bool)->TrophiesView {
     if slots.is_empty() {
         return TrophiesView {
             available: false,
@@ -948,6 +958,7 @@ pub fn view(data_dir: &Path, registry_root: &Path, requested_slot: Option<&str>,
     let sync_registry = sync_registry && requested_slot.map_or(true,|r| save.slot==r || Path::new(&save.path).parent().and_then(Path::parent)==Some(Path::new(r)));
     let profile = save.profile.clone();
     let mut details = crate::save_reader::read_selected(Path::new(&save.path), registry_root, &save.sha256);
+    let sync_registry = sync_registry && details.detailed;
     let current_awards = if sync_registry {
         evaluate(&save, &Registry::default(), Some(&details)).0.into_iter()
             .filter(|r| r.state == "obtained").map(|r| r.id).collect()
@@ -1208,6 +1219,34 @@ mod tests {
         assert_eq!(read_slot(&root,"p").unwrap().slot,"SARC0015");
         fs::write(v.join("blobs"),4u32.to_le_bytes()).unwrap();
         assert!(read_slot(&root,"p").is_none());
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn external_data_must_be_readable_and_match_the_committed_version() {
+        let base = std::env::temp_dir().join(format!("mzz-vice-external-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let root = base.join("launcher");
+        let selection = root.join("runtime-state").join("mzz-vodka-092-lite1");
+        let data = base.join("player");
+        let version = data.join("7952987A/saves/title/user/SARC0000~fixture/v1");
+        fs::create_dir_all(&version).unwrap();
+        fs::create_dir_all(&selection).unwrap();
+        let mut manifest = Vec::new();
+        for field in ["SARC0000", "Fixture", "Save Game Data"] {
+            manifest.extend((field.len() as u32).to_le_bytes());
+            manifest.extend(field.as_bytes());
+        }
+        fs::write(version.join("manifest"), manifest).unwrap();
+        fs::write(version.join("blobs"), 1u32.to_le_bytes()).unwrap();
+        fs::write(version.join("0"), header("Fixture", "SARC0000", 20.79, 1)).unwrap();
+        let pick = serde_json::json!({"external": data.display().to_string(), "previous": "auto"});
+        fs::write(selection.join("play-selection.txt"), serde_json::to_vec(&pick).unwrap()).unwrap();
+
+        assert!(crate::mods_manager::selection::approved_external(&root, &data));
+        let view = committed_view(&data, &root, "SARC0000", 1).unwrap();
+        assert_eq!(view.save.as_ref().map(|save| save.version), Some(1));
+        assert!(committed_view(&data, &root, "SARC0000", 2).is_none());
         fs::remove_dir_all(&base).unwrap();
     }
 

@@ -1,3 +1,9 @@
+# 1.1.69
+
+- Ajoute les trophées Vice 1.1 liés aux versions de sauvegarde commitées, avec reçus bornés et preview explicite Ctrl+Maj+F8.
+- Permet de choisir ou restaurer un dossier Data externe validé, sans fusionner les sauvegardes.
+- Épingles le runtime Vice 1.1 vérifié hors jeu. Installer ce launcher avant le moteur 1.1 ; la validation en jeu reste manuelle.
+
 # 1.1.56
 
 - Synchronise l’écran de lancement avec le choix effectué dans Mzz Tequila v0.5.1 Lite 1 R2.

@@ -12,6 +12,11 @@ function renderMods() {
   const pinned = playOptions?.selected;
   $("play-source").disabled = $("play-apply").disabled = locked || modsPending || !playOptions;
   $("play-open").disabled = modsPending || !modsStatus?.available;
+  const externalLocked = locked || modsPending || !playOptions;
+  $("play-external").hidden = !playOptions?.can_pick_external;
+  $("play-external").disabled = externalLocked;
+  $("play-restore").hidden = !playOptions?.external;
+  $("play-restore").disabled = externalLocked;
   master.checked = count > 0;
   master.indeterminate = false;
   master.disabled = modsPending || locked;
@@ -118,13 +123,19 @@ function renderChoices() {
   box.replaceChildren();
   $("play-active").textContent = "";
   if (!playOptions) return;
-  const {entries,selected} = playOptions;
+  const {entries,selected,external} = playOptions;
   const named = {"data-mods":"Résidences","data":"Principale","data-garage":"Garage","data-kerosene":"Kerosene","data-chainsaw":"Tronçonneuse","data-bbc":"BBC"};
   const name = f => named[f] || "Copie " + f.slice(-6);
   const title = ({slot:s,folder:f}) => name(f)+" · "+s.slot+" · "+s.title+" · "+dateOf(s.saved_unix);
   function add(text,mode,key="") {
     const o = new Option(text, JSON.stringify({mode,key}));
     box.add(o);
+  }
+  if (external) {
+    const option = new Option("Dossier externe · "+external, JSON.stringify({mode:"external-current",key:external}));
+    option.disabled = true;
+    box.add(option);
+    box.selectedIndex = box.length-1;
   }
   if (entries.length) add("Dernière partie · "+title(entries[0]),"latest");
   add("Automatique · selon les mods","auto");
@@ -140,6 +151,7 @@ function renderChoices() {
   const folder = selected || (modsStatus.chainsaw ? "data-chainsaw" : modsStatus.kerosene ? "data-kerosene" : modsStatus.garage ? "data-garage" : "data");
   const current = entries.find(e=>e.folder===folder);
   $("play-active").textContent = selected==="missing" ? "Copie introuvable. Choisis une autre partie." :
+    external ? "Active · Dossier Data externe · "+external :
     "Active · "+(current ? title(current) : name(folder))+" · "+folder;
 }
 async function syncPlay() {
@@ -154,6 +166,7 @@ $("play-open").onclick = () => invoke("open_saves").catch(e=>toast(launcherError
 $("play-apply").onclick = async () => {
   if (modsPending || !playOptions || gameRunning) return;
   const choice = JSON.parse($("play-source").value);
+  if (choice.mode === "external-current") return;
   modsPending = true;
   modsError = "";
   renderMods();
@@ -163,4 +176,43 @@ $("play-apply").onclick = async () => {
     toast("Partie sélectionnée pour le prochain lancement.");
   } catch(e) { modsError = launcherError(e); }
   finally { modsPending=false;renderMods(); }
+};
+
+async function applyExternal(mode,key,message) {
+  if (modsPending || !playOptions || gameRunning) return;
+  modsPending = true;
+  modsError = "";
+  renderMods();
+  try {
+    await invoke("select_play_save",{mode,key});
+    await syncPlay();
+    toast(message);
+  } catch(e) { modsError = launcherError(e); }
+  finally { modsPending=false;renderMods(); }
+}
+
+$("play-external").onclick = async () => {
+  if (modsPending || !playOptions?.can_pick_external || gameRunning) return;
+  try {
+    const key = await invoke("pick_folder");
+    if (!key) return;
+    const confirmed = await confirmAction(
+      "Changer de dossier Data ?",
+      `<p>${escapeHtml(key)}</p><p>Le prochain lancement utilisera ce dossier. La partie et les réglages actuels ne sont pas modifiés.</p>`,
+      "Utiliser ce dossier"
+    );
+    if (confirmed) await applyExternal("external",key,"Dossier Data sélectionné pour le prochain lancement.");
+  } catch(e) { modsError = launcherError(e); renderMods(); }
+};
+
+$("play-restore").onclick = async () => {
+  if (modsPending || !playOptions?.external || gameRunning) return;
+  try {
+    const confirmed = await confirmAction(
+      "Restaurer le dossier Data ?",
+      "<p>Le dossier précédent sera utilisé au prochain lancement. Les sauvegardes ne sont pas fusionnées.</p>",
+      "Restaurer"
+    );
+    if (confirmed) await applyExternal("restore-data","","Dossier Data précédent restauré.");
+  } catch(e) { modsError = launcherError(e); renderMods(); }
 };

@@ -281,7 +281,7 @@ function renderTrophies() {
       return `<div class="completion-section"><h3>${escapeHtml(section)}</h3>${lines}</div>`;
     }).join("");
   }
-  $("trophies-note").textContent = `${view.message} Détection locale de 19 objectifs sur 55, dont 6 déduits des statistiques. Les récompenses anonymes restent indéterminées. Catalogue Save Garage (GPL-3.0), PSNProfiles et GamesRadar. Visuels Exophase. Sauvegardes en lecture seule.`;
+  $("trophies-note").textContent = `${view.message} Mzz Vice 1.1 · Ctrl + Maj + F8 en jeu pour tester le bandeau sans obtenir de trophée. Détection locale de 19 objectifs sur 55, dont 6 déduits des statistiques. Les récompenses anonymes restent indéterminées. Catalogue Save Garage (GPL-3.0), PSNProfiles et GamesRadar. Visuels Exophase. Sauvegardes en lecture seule.`;
 }
 
 let storyChapter = null;

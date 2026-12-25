@@ -115,7 +115,8 @@ pub fn route(root: &Path, exe: &str, data: &mut String) -> Result<(), String> {
     }
     let base = root.join("runtime-state").join(id);
     if let Some(folder) = selection::selected(&base)? {
-        *data = base.join(folder).display().to_string();
+        // An external folder was independently validated and pinned via Data.
+        *data = if Path::new(&folder).is_absolute() { folder } else {base.join(folder).display().to_string()};
         return Ok(());
     }
     let main = base.join("data");

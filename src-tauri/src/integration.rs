@@ -336,9 +336,14 @@ pub fn runtime_preflight(settings: Settings) -> Result<RuntimePreflight, String>
     Ok(result)
 }
 
+#[cfg(test)]
 fn incomplete_library(active: bool, version: &str, cache: &Path, data: &Path, root: &Path) -> Result<bool, String> {
+    check_library(active,version,cache,data,root,false)
+}
+
+fn check_library(active: bool, version: &str, cache: &Path, data: &Path, root: &Path, external:bool) -> Result<bool, String> {
     let error = || format!("Bibliothèque ou sauvegardes introuvables pour {version}.");
-    if !cache.starts_with(root) || !data.starts_with(root) {
+    if !cache.starts_with(root) || !(data.starts_with(root) || external) {
         return Err(error());
     }
     if cache.is_dir() && data.join("7952987A/saves").is_dir() {
@@ -372,7 +377,10 @@ fn library_preflight(settings: &Settings) -> Result<serde_json::Value, String> {
         let profile = crate::larp::profile_snapshot(&paths.data_root, &launch)?;
         let cache = Path::new(&profile.cache_dir);
         let data = Path::new(&profile.data_dir);
-        if incomplete_library(record.active, &record.version, cache, data, &paths.data_root)? {
+        let external = record.id=="mzz-vodka-092-lite1"
+            && !data.starts_with(&paths.data_root)
+            && crate::mods_manager::selection::approved_external(&paths.data_root,data);
+        if check_library(record.active, &record.version, cache, data, &paths.data_root,external)? {
             skipped.push(serde_json::json!({
                 "version": record.version,
                 "renderer": exe,
