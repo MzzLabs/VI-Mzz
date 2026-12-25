@@ -613,6 +613,88 @@ fn progress_for(
     Some((value, need, line.unit.clone(), complete_condition))
 }
 
+/// One profile award: the identifier the save stores, the catalogue trophy it
+/// belongs to, and whether that correspondence is proven by data the save also
+/// records (chapters, completed missions, counters) rather than by the
+/// catalogue order alone.
+struct AwardEntry {
+    id: u32,
+    trophy: &'static str,
+    proven: bool,
+}
+
+/// The explicit award table. The save stores unnamed ids: this table is the
+/// only place the correspondence lives, so it is written out, reviewed and
+/// tested here. The thirteen `proven` entries are anchored by independent
+/// data: the story and mission trophies whose flags match the chapter and
+/// mission progression of the saves, and `whip_it_good`, whose counter the
+/// save carries. The other entries follow the catalogue order and stay
+/// unresolved until external evidence confirms them — no trophy is attributed
+/// on the order alone.
+const AWARD_MAP: [AwardEntry; 54] = [
+    AwardEntry { id: 0xaf85_0e8d, trophy: "just_like_paradise", proven: true },
+    AwardEntry { id: 0xbd49_aa16, trophy: "paradise_lost", proven: true },
+    AwardEntry { id: 0x2125_7204, trophy: "tits_ass_drug_money", proven: true },
+    AwardEntry { id: 0x13a0_d6fb, trophy: "vice_city_baby", proven: true },
+    AwardEntry { id: 0x45cb_3b4f, trophy: "top_of_the_world_ma", proven: true },
+    AwardEntry { id: 0x3639_9c2c, trophy: "you_gotta_know", proven: true },
+    AwardEntry { id: 0xd88d_e0da, trophy: "trust", proven: true },
+    AwardEntry { id: 0xcadb_4575, trophy: "break_the_bank", proven: true },
+    AwardEntry { id: 0xfd1b_a9f1, trophy: "family_matters", proven: true },
+    AwardEntry { id: 0x3c69_0b8e, trophy: "dwnfall", proven: true },
+    AwardEntry { id: 0x2241_d73c, trophy: "hi_jacked", proven: true },
+    AwardEntry { id: 0xcabd_2838, trophy: "snow_storm", proven: true },
+    AwardEntry { id: 0x8b8e_2c87, trophy: "a_long_road", proven: false },
+    AwardEntry { id: 0xbf71_9465, trophy: "cunning_stunts", proven: false },
+    AwardEntry { id: 0x2778_e472, trophy: "master_of_none", proven: false },
+    AwardEntry { id: 0x1588_4091, trophy: "the_shootist", proven: false },
+    AwardEntry { id: 0x62eb_db5b, trophy: "top_fun", proven: false },
+    AwardEntry { id: 0xf925_07cb, trophy: "earn_cash_not_kudos", proven: false },
+    AwardEntry { id: 0x44ae_9ee1, trophy: "baited_my_tackle", proven: false },
+    AwardEntry { id: 0x71df_7942, trophy: "stick_fiddler", proven: false },
+    AwardEntry { id: 0xd6a0_1a0d, trophy: "road_to_rehabilitation", proven: false },
+    AwardEntry { id: 0x0918_fefe, trophy: "this_was_no_boat_accident", proven: false },
+    AwardEntry { id: 0xea51_c170, trophy: "the_lone_rider", proven: false },
+    AwardEntry { id: 0x69dc_408b, trophy: "strangers_and_freaks", proven: false },
+    AwardEntry { id: 0x9c98_25fe, trophy: "supply_and_demand", proven: false },
+    AwardEntry { id: 0x8dff_08cc, trophy: "spin_on_this", proven: false },
+    AwardEntry { id: 0x8450_c383, trophy: "positive_mental_attitude", proven: false },
+    AwardEntry { id: 0xcbe6_d2ae, trophy: "fair_game", proven: false },
+    AwardEntry { id: 0x6a1d_0f1c, trophy: "dont_touch_my_deck", proven: false },
+    AwardEntry { id: 0xad79_95d4, trophy: "you_wainker", proven: false },
+    AwardEntry { id: 0xdda8_7631, trophy: "one_last_thing", proven: false },
+    AwardEntry { id: 0xdcaa_0171, trophy: "hot_together", proven: false },
+    AwardEntry { id: 0x4be1_dfe3, trophy: "retail_therapy", proven: false },
+    AwardEntry { id: 0x39c8_3bb0, trophy: "whip_it_good", proven: true },
+    AwardEntry { id: 0xb56d_32f8, trophy: "gunslinger", proven: false },
+    AwardEntry { id: 0xa373_0f04, trophy: "catch_me_if_you_can", proven: false },
+    AwardEntry { id: 0x12ea_6df1, trophy: "challenging_tank", proven: false },
+    AwardEntry { id: 0x008a_c932, trophy: "sneakthief", proven: false },
+    AwardEntry { id: 0x5c81_8122, trophy: "maximum_withdrawal", proven: false },
+    AwardEntry { id: 0xca20_5c52, trophy: "a_classic_blitz_play", proven: false },
+    AwardEntry { id: 0x713a_950b, trophy: "the_goodtime_state", proven: false },
+    AwardEntry { id: 0xaa5d_8750, trophy: "pest_control", proven: false },
+    AwardEntry { id: 0xb867_2363, trophy: "in_the_beginning", proven: false },
+    AwardEntry { id: 0xd500_5c95, trophy: "capital_offense", proven: false },
+    AwardEntry { id: 0xe2c2_f81a, trophy: "lets_go_bowling", proven: false },
+    AwardEntry { id: 0xd51b_5cc7, trophy: "personal_best", proven: false },
+    AwardEntry { id: 0xe37d_f98c, trophy: "actions_speak_louder", proven: false },
+    AwardEntry { id: 0xf13a_1508, trophy: "bad_luck_i_guess", proven: false },
+    AwardEntry { id: 0x01f9_b687, trophy: "the_truth_is_out_there", proven: false },
+    AwardEntry { id: 0x37bc_a20c, trophy: "ten_pin", proven: false },
+    AwardEntry { id: 0xbf08_95b1, trophy: "dime_on_the_dollar", proven: false },
+    AwardEntry { id: 0x04a5_a0ce, trophy: "treat_yo_self", proven: false },
+    AwardEntry { id: 0x72cd_fd39, trophy: "little_boxes", proven: false },
+    AwardEntry { id: 0x25e8_6353, trophy: "on_the_spot", proven: false },
+];
+
+/// The save's flag for one trophy, with the confidence of the correspondence.
+fn award_for(trophy: &str, records: &[(u32, bool)]) -> Option<(bool, bool)> {
+    let entry = AWARD_MAP.iter().find(|entry| entry.trophy == trophy)?;
+    let (_, done) = records.iter().find(|(id, _)| *id == entry.id)?;
+    Some((*done, entry.proven))
+}
+
 /// The catalogue's verification plan for one save. The saved registry always
 /// wins: a trophy once detected stays obtained, even on an older save. When
 /// the JSAV awards are readable they are the authority for the negative
@@ -642,6 +724,7 @@ fn evaluate(
             rows.push(row_from_registry(trophy, entry));
             continue;
         }
+        let award = details.and_then(|data| award_for(&trophy.id, &data.awards));
         let mut row = TrophyRow {
             id: trophy.id.clone(),
             name: trophy.name.clone(),
@@ -658,6 +741,27 @@ fn evaluate(
             reason: None,
             evidence: None,
         };
+        if let Some((done, proven)) = award {
+            if proven {
+                row.state = if done { "obtained" } else { "locked" }.into();
+                row.evidence = Some(
+                    if done {
+                        "Récompense de profil active dans la sauvegarde : drapeau lu directement."
+                    } else {
+                        "Récompense de profil inactive dans la sauvegarde."
+                    }
+                    .into(),
+                );
+                rows.push(row);
+                continue;
+            }
+            if done {
+                row.reason = Some(
+                    "Récompense active dans la sauvegarde, mais correspondance non confirmée : aucun trophée n’est annoncé."
+                        .into(),
+                );
+            }
+        }
         match trophy.verify.as_str() {
             "platinum" => {
                 if details.is_some() || awards_read {
@@ -754,7 +858,7 @@ fn evaluate(
                 if awards_read {
                     row.state = if conservative_locked { "locked" } else { "unknown" }.into();
                 }
-                if row.state == "unknown" {
+                if row.state == "unknown" && row.reason.is_none() {
                     row.reason = Some(
                         trophy
                             .reason
@@ -1452,6 +1556,47 @@ mod tests {
         assert_eq!(counts.obtained, 1);
         assert_eq!(counts.unknown, 0);
         assert_eq!(counts.partial, 4);
+    }
+
+    #[test]
+    fn a_proven_award_flag_proves_or_locks_its_trophy() {
+        let save = slot("Poids lourd", 40.0, 1);
+        let mut details = crate::save_reader::DetailedData::default();
+        details.detailed = true;
+        details.awards_total = Some(54);
+        details.awards_done = Some(2);
+        details.awards = vec![
+            (0xaf85_0e8d, true),
+            (0xbd49_aa16, false),
+            (0xea51_c170, true),
+        ];
+        let (rows, _) = evaluate(&save, &Registry::default(), Some(&details));
+        let row = |id: &str| rows.iter().find(|row| row.id == id).unwrap();
+        assert_eq!(row("just_like_paradise").state, "obtained");
+        assert_eq!(row("paradise_lost").state, "locked");
+        // An order-only correspondence stays unresolved, even when its flag is active.
+        assert_eq!(row("the_lone_rider").state, "unknown");
+        assert!(row("the_lone_rider")
+            .reason
+            .as_deref()
+            .unwrap_or("")
+            .contains("non confirmée"));
+    }
+
+    #[test]
+    fn the_award_table_covers_every_catalogue_trophy_once() {
+        let expected: std::collections::BTreeSet<&str> = catalog()
+            .trophies
+            .iter()
+            .filter(|trophy| trophy.grade != "platinum")
+            .map(|trophy| trophy.id.as_str())
+            .collect();
+        let mapped: std::collections::BTreeSet<&str> =
+            AWARD_MAP.iter().map(|entry| entry.trophy).collect();
+        assert_eq!(expected, mapped);
+        let ids: std::collections::BTreeSet<u32> = AWARD_MAP.iter().map(|entry| entry.id).collect();
+        assert_eq!(ids.len(), 54);
+        assert_eq!(AWARD_MAP.iter().filter(|entry| entry.proven).count(), 13);
     }
 
     #[test]

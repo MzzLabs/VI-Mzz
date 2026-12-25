@@ -1,10 +1,10 @@
-# VI Mzz Launcher 1.1.69
+# VI Mzz Launcher 2.0.0
 
 Launcher Windows x64 de MzzLabs pour les runtimes Mzz Vice, les profils graphiques, les données de jeu, les mods, les succès et les mises à jour signées.
 
-**Projet expérimental d’optimisation associé à Mzz Vice, préparé pour RTX 3060 et CPU 6 cœurs/12 threads, avec la Ryzen 5 5500 comme configuration de référence.** Le launcher expose les politiques et les mesures du runtime ; il ne garantit aucun gain de FPS.
+**Mzz Vice 2.0 repose sur Larp More Better 0.8.1, utilisé sans modification du moteur.** Le launcher expose les politiques et les mesures du runtime ; il ne garantit aucun gain de FPS.
 
-> **Statut au 25 décembre 2026 :** le code 1.1.69 est compilé et vérifié hors jeu. La validation en jeu est en cours. **La dernière release publique reste la 1.1.56** ; aucune release 1.1.69 n’est publiée et la chaîne de mise à jour automatique vers 1.1.69 n’est pas validée.
+> **Statut au 25 décembre 2026 :** le code 2.0.0 est compilé, testé (160 tests Release) et installé hors jeu. La validation en jeu est en cours. **La dernière release publique reste la 1.1.56** ; aucune release 2.0.0 n’est publiée et la chaîne de mise à jour automatique n’est pas validée.
 
 ## Aperçu de l’interface
 
@@ -32,32 +32,32 @@ Les captures ci-dessous ont été prises sur la version 1.1.69 puis recadrées p
 
 Le guide complet est dans [docs/FONCTIONNALITES.md](docs/FONCTIONNALITES.md).
 
-## Nouveautés Vice 1.1
+## Nouveautés Mzz Vice 2.0
 
-- Protocole de trophées lié aux **versions de sauvegarde commitées**, avec baseline silencieuse, prévention des doublons, reçus locaux bornés et preview explicite **Ctrl+Maj+F8**.
-- Worker headless du launcher et overlay natif du runtime, sans WebView dans le worker ni polling des sauvegardes.
-- Sélection ou restauration d’un **dossier Data externe** local, indépendant et revérifié, sans fusion des sauvegardes.
-- Préflight des runtimes incomplets : un runtime actif incomplet est refusé ; les anciennes archives inactives sont listées séparément.
-- Installation documentée dans l’ordre **launcher puis runtime**, avec backup et rollback.
+- **Base Larp More Better 0.8.1** : famille `larp`, manifeste vérifié, cache `v080-a`, session native et preload documentés.
+- **Trophées lus dans la sauvegarde** : les 54 drapeaux de récompenses de profil sont décodés ; les 13 correspondances prouvées sont attribuées directement, les 41 autres restent explicitement non résolues — aucun faux succès, platine seulement si les 54 sont prouvés.
+- **Synchronisation `lmb.toml`** : la section `[overrides]` est alignée sur le profil de lancement, les clés inconnues et les fins de ligne sont préservées.
+- **Profil « Mzz FG x2 »** : Frame Generation ×2 via MFG Unlocker 1.7.3, en plus du profil de référence FG off.
+- **Aucune modification du moteur** : le comportement d’origine de Larp More Better est conservé (shaders, ray tracing, streaming, textures, ombres, reflets).
 
-Détails : [docs/vice-1.1-trophies.md](docs/vice-1.1-trophies.md).
+Détails : [Intégration 2.0](docs/vice-2.0-lmb.md) et [Frame Generation ×2](docs/vice-2.0-mfg-fgx2.md).
 
 ## Optimisation : fait, en cours et prévu
 
 | État | Travaux côté launcher et runtime connecté |
 |---|---|
-| **Fait et vérifié hors jeu** | Launcher 1.1.69, gestion des runtimes/profils/caches, worker de trophées, dossier Data externe, préflight, backup et rollback. |
-| **En cours** | Validation manuelle associée à la session RTX 3060 / Ryzen 5 5500 : trophées, sauvegarde, mods, affichage, FPS natifs et frametimes. |
-| **Prévu** | Exposer les résultats mesurés, ajuster les profils à partir des rapports `mzz_stream`, traiter les sujets mods/reflets/streaming, corriger la portabilité des chemins et tester la chaîne de mise à jour avant toute release. |
+| **Fait et vérifié hors jeu** | Launcher 2.0.0, runtime Mzz Vice 2.0 (Larp More Better 0.8.1), profils, caches, trophées, dossier Data externe, préflight, backup et rollback. |
+| **En cours** | Validation manuelle associée à la session RTX 3060 / Ryzen 5 5500 : compilation des pipelines, sauvegarde, FPS natifs, FG ×2, stabilité. |
+| **Prévu** | Exposer les résultats mesurés, ajuster les profils à partir des rapports du moteur, traiter les sujets mods/reflets/streaming et tester la chaîne de mise à jour avant toute release. |
 
 ## Mises à jour
 
 Le launcher consulte le manifeste stable signé, puis peut utiliser la release GitHub publique. Tout artefact doit avoir un **SHA-256 et une signature valides** ; le remplacement de l’application est délégué à l’installateur NSIS après action explicite de l’utilisateur.
 
-- Manifeste public actuel : **1.1.56**, conservé lors de la fusion de cette branche.
-- Version du code dans cette branche : **1.1.69**.
+- Manifeste public actuel : **1.1.56**, conservé.
+- Version du code dans cette branche : **2.0.0**.
 - Catalogue `updates/runtimes.json` : **vide** ; aucun runtime n’est proposé automatiquement par ce catalogue.
-- Publier du code ou fusionner une PR ne publie pas une release et ne doit pas modifier le manifeste vers 1.1.69.
+- Publier du code ou fusionner une PR ne publie pas une release et ne doit pas modifier le manifeste vers 2.0.0.
 
 Voir [docs/mises-a-jour.md](docs/mises-a-jour.md) pour le fonctionnement et le protocole de test restant.
 
@@ -77,6 +77,8 @@ Vérifier également la syntaxe des scripts UI depuis la racine avec `Get-ChildI
 
 - [Toutes les fonctionnalités](docs/FONCTIONNALITES.md)
 - [Installation Windows](docs/installation-windows.md)
+- [Intégration Mzz Vice 2.0](docs/vice-2.0-lmb.md)
+- [Frame Generation ×2](docs/vice-2.0-mfg-fgx2.md)
 - [Trophées Vice 1.1](docs/vice-1.1-trophies.md)
 - [Mises à jour signées](docs/mises-a-jour.md)
 - [Politique de version](docs/VERSIONING.md)
@@ -87,8 +89,8 @@ Vérifier également la syntaxe des scripts UI depuis la racine avec `Get-ChildI
 
 ## Crédits et licence
 
-**GPL-3.0-or-later.** Le launcher est un développement MzzLabs évoluant depuis la génération 0.6.x. **Mzz Vice 1.1 est une reprise indépendante du code VODKA 0.9.2, maintenue par MzzLabs. Les crédits et notices des projets d’origine sont conservés dans la documentation.** VODKA est crédité à skuza et ses contributeurs ; les bases larp/VIctory/Darner et les autres projets intégrés sont crédités dans le dépôt du runtime.
+**GPL-3.0-or-later.** Le launcher est un développement MzzLabs évoluant depuis la génération 0.6.x. **Mzz Vice 2.0 repose sur Larp More Better 0.8.1, distribué sous GPL-3.0-or-later et utilisé sans modification ; ses crédits et notices sont conservés dans `bin/legal` du paquet runtime et dans le dépôt du runtime.**
 
-Le catalogue de trophées et le journal citent **Save Garage**, PSNProfiles et GamesRadar. Le catalogue communautaire utilise **PortWatch VI**. Les mods connectés sont crédités dans [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) : Spotify Radio, ViceGarage, ViceGaragePics, Kerosene, Chainsaw, Homestead, Leonida Exchange, Companion Pets et VISE. Tauri et les dépendances Rust conservent leurs licences.
+Le catalogue de trophées et le journal citent **Save Garage**, PSNProfiles et GamesRadar. Le catalogue communautaire utilise **PortWatch VI**. Les mods connectés sont crédités dans [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) : Spotify Radio, ViceGarage, ViceGaragePics, Kerosene, Chainsaw, Homestead, Leonida Exchange, Companion Pets et VISE. Le MFG Unlocker 1.7.3 est crédité à dashdogy (MIT). Tauri et les dépendances Rust conservent leurs licences.
 
 Grand Theft Auto et les marques associées appartiennent à leurs propriétaires. Ce projet est indépendant et n’est affilié ni à Rockstar Games ni à Take-Two Interactive. Aucune installation du jeu, sauvegarde, cache ou clé privée n’est incluse. Les captures documentaires sont limitées à l’interface et aux éléments graphiques qu’elle affiche.

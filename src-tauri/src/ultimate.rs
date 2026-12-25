@@ -202,6 +202,8 @@ pub fn ultimate_view(app: tauri::AppHandle, slot: Option<String>) -> Result<View
 // Recognition still comes exclusively from the running engine's replies.
 pub(crate) const VICE_110: &str = "da29561165dc6fa0d9455c6fb06e5c7a77504cb326db1a993e58ad9113ebe7de";
 pub(crate) const VICE_100: &str = "4e5333276a570f8cd5b3c8e4327bbc3e4274b4c8406a872b52145456d7d7d73c";
+/// Larp More Better 0.8.1 renderer: the verified binary of the new base.
+pub(crate) const LMB_081: &str = "b5c223483973cadf346830588501bda7d236e008aa8fbc70b55db7ea39efda3d";
 const LITE1_092: &str = "b7558071e9a5133545506eb84fc66a1997668d3c36dfd7be6c27724af44fb006";
 const LITE1_091: &str = "ecf2acf6eb1c3f6a4121749d15306423b6a885d689cb98d5dea162f8bc3cf243";
 const LITE1_090: &str = "f942c533f4ead9c04112cb18e6a5b0d05ede6d72d875f9865d1f9feb72f4cd53";

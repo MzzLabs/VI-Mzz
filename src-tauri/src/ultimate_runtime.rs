@@ -34,6 +34,7 @@ pub(crate) fn version(sha: &str) -> Option<&'static str> {
     match sha {
         VODKA_071 => Some("VODKA 0.7.1"),
         crate::larp::MZZ_VODKA_REV1_SHA => Some("Mzz Vodka Fix 0.6.3 rev.1"),
+        crate::ultimate::LMB_081 => Some("Larp More Better 0.8.1"),
         _ => None,
     }
 }

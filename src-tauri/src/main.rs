@@ -6618,3 +6618,4 @@ fn main() {
         .run(tauri::generate_context!())
         .expect("error while running VI Mzz Launcher");
 }
+
