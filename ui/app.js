@@ -1368,7 +1368,8 @@ async function launchGame(background = false) {
     toast("Jeu lancé. Le launcher reste ouvert pendant la session.");
     if (background && appWindow) await appWindow.hide();
   } catch (error) {
-    toast(`Erreur : ${error.message}`);
+    const message = typeof error === "string" ? error : error?.message ?? "inconnue";
+    toast(`Erreur : ${message}`);
     if (appWindow) { try { await appWindow.show(); await appWindow.setFocus(); } catch {} }
   } finally {
     busy = false;
