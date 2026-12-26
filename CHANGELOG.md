@@ -1,3 +1,7 @@
+# 2.1.3
+
+Même fonctionnement que la 2.1.2. Seuls le numéro et les notes changent pour vérifier la distribution par le canal stable. Le runtime reste en 2.1.
+
 # 2.1.2
 
 - Raccourci Windows et bouton Jouer synchronisés sur la sélection enregistrée.
