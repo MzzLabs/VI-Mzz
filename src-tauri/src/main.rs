@@ -45,6 +45,8 @@ mod save_reader;
 mod save_progress;
 mod trophies;
 mod mzz_trophies;
+mod moonshot;
+mod progress;
 mod ultimate;
 mod ultimate_runtime;
 mod preflight;
@@ -104,6 +106,7 @@ struct Settings {
     /// Display the game window is moved to at launch (`\\.\DISPLAY1`), empty:
     /// the primary display.
     monitor: String,
+    monitor_device: String,
     /// Interface language, "fr" or "en". Never sent to the game.
     language: String,
     /// Future background slideshow: "0" off, "1" on. One image today.
@@ -149,6 +152,7 @@ impl Default for Settings {
             // The reference profile keeps whole textures, as the AB runtime does.
             held_levels: "0".into(),
             monitor: String::new(),
+            monitor_device: String::new(),
             language: "fr".into(),
             bg_animation: "0".into(),
             bg_interval: "30".into(),
@@ -470,7 +474,7 @@ fn game_status() -> GameStatus {
         running: !pids.is_empty(),
         pid: pids.first().copied(),
         error: integration::last_launch_error(),
-        edition: ultimate_runtime::status(&local_root(), &settings.runtime_sha, darner::selected(&settings)),
+        edition: ultimate_runtime::status(&local_root(), moonshot::edition_key(&settings), darner::selected(&settings)),
         monitor,
     }
 }
@@ -478,7 +482,7 @@ fn game_status() -> GameStatus {
 #[tauri::command(async)]
 fn edition_status() -> ultimate_runtime::Status {
     let settings = load_settings();
-    ultimate_runtime::status(&local_root(), &settings.runtime_sha, darner::selected(&settings))
+    ultimate_runtime::status(&local_root(), moonshot::edition_key(&settings), darner::selected(&settings))
 }
 
 #[cfg(windows)]
@@ -720,6 +724,9 @@ fn explicit_display_never_falls_back_to_primary() {
     assert_eq!(checked_display("", |_| None).unwrap(), "");
 }
 
+fn moonshot_display(settings: &Settings) -> String {
+    monitors::resolve(&settings.monitor, &settings.monitor_device, &monitors::list())
+}
 fn runtime_monitor_override(settings: &Settings, profile: &larp::Profile) -> Option<String> {
     if launcher_display(settings) { return None; }
     let text = fs::read_to_string(runtime_monitor_path(settings, profile)?).ok()?;
@@ -878,6 +885,9 @@ fn data_root(settings: &Settings) -> PathBuf {
 /// managed package). Backup, restore and progress must read that tree, not
 /// the historical `data` folder left by Darner.
 fn save_data_dir(settings: &Settings) -> PathBuf {
+    if progress::managed(&local_root(),settings) {
+        return progress::active(&local_root()).unwrap_or_else(|_| progress::base(&local_root()).join("missing-selection"));
+    }
     if larp::selected(settings) {
         if let Ok(profile) = larp::profile_snapshot(&local_root(), settings) {
             if !profile.data_dir.trim().is_empty() {
@@ -1001,7 +1011,7 @@ data_dir = {}
     updated.runtime_sha = actual_sha;
     updated.profile = "stable".into();
     save_settings_file(&updated)?;
-    let _ = create_desktop_shortcut(updated.clone());
+    let _ = create_desktop_shortcut();
     Ok(target_exe)
 }
 
@@ -1511,6 +1521,11 @@ fn load_settings() -> Settings {
         }
     }
     integration::resolve_portable(&mut settings);
+    if moonshot::selected(&settings) && !settings.monitor_device.is_empty() {
+        if let Some(id) = monitors::find_device(&settings.monitor_device) {
+            settings.monitor = id;
+        }
+    }
     settings.schema_version = SCHEMA_VERSION;
     settings
 }
@@ -2435,11 +2450,6 @@ fn trophies_view(app: tauri::AppHandle, slot: Option<String>) -> Result<trophies
 }
 
 fn trophies_data_dir(settings: &Settings) -> PathBuf {
-    if larp::selected(settings) {
-        if let Ok(profile) = larp::profile_snapshot(&local_root(), settings) {
-            return PathBuf::from(profile.data_dir);
-        }
-    }
     save_data_dir(settings)
 }
 
@@ -2685,6 +2695,13 @@ fn save_settings(settings: Settings, register_runtime: Option<bool>, edited_fiel
     let _guard = integration::TASK.lock().map_err(|e| e.to_string())?;
     let old = load_settings();
     let mut settings = settings;
+    // The dedicated monitor picker owns the selection, including while disconnected.
+    if moonshot::selected(&old) && settings.runtime_path == old.runtime_path {
+        settings.monitor = old.monitor.clone();
+        settings.monitor_device = if old.monitor_device.is_empty() {
+            monitors::device_for(&old.monitor)
+        } else { old.monitor_device.clone() };
+    }
     if larp::selected(&settings) {
         return save_larp_settings(settings, old);
     }
@@ -3227,6 +3244,7 @@ fn set_preference(field: String, value: String) -> Result<AppState, String> {
                 lines.push(format!("monitor={value}"));
                 atomic_write(&path, format!("{}\n", lines.join("\n")).as_bytes())?;
             }
+            settings.monitor_device = monitors::device_for(&value);
             settings.monitor = value;
         }
         "bg_animation" => {
@@ -5028,7 +5046,13 @@ fn launch_preview(settings: Settings) -> Result<LaunchPreview, String> {
         let executable = Path::new(&settings.runtime_path);
         let manifest = runtime_manager::verify_launch(&app_paths(), executable, &runtime.sha256)?;
         let args = larp::play_args(&settings, Path::new(&game.exe), &profile);
-        let mut env = larp::env(&settings, &profile);
+        let mut env = if moonshot::selected(&settings) {
+            let mut preview = larp::renderer_command(&settings, &profile);
+            moonshot::configure(&mut preview, executable, Path::new(&game.exe), &profile)?;
+            ultimate::configure_moonshot(&mut preview, &local_root(), manifest.as_ref())?;
+            preview.env("LARP_MONITOR", moonshot_display(&settings));
+            preview.get_envs().filter_map(|(k,v)|Some((k.to_str()?.to_owned(),v?.to_str()?.to_owned()))).collect()
+        } else { larp::env(&settings, &profile) };
         if manifest.is_some_and(|entry| entry.native_monitor_sync) {
             env.push(("MZZ_MONITOR".into(), monitor_environment(&settings.monitor)));
         }
@@ -5177,7 +5201,17 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
         logs.join(format!("runtime-{stamp}.log"))
     };
     let mut log = fs::File::create(&log_path).map_err(|error| error.to_string())?;
-    ultimate_runtime::mark(&mut log, &runtime.sha256).map_err(|error| error.to_string())?;
+    let edition_key = if manifest.as_ref().is_some_and(moonshot::is_compat) {
+        moonshot::COMPAT_DLL
+    } else { runtime.sha256.as_str() };
+    ultimate_runtime::mark(&mut log, edition_key).map_err(|error| error.to_string())?;
+    #[cfg(windows)]
+    if manifest.is_some() {
+        if let Err(message) = nvidia_profile::sync_managed(exe) {
+            use std::io::Write as _;
+            let _ = writeln!(log, "NVIDIA: {message}");
+        }
+    }
     #[cfg(windows)]
     if let Ok(association) = nvidia_profile::inspect_selected(&settings) {
         if association.profile.is_none() {
@@ -5191,14 +5225,24 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     let log_err = log.try_clone().map_err(|error| error.to_string())?;
     let args = larp::play_args(&settings, Path::new(&game.exe), &profile);
     let mut cmd = larp::renderer_command(&settings, &profile);
-    ultimate::configure_lite1(&mut cmd, &root, &runtime.sha256)?;
+    let requested_packs = if moonshot::selected(&settings) {
+        moonshot::configure(&mut cmd, exe, Path::new(&game.exe), &profile)?;
+        // Native hitch recorder, separate per run. No synchronous debug logging.
+        cmd.env("LARP_FLIGHT_RECORDER", log_path.with_extension("flight.csv"));
+        ultimate::configure_moonshot(&mut cmd, &root, manifest.as_ref())?
+    } else {
+        ultimate::configure_lite1(&mut cmd, &root, &runtime.sha256)?;
+        None
+    };
     if larp::Kind::of(exe) == larp::Kind::Vodka {
         use std::io::Write as _;
         let _ = writeln!(log, "MZZ requested profile={:?} console={} rt={} streaming={}",
             settings.profile, profile.console, profile.rt, larp::streaming_summary(&cmd));
     }
     let native_monitor_sync = manifest.as_ref().is_some_and(|entry| entry.native_monitor_sync);
-    let monitor = if launcher_display(&settings) {
+    let monitor = if moonshot::selected(&settings) {
+        moonshot_display(&settings)
+    } else if launcher_display(&settings) {
         checked_display(&settings.monitor, monitor_preference)?
     } else if native_monitor_sync {
         let monitor = monitor_environment(&settings.monitor);
@@ -5309,17 +5353,25 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
             path: Path::new(&profile.data_dir).join("mzz-monitor.txt"),
         });
     }
-    ultimate_runtime::start(&root, log_path.clone(), stamp, pid, &runtime.sha256, identity.as_deref());
+    if moonshot::selected(&settings) || runtime.sha256.eq_ignore_ascii_case(ultimate::LMB_081) {
+        mzz_trophies::start_lmb(pid, root.clone(), PathBuf::from(&profile.data_dir));
+    }
+    ultimate_runtime::start(&root, log_path.clone(), stamp, pid, edition_key, identity.as_deref(), requested_packs);
     let receipt = serde_json::json!({
         "session": stamp.to_string(), "pid": pid, "renderer": exe, "sha256": runtime.sha256,
-        "runtime": identity, "args": args, "cwd": exe.parent(),
-        "cache": profile.cache_dir, "data": profile.data_dir, "monitor_requested": monitor, "log": log_path,
+        "edition_key": edition_key, "requested_packs": requested_packs,
+        "runtime": identity, "args": args, "cwd": cmd.get_current_dir(), "requested_profile": &profile,
+        "flight_recorder": cmd.get_envs().find_map(|(k, v)| (k == "LARP_FLIGHT_RECORDER").then_some(v?).and_then(|v| v.to_str())),
+        "config_sha256": moonshot::selected(&settings).then(|| hash_file(&exe.with_file_name("lmb.toml"))),
+        "cache": profile.cache_dir, "data": profile.data_dir, "monitor_preference": settings.monitor, "monitor_requested": monitor, "log": log_path,
         "nvidia": nvidia_profile::inspect_selected(&settings)
     });
     if let Ok(bytes) = serde_json::to_vec_pretty(&receipt) {
         let _ = atomic_write(&logs.join(format!("runtime-session-{stamp}.json")), &bytes);
     }
-    if !native_session && !native_monitor_sync {
+    if moonshot::selected(&settings) {
+        monitors::watch_startup(pid, &monitor, profile.display_mode == "borderless", log_path.with_extension("display.json"));
+    } else if !native_session && !native_monitor_sync {
         monitors::place_game_window(pid, &monitor);
     }
     integration::track_state(pid, logs.join(format!("session-{stamp}.state")));
@@ -5366,6 +5418,11 @@ fn launch_game_inner(settings: Settings, force_preload: bool) -> Result<(LaunchR
     }
     let exe = Path::new(&settings.runtime_path);
     let manifest = runtime_manager::verify_launch(&app_paths(), exe, &runtime.sha256)?;
+    if manifest.is_some() {
+        if let Err(message) = nvidia_profile::sync_managed(exe) {
+            eprintln!("NVIDIA: {message}");
+        }
+    }
     let native_darner = manifest.as_ref()
         .is_some_and(|entry| entry.launch_family == "darner" && entry.contract == 0);
     let root = data_root(&settings);
@@ -5468,8 +5525,11 @@ fn launch_game_inner(settings: Settings, force_preload: bool) -> Result<(LaunchR
 }
 
 #[tauri::command]
-fn launch_game(settings: Settings) -> Result<LaunchResult, String> {
+fn launch_game() -> Result<LaunchResult, String> {
     let _guard = integration::TASK.lock().map_err(|e| e.to_string())?;
+    // One snapshot after acquiring the launch lock, even on a second-instance shortcut.
+    let settings = load_settings();
+    if !settings.onboarding_done { return Err("Configurez le jeu dans le launcher.".into()); }
     if any_game_running() || preload_status().state == "running" {
         return Err("Un processus du launcher est déjà actif.".into());
     }
@@ -5608,7 +5668,8 @@ fn local_game_icon(settings: &Settings) -> Option<PathBuf> {
 }
 
 #[tauri::command]
-fn create_desktop_shortcut(settings: Settings) -> Result<shortcuts::ShortcutResult, String> {
+fn create_desktop_shortcut() -> Result<shortcuts::ShortcutResult, String> {
+    let settings = load_settings();
     let game = detect_game(&settings.game_dir);
     if !game.valid {
         return Err(game.message);
@@ -5731,12 +5792,7 @@ static MAIN_UI_READY: AtomicBool = AtomicBool::new(false);
 
 fn launch_from_shortcut(app: tauri::AppHandle) {
     std::thread::spawn(move || {
-        let settings = load_settings();
-        let result = if settings.onboarding_done {
-            launch_game(settings).map(|_| ())
-        } else {
-            Err("Configurez le jeu dans le launcher avant d’utiliser le raccourci.".into())
-        };
+        let result = launch_game().map(|_| ());
         if let Err(message) = result {
             if any_game_running() {
                 return;

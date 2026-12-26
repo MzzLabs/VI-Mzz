@@ -1,3 +1,11 @@
+# 2.1.2
+
+- Raccourci Windows et bouton Jouer synchronisés sur la sélection enregistrée.
+- MZZvice 2.1 sur LMB 0.9.0, partie principale ou copie indépendante, conservation du cache et des préférences.
+- Choix de la sortie vidéo et contrôle temporaire de la fenêtre native au démarrage.
+- Profil NVIDIA commun pour les moteurs vérifiés, avec conservation des associations existantes.
+- Contrôles hors jeu du canal stable et des signatures. Aucun changement de rendu du moteur.
+
 # 2.0.0
 
 - Prépare Mzz Vice 2.0 sur Larp More Better 0.8.1 : famille larp, profil LARP natif (LARP_DATA_DIR/LARP_CACHE_DIR) et surcouche lmb.toml alignée sur le profil sans écraser les clés inconnues.

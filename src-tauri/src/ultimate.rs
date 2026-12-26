@@ -157,13 +157,14 @@ pub fn ultimate_view(app: tauri::AppHandle, slot: Option<String>) -> Result<View
     let chapter = save.stats.chapter;
     let tracking = load_tracking(&root.join("ultimate-preferences.json"))?;
     let store_api = if ultimate_runtime::version(&settings.runtime_sha).is_some() { "offline_emulated" } else { "unverified" };
-    let edition = ultimate_runtime::status(&root, &settings.runtime_sha, crate::darner::selected(&settings));
+    let key = crate::moonshot::edition_key(&settings);
+    let edition = ultimate_runtime::status(&root, key, crate::darner::selected(&settings));
     let runtime_version = edition.version.clone();
     let marks = save.save.as_ref().and_then(|slot| tracking.acquisitions.get(&slot.sha256));
     Ok(View {
         detailed: save.stats.detailed,
         archived_preferences: tracking.lite1_packs,
-        lite1_packs: supports_packs(&settings.runtime_sha).then_some(tracking.lite1_packs),
+        lite1_packs: supports_packs(key).then_some(tracking.lite1_packs),
         slot: save.save.as_ref().map(|slot| slot.slot.clone()), slots: save.slots, chapter,
         mission: save.stats.mission,
         synced_unix: SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs(),
@@ -210,7 +211,30 @@ const LITE1_090: &str = "f942c533f4ead9c04112cb18e6a5b0d05ede6d72d875f9865d1f9fe
 const LITE1_081: &str = "7c93b472a37935636e38e6ccefae2d58a3529df576ffbeec600fc829d52b535d";
 
 fn supports_packs(sha: &str) -> bool {
-    [VICE_110, VICE_100, LMB_081, LITE1_092, LITE1_091, LITE1_081, LITE1_090].iter().any(|id| sha.eq_ignore_ascii_case(id))
+    [crate::moonshot::COMPAT_DLL, VICE_110, VICE_100, LMB_081, LITE1_092, LITE1_091, LITE1_081, LITE1_090].iter().any(|id| sha.eq_ignore_ascii_case(id))
+}
+
+pub(crate) fn configure_moonshot(
+    cmd: &mut std::process::Command, root: &Path,
+    manifest: Option<&crate::runtime_manager::RuntimeManifest>,
+) -> Result<Option<[bool; 2]>, String> {
+    cmd.env_remove("LARP_OWNED");
+    if !manifest.is_some_and(crate::moonshot::is_compat) {
+        return Ok(None);
+    }
+    let file = root.join("ultimate-preferences.json");
+    if !file.is_file() {
+        return Err("Préférences des packs introuvables. Vérifie la page Ultimate avant de jouer.".into());
+    }
+    let requested = load_tracking(&file)?.lite1_packs;
+    let previous = ultimate_runtime::prior_lmb_profile(root);
+    for (i, label) in ["Ultimate", "Vintage Vice"].iter().enumerate() {
+        if requested[i] && !previous[i] {
+            return Err(format!("Pack {label} non confirmé dans le profil 2.0. Démarrage interrompu pour protéger la progression."));
+        }
+    }
+    apply_packs(cmd, requested);
+    Ok(Some(requested))
 }
 
 pub(crate) fn configure_lite1(cmd: &mut std::process::Command, root: &Path, sha: &str) -> Result<(), String> {
@@ -218,6 +242,11 @@ pub(crate) fn configure_lite1(cmd: &mut std::process::Command, root: &Path, sha:
         return Ok(());
     }
     let options = load_tracking(&root.join("ultimate-preferences.json"))?.lite1_packs;
+    apply_packs(cmd, options);
+    Ok(())
+}
+
+fn apply_packs(cmd: &mut std::process::Command, options: [bool; 2]) {
     let ids = ultimate_runtime::PRODUCTS.into_iter().zip(options)
         .filter_map(|(id, enabled)| enabled.then_some(id)).collect::<Vec<_>>();
     if ids.is_empty() {
@@ -225,13 +254,12 @@ pub(crate) fn configure_lite1(cmd: &mut std::process::Command, root: &Path, sha:
     } else {
         cmd.env("LARP_OWNED", ids.join(","));
     }
-    Ok(())
 }
 
 #[tauri::command(async)]
 pub fn set_lite1_pack(pack: String, enabled: bool) -> Result<(), String> {
-    if !supports_packs(&crate::load_settings().runtime_sha) {
-        return Err("Sélectionne une version compatible de Vodka Lite 1 (0.8.1, 0.9.0, 0.9.1 ou 0.9.2).".into());
+    if !supports_packs(crate::moonshot::edition_key(&crate::load_settings())) {
+        return Err("Sélectionne une version compatible avec les packs dans Runtimes.".into());
     }
     let index = match pack.as_str() {
         "ultimate" => 0,
@@ -352,6 +380,45 @@ mod tests {
     }
 
     #[test]
+    fn moonshot_requested_packs_require_matching_install_and_previous_session() {
+        let root = std::env::temp_dir().join(format!("vice21-pack-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let mut m = crate::runtime_manager::RuntimeManifest {
+            build_id: "mzz-lmb-090".into(), sha256: crate::moonshot::SHA.into(), ..Default::default()
+        };
+        let mut cmd = std::process::Command::new("not-started");
+        cmd.env("LARP_OWNED", "ignored");
+        assert_eq!(configure_moonshot(&mut cmd, &root, Some(&m)).unwrap(), None);
+        let passed = |cmd: &std::process::Command| cmd.get_envs()
+            .find(|(k,_)| *k == "LARP_OWNED").and_then(|(_,v)| v).map(|s| s.to_string_lossy().to_string());
+        assert_eq!(passed(&cmd), None);
+        m.dependencies.insert("larp_runtime.dll".into(), crate::moonshot::COMPAT_DLL.into());
+        let file = root.join("ultimate-preferences.json");
+        let archive = root.join("edition-sessions.json");
+        let session = serde_json::json!({"id":"1","pid":4,"sha":LMB_081,"responses":[
+            {"state":"recognized","at":"2026-12-25T10:00:00Z"},
+            {"state":"recognized","at":"2026-12-25T10:00:01Z"}]});
+        let history = serde_json::json!({(LMB_081):{"verified":[session,session]}});
+        fs::write(&archive, history.to_string()).unwrap();
+        for (options, expected) in [
+            ([true,true], Some("9PN4LLBR8RCH,9PLVSSH8849X")),
+            ([false,false], None), ([true,false], Some("9PN4LLBR8RCH")),
+            ([false,true], Some("9PLVSSH8849X")),
+        ] {
+            fs::write(&file,serde_json::json!({"lite1_packs":options}).to_string()).unwrap();
+            assert_eq!(configure_moonshot(&mut cmd, &root, Some(&m)).unwrap(),Some(options));
+            assert_eq!(passed(&cmd).as_deref(),expected);
+        }
+        let mut denied = history;
+        denied[LMB_081]["verified"][1]["responses"][1]["state"] = "not_recognized".into();
+        fs::write(&archive,denied.to_string()).unwrap();
+        assert!(configure_moonshot(&mut cmd, &root, Some(&m)).is_err());
+        assert!(passed(&cmd).is_none());
+        fs::remove_file(archive).unwrap();
+        assert!(configure_moonshot(&mut cmd, &root, Some(&m)).is_err());
+        fs::remove_dir_all(&root).unwrap();
+    }
+    #[test]
     fn lite1_options_are_process_local_and_independent() {
         let root = std::env::temp_dir().join(format!("ultimate-options-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
@@ -367,7 +434,7 @@ mod tests {
             let mut cmd = std::process::Command::new("unused");
             configure_lite1(&mut cmd, &root, "other").unwrap();
             assert_eq!(cmd.get_envs().count(), 0);
-            for sha in [VICE_110, VICE_100, LITE1_092, LITE1_091, LITE1_081, LITE1_090, &LITE1_090.to_ascii_uppercase()] {
+            for sha in [LMB_081, VICE_110, VICE_100, LITE1_092, LITE1_091, LITE1_081, LITE1_090, &LITE1_090.to_ascii_uppercase()] {
                 let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
                 configure_lite1(&mut cmd, &root, sha).unwrap();
                 assert_eq!(cmd.get_envs().count(), 1);

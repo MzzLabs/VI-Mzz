@@ -1,5 +1,12 @@
 # Mods sur Mzz Vice 2.0 (Larp More Better)
 
+## MZZvice 2.1
+
+VISE est à côté de `larp.exe` dans le dossier du runtime. La page Mods reconnaît Spotify Radio dans `plugins`. Elle bascule uniquement entre `vi_radio.asi` et `vi_radio.asi.off` à l’arrêt. La sélection de partie reste indépendante. Le chargeur `xinput1_4.dll` est préservé. Les autres plugins ne sont pas qualifiés pour ce moteur.
+
+## Historique 2.0
+
+
 ## Deux voies
 
 | Type | Dossier | Chargé par |

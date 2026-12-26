@@ -8,6 +8,7 @@ use std::path::Path;
 pub struct Association {
     pub executable: String,
     pub profile: Option<String>,
+    pub common_profile: Option<String>,
     pub registered_application: Option<String>,
     pub specific_path: bool,
     /// An existing profile holding another `Grand Theft Auto VI.exe` path.
@@ -229,6 +230,7 @@ mod platform {
         let drs = Drs::open()?;
         let found = drs.application(&executable)?;
         Ok(Association {
+            common_profile: super::common(),
             specific_path: found.as_ref().is_some_and(|(_, name)| same_path(name, &executable)),
             profile: found.as_ref().map(|(profile, _)| drs.profile_name(*profile)).transpose()?,
             registered_application: found.map(|(_, app)| app),
@@ -316,6 +318,33 @@ pub fn runtime_nvidia_profile() -> Result<Association, String> {
     inspect_selected(&settings)
 }
 
+fn common_file() -> std::path::PathBuf {
+    crate::local_root().join("nvidia-common.txt")
+}
+
+fn common() -> Option<String> {
+    let name = std::fs::read_to_string(common_file()).ok()?.trim().to_owned();
+    (!name.is_empty() && !name.contains(['\n','\r'])).then_some(name)
+}
+
+// Only called after validation of the managed renderer and its digest.
+// Never replace a different application profile or change driver-wide settings.
+pub(crate) fn sync_managed(exe: &Path) -> Result<(), String> {
+    #[cfg(windows)]
+    if let Some(desired) = common() {
+        let current = platform::inspect(exe)?;
+        if let Some(actual) = current.profile {
+            if actual.eq_ignore_ascii_case(&desired) { return Ok(()); }
+            return Err(format!("Association NVIDIA préservée ({actual}), profil commun demandé ({desired})."));
+        }
+        let linked = platform::associate(exe, &desired)?;
+        if !linked.profile.is_some_and(|p| p.eq_ignore_ascii_case(&desired)) {
+            return Err("Association NVIDIA non confirmée.".into());
+        }
+    }
+    Ok(())
+}
+
 pub fn inspect_selected(settings: &crate::Settings) -> Result<Association, String> {
     #[cfg(windows)]
     {
@@ -343,7 +372,14 @@ pub fn runtime_associate_nvidia(profile: String) -> Result<Association, String> 
         return Err("Sélectionne un runtime importé et vérifié avant d’associer un profil.".into());
     }
     #[cfg(windows)]
-    { platform::associate(exe, profile.trim()) }
+    {
+        let mut linked = platform::associate(exe, profile.trim())?;
+        let name = linked.profile.as_deref().filter(|v| !v.trim().is_empty())
+            .ok_or("Association non confirmée par le pilote.")?;
+        crate::atomic_write(&common_file(), name.as_bytes())?;
+        linked.common_profile = Some(name.to_string());
+        Ok(linked)
+    }
     #[cfg(not(windows))]
     { let _ = profile; Err("NVIDIA DRS est disponible sous Windows.".into()) }
 }
@@ -378,7 +414,10 @@ pub fn runtime_detach_nvidia(profile: String, application: String) -> Result<Ass
     let dir = crate::app_paths().backups_dir.join("nvidia");
     std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
     let backup = dir.join(format!("drs-{}.txt", crate::launcher_state::now_iso().replace(':', "-")));
-    platform::detach(Path::new(&settings.runtime_path), &profile, &application, &backup)
+    let mut result = platform::detach(Path::new(&settings.runtime_path), &profile, &application, &backup)?;
+    crate::atomic_write(&common_file(), b"")?;
+    result.common_profile = None;
+    Ok(result)
 }
 
 #[cfg(not(windows))]

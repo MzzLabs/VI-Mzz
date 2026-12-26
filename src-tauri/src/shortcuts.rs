@@ -280,7 +280,7 @@ fn create_in(desktop: &Path, game_exe: &Path, runtime_exe: &Path, launcher_exe: 
     let workdir = launcher_dir;
     let description = "Lancer Grand Theft Auto VI avec le runtime sélectionné";
     let game_lnk = desktop.join("Grand Theft Auto VI.lnk");
-    let launcher_lnk = desktop.join("VI Mzz Launcher.lnk");
+    let mut launcher_lnk = desktop.join("VI Mzz Launcher.lnk");
 
     let initialized = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
     let should_uninitialize = initialized.is_ok()
@@ -292,6 +292,15 @@ fn create_in(desktop: &Path, game_exe: &Path, runtime_exe: &Path, launcher_exe: 
         // the other game shortcuts, never the launcher's own.
         remove_duplicate_game_shortcuts(desktop, launcher_exe, &game_lnk);
         save_link(target, arguments, workdir, game_icon, description, &game_lnk)?;
+        if desktop_dir().ok().as_deref() == Some(desktop) {
+            if let Some(public) = std::env::var_os("PUBLIC") {
+                let shared = PathBuf::from(public).join("Desktop/VI Mzz Launcher.lnk");
+                if read_shortcut(&shared).is_some_and(|(path,args)| args.is_empty() && same_shortcut_target(Path::new(&path),launcher_exe)) {
+                    launcher_lnk = shared;
+                    return Ok(());
+                }
+            }
+        }
         save_link(
             launcher_exe,
             "",

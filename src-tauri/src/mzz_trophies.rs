@@ -1,4 +1,11 @@
-//! Headless worker. Only the game owns the HUD. All I/O stays on this side of the pipe.
+//! Headless worker for Vice 1.x and external presentation for LMB.
+#[cfg(windows)]
+#[path="lmb_hud.rs"]
+mod lmb_hud;
+#[cfg(windows)]
+pub(crate) use lmb_hud::start_lmb;
+#[cfg(not(windows))]
+pub(crate) fn start_lmb(_:u32,_:std::path::PathBuf,_:std::path::PathBuf){}
 use crate::trophies;
 use std::{
     collections::HashSet,

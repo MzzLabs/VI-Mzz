@@ -1,6 +1,16 @@
-# Fonctionnalités de VI Mzz Launcher 1.1.69
+# Fonctionnalités de VI Mzz Launcher
 
-Cette page décrit le code de la branche 1.1.69. Elle ne transforme pas une fonction présente en une fonction validée en jeu. La validation manuelle de Vice 1.1 est en cours au 25 décembre 2026.
+## Bibliothèque Windows 2.1
+
+Le moteur actif décide des fonctionnalités disponibles. Pour MZZvice 2.1, le launcher suit les données de la partie choisie, gère Spotify Radio via VISE, demande les packs sélectionnés et présente séparément les résultats de la session et les acquisitions. Le choix du moniteur et le profil NVIDIA commun restent indépendants des réglages graphiques et des copies de progression.
+
+Nous voulons que le raccourci et la progression restent utilisables même si un moteur communautaire possède son propre configurateur. À terme, chaque intégration devra déclarer qui écrit les réglages, quelles données elle peut relire et quels mods elle accepte. Cette interopérabilité complète et les nouvelles notifications restent à étudier. Une entrée communautaire ne prouve aucune compatibilité.
+
+[Installer et choisir sa partie](installation-windows.md) · [Fonctions et limites LMB](vice-2.1-lmb.md)
+
+## Historique de la branche 1.1.69
+
+Les sections suivantes décrivent les anciens moteurs. Leurs fonctions ne sont pas toutes disponibles dans LMB.
 
 ## Accueil
 

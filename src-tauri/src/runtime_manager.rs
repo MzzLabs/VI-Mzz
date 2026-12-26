@@ -200,8 +200,9 @@ fn verify_dependencies(parent: &Path, manifest: &RuntimeManifest) -> Result<(), 
     for (relative, expected) in &manifest.dependencies {
         // The radio is managed by Mzz. Its disabled file must still match the manifest.
         let mut file = package_file(parent, Path::new(relative));
-        if lite_id(&manifest.build_id).is_some() && relative == "mods/vi_radio.asi" {
-            let off = package_file(parent, Path::new("mods/vi_radio.asi.off"));
+        if (lite_id(&manifest.build_id).is_some() && relative == "mods/vi_radio.asi")
+            || (manifest.build_id == "mzz-lmb-090" && relative == "plugins/vi_radio.asi") {
+            let off = package_file(parent, Path::new(&format!("{relative}.off")));
             if file.is_some() && off.is_some() { return Err("Deux versions de Spotify Radio détectées.".into()); }
             file = file.or(off);
         }
@@ -1204,6 +1205,22 @@ mod import_tests {
 #[cfg(test)]
 mod mods_radio_tests {
     use super::*;
+    #[test]
+    fn moonshot_radio_may_be_disabled_but_not_duplicated() {
+        let root = std::env::temp_dir().join(format!("mzz-lmb-radio-{}", std::process::id()));
+        fs::create_dir_all(root.join("plugins")).unwrap();
+        let radio = root.join("plugins/vi_radio.asi");
+        let off = root.join("plugins/vi_radio.asi.off");
+        fs::write(&radio, b"example").unwrap();
+        let mut m = RuntimeManifest { build_id: "mzz-lmb-090".into(), ..Default::default() };
+        m.dependencies.insert("plugins/vi_radio.asi".into(), crate::hash_file(&radio));
+        assert!(verify_dependencies(&root, &m).is_ok());
+        fs::rename(&radio, &off).unwrap();
+        assert!(verify_dependencies(&root, &m).is_ok());
+        fs::write(&radio, b"example").unwrap();
+        assert!(verify_dependencies(&root, &m).is_err());
+        fs::remove_dir_all(&root).unwrap();
+    }
     #[test]
     fn disabled_radio_still_requires_matching_hash() {
         let root=std::env::temp_dir().join(format!("mzz-radio-{}",std::process::id()));

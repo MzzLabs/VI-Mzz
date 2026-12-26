@@ -288,7 +288,13 @@ fn profile_files<'a>(root: &Path, settings: &'a Settings) -> impl Iterator<Item 
 }
 
 fn selected_named_profile(root: &Path, settings: &Settings, mut base: Profile) -> Result<Profile, String> {
-    crate::mods_manager::route(root, &settings.runtime_path, &mut base.data_dir)?;
+    if crate::progress::managed(root, settings) {
+        base.data_dir = crate::progress::active(root)?.display().to_string();
+        let package = default_for(Path::new(&settings.runtime_path));
+        base.cache_dir = package.cache_dir;
+    } else {
+        crate::mods_manager::route(root, &settings.runtime_path, &mut base.data_dir)?;
+    }
     if settings.profile.eq_ignore_ascii_case("stable") {
         return Ok(base);
     }
@@ -757,12 +763,13 @@ fn write(path: &Path, profile: &Profile) -> Result<(), String> {
 
 /// `larp.exe run "<game>" --execute --console <console>`.
 pub fn play_args(settings: &Settings, game: &Path, profile: &Profile) -> Vec<String> {
+    if crate::moonshot::selected(settings) { return Vec::new(); }
     let console = if profile.console.is_empty() {
         settings.console.clone()
     } else {
         profile.console.clone()
     };
-    let mut args = vec![
+    let args = vec![
         "run".to_string(),
         game.display().to_string(),
         "--execute".to_string(),
@@ -1046,7 +1053,7 @@ pub fn renderer_command(settings: &Settings, profile: &Profile) -> std::process:
         }
     }
     command.envs(env(settings, profile));
-    if Kind::of(exe) == Kind::Larp {
+    if Kind::of(exe) == Kind::Larp && !crate::moonshot::selected(settings) {
         sync_lmb_overrides(exe, profile);
     }
     if crate::runtime_manager::managed_manifest(&crate::app_paths(), exe)

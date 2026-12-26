@@ -84,7 +84,7 @@ fn write_graphics_profile(path: &Path, settings: &Settings) -> Result<(), String
     let mut graphics = serde_json::to_value(settings).map_err(|e| e.to_string())?;
     let fields = graphics.as_object_mut().ok_or("Format de profil invalide.")?;
     for key in ["game_dir", "runtime_path", "runtime_sha", "data_mode", "onboarding_done",
-        "save_profile_id", "shortcut_path", "monitor", "language", "bg_animation", "bg_interval"] {
+        "save_profile_id", "shortcut_path", "monitor", "monitor_device", "language", "bg_animation", "bg_interval"] {
         fields.remove(key);
     }
     if let Some(menu) = fields.get_mut("f1_profile").and_then(serde_json::Value::as_object_mut) {
@@ -203,6 +203,7 @@ pub fn select_graphics_profile(name: String, create: bool) -> Result<AppState, S
     next.data_mode = current.data_mode;
     next.onboarding_done = current.onboarding_done;
     next.monitor = current.monitor;
+    next.monitor_device = current.monitor_device;
     next.language = current.language;
     next.bg_animation = current.bg_animation;
     next.bg_interval = current.bg_interval;
@@ -282,6 +283,17 @@ pub struct RuntimePreflight {
 #[tauri::command(async)]
 pub fn runtime_preflight(settings: Settings) -> Result<RuntimePreflight, String> {
     let settings = verified(settings)?;
+    if moonshot::selected(&settings) {
+        // NativeDirect starts the title even with an unknown argument. Never spawn it here.
+        let preview = launch_preview(settings.clone())?;
+        let resolved: BTreeMap<_,_> = preview.env.into_iter().collect();
+        let data = resolved.get("LARP_DATA_DIR").ok_or("Données Moonshot absentes.")?.clone();
+        if !Path::new(&data).join("7952987A/saves").is_dir() || !preview.args.is_empty() {
+            return Err("Installation Moonshot incomplète.".into());
+        }
+        return Ok(RuntimePreflight { exe:settings.runtime_path, sha256:settings.runtime_sha,
+            profile:settings.profile,home:preview.cwd,data,resolved });
+    }
     let settings = effective_settings(&settings, false).0;
     let root = data_root(&settings);
     let menu = render_menu(&root, &settings);
@@ -388,8 +400,15 @@ fn library_preflight(settings: &Settings) -> Result<serde_json::Value, String> {
             }));
             continue;
         }
-        let flags: std::collections::BTreeMap<_,_> = crate::larp::env(&launch, &profile)
-            .into_iter().filter(|(k,_)| matches!(k.as_str(),
+        let mut renderer = crate::larp::renderer_command(&launch, &profile);
+        if moonshot::selected(&launch) {
+            let game = detect_game(&launch.game_dir);
+            if !game.valid { return Err(game.message); }
+            moonshot::configure(&mut renderer,exe,Path::new(&game.exe),&profile)?;
+        }
+        let flags: std::collections::BTreeMap<_,_> = renderer.get_envs()
+            .filter_map(|(k,v)|Some((k.to_str()?.to_owned(),v?.to_str()?.to_owned())))
+            .filter(|(k,_)| matches!(k.as_str(),
                 "LARP_DISPLAY" | "MZZ_TROPHY_OVERLAY" | "MZZ_LITE_POLICIES" | "LARP_STREAM_SCORE" | "LARP_STREAM_SPEED_RULE" |
                 "LARP_KEPT_MIPS_MB" | "MZZ_ALLOW_FRAME_GENERATION" | "LARP_UPSCALER" |
                 "LARP_UPSCALER_SCALE" | "LARP_DLSS_PRESET" | "LARP_PERF_OVERLAY" |
@@ -407,8 +426,7 @@ fn library_preflight(settings: &Settings) -> Result<serde_json::Value, String> {
             "resolution": profile.resolution,
             "rt": profile.rt,
             "frame_generation": profile.frame_generation,
-            "streaming_requested": crate::larp::streaming_summary(
-                &crate::larp::renderer_command(&launch, &profile)),
+            "streaming_requested": crate::larp::streaming_summary(&renderer),
             "cache": cache,
             "saves": data.join("7952987A/saves"),
             "active": record.active,
@@ -425,7 +443,7 @@ pub fn cli_preflight() -> bool {
     let action = args.next();
     if !matches!(
         action.as_deref(),
-        Some("--mzz-preflight" | "--mzz-preload-dry-run" | "--mzz-status" | "--mzz-profile-selftest" | "--mzz-library-preflight")
+        Some("--mzz-preflight" | "--mzz-preload-dry-run" | "--mzz-status" | "--mzz-update-check" | "--mzz-verify-bundle" | "--mzz-profile-selftest" | "--mzz-library-preflight")
     ) {
         return false;
     }
@@ -437,6 +455,20 @@ pub fn cli_preflight() -> bool {
         profile_selftest().map(|_| serde_json::json!({"profiles_roundtrip": true}))
     } else if action.as_deref() == Some("--mzz-library-preflight") {
         library_preflight(&settings)
+    } else if action.as_deref() == Some("--mzz-verify-bundle") {
+        (|| -> Result<_,String> {
+            let folder = Path::new(&profile);
+            let manifest = fs::read(folder.join("launcher-stable.json")).map_err(|e| e.to_string())?;
+            let signature = fs::read_to_string(folder.join("launcher-stable.json.sig")).map_err(|e| e.to_string())?;
+            crate::update_manager::verify_bytes(&manifest, signature.trim(), "")?;
+            let entry = crate::update_manager::parse(&manifest)?.launcher;
+            let file = folder.join(format!("VI.Mzz.Launcher_{}_x64-setup.exe", entry.version));
+            crate::update_manager::verify_artifact(&file, &entry.sha256, &entry.signature, "")?;
+            if file.metadata().map_err(|e|e.to_string())?.len() != entry.size { return Err("Taille incorrecte".into()); }
+            Ok(serde_json::json!({"verified":true,"version":entry.version,"sha256":entry.sha256}))
+        })()
+    } else if action.as_deref() == Some("--mzz-update-check") {
+        Ok(serde_json::json!(crate::update_manager::check_url(crate::update_manager::DEFAULT_UPDATE_URL.trim())))
     } else if action.as_deref() == Some("--mzz-status") {
         let runtimes: Vec<serde_json::Value> = crate::runtime_manager::inventory(
             &crate::app_paths(),
@@ -454,6 +486,11 @@ pub fn cli_preflight() -> bool {
         }))
         .collect();
         Ok(serde_json::json!({
+            "nvidia": crate::nvidia_profile::inspect_selected(&settings).ok(),
+            "monitors": crate::monitors::list(),
+            "display_target": crate::moonshot_display(&settings),
+            "display_device": crate::monitors::device_for(&settings.monitor),
+            "progress": crate::save_data_dir(&settings),
             "saves": saves_status(),
             "mods": crate::mods_manager::mods_status().ok(),
             "last_shader_preload": latest_shader_preload(),
