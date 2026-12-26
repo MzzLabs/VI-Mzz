@@ -1,3 +1,9 @@
+# 2.1.4
+
+- Reconnaît le runtime local MZZvice 2.2 et maintient la compatibilité avec la 2.1.
+- Sépare les confirmations de packs par bibliothèque. La première session 2.2 doit produire ses propres réponses.
+- Ne change ni les paramètres graphiques, ni le choix de partie. Le hotfix LMB est une mise à jour distincte du runtime local.
+
 # 2.1.3
 
 Même fonctionnement que la 2.1.2. Seuls le numéro et les notes changent pour vérifier la distribution par le canal stable. Le runtime reste en 2.1.

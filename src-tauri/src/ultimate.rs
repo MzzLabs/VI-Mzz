@@ -211,7 +211,7 @@ const LITE1_090: &str = "f942c533f4ead9c04112cb18e6a5b0d05ede6d72d875f9865d1f9fe
 const LITE1_081: &str = "7c93b472a37935636e38e6ccefae2d58a3529df576ffbeec600fc829d52b535d";
 
 fn supports_packs(sha: &str) -> bool {
-    [crate::moonshot::COMPAT_DLL, VICE_110, VICE_100, LMB_081, LITE1_092, LITE1_091, LITE1_081, LITE1_090].iter().any(|id| sha.eq_ignore_ascii_case(id))
+    [crate::moonshot::HOTFIX_DLL, crate::moonshot::COMPAT_DLL, VICE_110, VICE_100, LMB_081, LITE1_092, LITE1_091, LITE1_081, LITE1_090].iter().any(|id| sha.eq_ignore_ascii_case(id))
 }
 
 pub(crate) fn configure_moonshot(
@@ -384,7 +384,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("vice21-pack-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         let mut m = crate::runtime_manager::RuntimeManifest {
-            build_id: "mzz-lmb-090".into(), sha256: crate::moonshot::SHA.into(), ..Default::default()
+            build_id: "mzz-lmb-090".into(), version: "2.1".into(), sha256: crate::moonshot::SHA.into(), ..Default::default()
         };
         let mut cmd = std::process::Command::new("not-started");
         cmd.env("LARP_OWNED", "ignored");
