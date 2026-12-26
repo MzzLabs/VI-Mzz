@@ -92,6 +92,10 @@ const editionLabels = {
 };
 
 function packStartupText(session, index, live) {
+  const requested = session?.requested?.[index];
+  if (typeof requested === "boolean") {
+    return (live ? "Au démarrage" : "Dernier démarrage") + (requested ? " · pack demandé" : " · pack non demandé");
+  }
   const declared = session?.declared?.[index];
   if (typeof declared !== "boolean") return live ? "Déclaration du moteur en attente" : "Déclaration indisponible";
   const prefix = live ? "Au démarrage" : "Dernier démarrage";
@@ -194,8 +198,8 @@ function renderUltimate() {
       const toggle = document.createElement("input");
       toggle.type = "checkbox";
       toggle.checked = view.lite1_packs[index];
-      toggle.setAttribute("aria-label", pack.name + " au prochain lancement de Lite 1");
-      option.append(toggle, "Demander au prochain démarrage local");
+      toggle.setAttribute("aria-label", pack.name + " au prochain lancement du jeu");
+      option.append(toggle, "Demander au prochain démarrage");
       toggle.onchange = async () => {
         toggle.disabled = true;
         try {
@@ -211,7 +215,9 @@ function renderUltimate() {
     if (!Array.isArray(view.lite1_packs) && view.archived_preferences?.[index]) {
       const pref = document.createElement("small");
       pref.className = "ultimate-sync";
-      pref.textContent = "Préférence Lite 1 conservée · sans effet sur ce moteur";
+      pref.textContent = view.runtime_version === "MZZvice 2.1"
+        ? "Version officielle sans prise en charge des packs. Préférence conservée pour les versions compatibles."
+        : "Préférence Lite 1 conservée · sans effet sur ce moteur";
       panel.append(pref);
     }
     const startup = document.createElement("small");

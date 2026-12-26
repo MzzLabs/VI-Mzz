@@ -1159,7 +1159,7 @@ fn evaluate_slots(slots:Vec<SaveSlot>, registry_root:&Path, requested_slot:Optio
     }
 }
 
-fn save_event(event: &notify::Event) -> bool {
+pub(crate) fn save_event(event: &notify::Event) -> bool {
     if !matches!(event.kind, notify::EventKind::Create(_) | notify::EventKind::Modify(_) | notify::EventKind::Remove(_)) {
         return false;
     }

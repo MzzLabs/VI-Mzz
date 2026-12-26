@@ -281,7 +281,7 @@ function renderTrophies() {
       return `<div class="completion-section"><h3>${escapeHtml(section)}</h3>${lines}</div>`;
     }).join("");
   }
-  $("trophies-note").textContent = `${view.message} Mzz Vice 1.1 · Ctrl + Maj + F8 en jeu pour tester le bandeau sans obtenir de trophée. Détection locale de 19 objectifs sur 55, dont 6 déduits des statistiques. Les récompenses anonymes restent indéterminées. Catalogue Save Garage (GPL-3.0), PSNProfiles et GamesRadar. Visuels Exophase. Sauvegardes en lecture seule.`;
+  $("trophies-note").textContent = `${view.message} Ctrl + Maj + F8 en jeu pour tester le bandeau sans obtenir de trophée sur les versions compatibles. Les trophées sont attribués sur preuve locale. Les récompenses anonymes restent indéterminées. Catalogue Save Garage (GPL-3.0), PSNProfiles et GamesRadar. Visuels Exophase. Sauvegardes en lecture seule.`;
 }
 
 let storyChapter = null;
@@ -548,10 +548,12 @@ function renderMonitors() {
     monitor.id
   ));
   if (state.native_monitor_sync) options.unshift(new Option(automatic, ""));
-  select.replaceChildren(...options);
   const saved = state.settings.monitor;
+  const missing = saved && !monitors.some(m => m.id === saved);
+  if (missing) options.push(new Option(saved + " · " + (document.documentElement.lang === "en" ? "Disconnected" : "Déconnecté"), saved));
+  select.replaceChildren(...options);
   const target = monitors.find(monitor => monitor.id === saved) || monitors.find(monitor => monitor.primary) || monitors[0];
-  select.value = state.native_monitor_sync && !saved ? "" : (target?.id ?? "");
+  select.value = missing ? saved : state.native_monitor_sync && !saved ? "" : (target?.id ?? "");
   $("monitor-detail").textContent = target
     ? `${target.name || target.id} · ${target.width}×${target.height} · ${Math.round(target.refresh)} Hz${target.primary ? ` · ${document.documentElement.lang === 'en' ? 'primary display' : 'écran principal'}` : ''}${saved && !monitors.some(m => m.id === saved) ? ` · ${document.documentElement.lang === 'en' ? 'saved display missing, fallback to primary' : 'écran enregistré absent, repli sur le principal'}` : ''}`
     : t('ach.unavailable');

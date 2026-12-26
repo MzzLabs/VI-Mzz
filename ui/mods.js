@@ -11,7 +11,7 @@ function renderMods() {
   const locked = !modsStatus?.available || modsStatus.running || gameRunning;
   const pinned = playOptions?.selected;
   $("play-source").disabled = $("play-apply").disabled = locked || modsPending || !playOptions;
-  $("play-open").disabled = modsPending || !modsStatus?.available;
+  $("play-open").disabled = modsPending || (!modsStatus?.available && !playOptions);
   const externalLocked = locked || modsPending || !playOptions;
   $("play-external").hidden = !playOptions?.can_pick_external;
   $("play-external").disabled = externalLocked;
@@ -23,7 +23,7 @@ function renderMods() {
   for (const id of modIds) {
     const input = $(`mod-${id}`);
     input.checked = Boolean(modsStatus?.[id]);
-    input.disabled = modsPending || locked;
+    input.disabled = modsPending || locked || (modsStatus?.lmb && id !== "spotify");
   }
   $("mods-refresh").disabled = modsPending;
   $("mods-summary").textContent = !modsStatus
@@ -51,7 +51,7 @@ async function refreshMods() {
   renderMods();
   try {
     modsStatus = await invoke("mods_status");
-    playOptions = modsStatus.available ? await invoke("play_choices") : null;
+    playOptions = (modsStatus.available || modsStatus.lmb) ? await invoke("play_choices").catch(() => null) : null;
     renderChoices();
   } catch (error) {
     modsStatus = null;
@@ -70,6 +70,9 @@ async function updateMods(id, enabled, input) {
   const requested = Object.fromEntries(modIds.map(mod => [
     mod, id === "master" || id === mod ? enabled : modsStatus[mod],
   ]));
+  if (modsStatus.lmb) {
+    for (const mod of modIds) requested[mod] = mod === "spotify" && enabled;
+  }
   if (id === "garage" && !enabled) requested.pics = requested.kerosene = requested.chainsaw = requested.exchange = false;
   if (enabled && ["pics", "kerosene", "chainsaw", "exchange"].includes(id)) requested.garage = true;
   modsPending = true;
@@ -122,7 +125,13 @@ function renderChoices() {
   const box = $("play-source");
   box.replaceChildren();
   $("play-active").textContent = "";
-  if (!playOptions) return;
+  if (!playOptions) {
+    if (modsStatus?.lmb) {
+      box.add(new Option("Data du profil LMB",""));
+      $("play-active").textContent = "VISE · Seul Spotify Radio est géré ici. Les autres mods requièrent une version compatible LMB.";
+    }
+    return;
+  }
   const {entries,selected,external} = playOptions;
   const named = {"data-mods":"Résidences","data":"Principale","data-garage":"Garage","data-kerosene":"Kerosene","data-chainsaw":"Tronçonneuse","data-bbc":"BBC"};
   const name = f => named[f] || "Copie " + f.slice(-6);
@@ -138,7 +147,8 @@ function renderChoices() {
     box.selectedIndex = box.length-1;
   }
   if (entries.length) add("Dernière partie · "+title(entries[0]),"latest");
-  add("Automatique · selon les mods","auto");
+  add(modsStatus.lmb ? "Partie principale" : "Automatique · selon les mods","auto");
+  if (!selected && !external) box.selectedIndex = box.length-1;
   const seen = new Set();
   for (const entry of entries) {
     if ((entry.folder !== "data-mods" && !entry.folder.startsWith("data-play-")) || seen.has(entry.folder)) continue;
@@ -155,6 +165,7 @@ function renderChoices() {
     "Active · "+(current ? title(current) : name(folder))+" · "+folder;
 }
 async function syncPlay() {
+  if (!playOptions && modsStatus?.lmb) return;
   trophiesSlot = "";
   ultimateSlot = "";
   playOptions = await invoke("play_choices");

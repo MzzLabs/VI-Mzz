@@ -34,6 +34,7 @@ pub(crate) fn version(sha: &str) -> Option<&'static str> {
     match sha {
         VODKA_071 => Some("VODKA 0.7.1"),
         crate::larp::MZZ_VODKA_REV1_SHA => Some("Mzz Vodka Fix 0.6.3 rev.1"),
+        crate::moonshot::SHA | crate::moonshot::COMPAT_DLL => Some("MZZvice 2.1"),
         crate::ultimate::LMB_081 => Some("Larp More Better 0.8.1"),
         _ => None,
     }
@@ -63,18 +64,21 @@ fn trim_ansi(line: &str) -> String {
 }
 
 fn probe(line: &str) -> Option<(usize, Observation)> {
-    if !line.contains(QUERY) {
-        return None;
-    }
     let line = trim_ansi(line);
-    let (prefix, fields) = line.split_once(QUERY)?;
+    let negative = "store: durable licence asked, not owned ";
+    let (prefix, fields, denied) = if let Some((p, f)) = line.split_once(negative) {
+        (p, f, true)
+    } else {
+        let (p, f) = line.split_once(QUERY)?;
+        (p, f, false)
+    };
     if !prefix.contains("larp_hle::modules::xstore") {
         return None;
     }
     let mut fields = fields.split_whitespace();
     let product = fields.next()?.strip_prefix("store_id=")?.trim_matches('"');
     let index = PRODUCTS.iter().position(|id| *id == product)?;
-    let state = match fields.next()? {
+    let state = match if denied { "owned=false" } else { fields.next()? } {
         "owned=true" => Recognition::Recognized,
         "owned=false" => Recognition::NotRecognized,
         _ => return None,
@@ -114,6 +118,8 @@ pub(crate) struct Session {
     runtime: Option<String>,
     responses: [Observation; 2],
     declared: Option<[bool; 2]>,
+    #[serde(default)]
+    requested: Option<[bool; 2]>,
 }
 
 struct Running {
@@ -219,6 +225,19 @@ impl History {
     }
 }
 
+// This local history only limits what may be carried forward. It must
+// never populate the new runtime's live responses or its last-confirmed UI.
+pub(crate) fn prior_lmb_profile(root: &Path) -> [bool; 2] {
+    let Some(history) = fs::read(root.join("edition-sessions.json")).ok()
+        .and_then(|b| serde_json::from_slice::<BTreeMap<String, History>>(&b).ok())
+        .and_then(|mut map| map.remove(crate::ultimate::LMB_081))
+    else { return [false; 2] };
+    std::array::from_fn(|i| history.verified[i].as_ref().is_some_and(|session|
+        session.sha == crate::ultimate::LMB_081 &&
+        session.responses[i].state == Recognition::Recognized &&
+        session.responses[i].at.is_some()))
+}
+
 #[derive(Default)]
 struct Service {
     active: Option<Running>,
@@ -244,7 +263,7 @@ fn service() -> &'static Mutex<Service> {
     SERVICE.get_or_init(|| Mutex::new(Service::default()))
 }
 
-pub(crate) fn start(root: &Path, log: PathBuf, stamp: u128, pid: u32, sha: &str, identity: Option<&str>) {
+pub(crate) fn start(root: &Path, log: PathBuf, stamp: u128, pid: u32, sha: &str, identity: Option<&str>, requested: Option<[bool; 2]>) {
     if identity.is_none() {
         return;
     }
@@ -259,6 +278,7 @@ pub(crate) fn start(root: &Path, log: PathBuf, stamp: u128, pid: u32, sha: &str,
             sha: sha.to_string(),
             runtime: identity.map(str::to_owned),
             declared: None,
+            requested,
             responses: std::array::from_fn(|_| Observation {
                 state: Recognition::Checking,
                 at: None,
@@ -370,6 +390,25 @@ mod tests {
     use std::io::{BufRead, Cursor};
 
     #[test]
+    fn moonshot_requests_are_distinct_from_observed_results() {
+        let mut states: [Observation; 2] = Default::default();
+        for (expected, index) in [(true,1usize), (false,0)] {
+            let line = format!("2026-12-26T17:15:00Z INFO larp_hle::modules::xstore: store: durable licence asked store_id=\"{}\" owned={expected}",PRODUCTS[index]);
+            let (pos, row) = probe(&line).unwrap();
+            assert_eq!(pos,index);
+            states[pos]=row;
+            if index==1 { assert_eq!(states[0].state,Recognition::Unverified); }
+        }
+        assert_eq!(states[0].state, Recognition::NotRecognized);
+        assert_eq!(states[1].state, Recognition::Recognized);
+    }
+    #[test]
+    fn moonshot_negative_reply_is_explicit() {
+        let line = format!("INFO larp_hle::modules::xstore: store: durable licence asked, not owned store_id=\"{}\"",PRODUCTS[0]);
+        assert_eq!(probe(&line).unwrap().1.state,Recognition::NotRecognized);
+        assert!(probe(&line.replace("xstore", "other")).is_none());
+    }
+    #[test]
     fn only_a_matching_runtime_and_explicit_queries_can_resolve_a_pack() {
         let log = format!("{PREFIX}{VODKA_071}\n\x1b[2m2026-12-14T08:03:00Z\x1b[0m INFO larp_hle::modules::xstore: {QUERY}store_id={} owned=false\n", PRODUCTS[1]);
         assert!(read_log(Cursor::new(&log).lines(), "wrong-sha").is_none());
@@ -404,6 +443,7 @@ mod tests {
                 sha: VODKA_071.into(),
                 runtime: None,
                 declared: None,
+                requested: None,
                 responses: std::array::from_fn(|_| Observation {
                     state: Recognition::Checking,
                     at: None,
@@ -435,6 +475,7 @@ mod tests {
                     sha: VODKA_071.into(),
                     runtime: None,
                     declared: None,
+                    requested: None,
                     responses: std::array::from_fn(|_| Observation {
                         state: Recognition::Checking,
                         at: None,
@@ -477,6 +518,7 @@ mod tests {
                 sha: VODKA_071.into(),
                 runtime: None,
                 declared: None,
+                requested: None,
                 responses: std::array::from_fn(|_| Observation {
                     state: Recognition::Checking,
                     at: None,

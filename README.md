@@ -1,10 +1,10 @@
-# VI Mzz Launcher 2.0.0
+# VI Mzz Launcher
 
-Launcher Windows x64 de MzzLabs pour les runtimes Mzz Vice, les profils graphiques, les données de jeu, les mods, les succès et les mises à jour signées.
+**Une seule installation Windows, un raccourci de jeu, une partie que vous choisissez.** Le bouton Jouer et le raccourci Grand Theft Auto VI relisent le runtime actif, le profil graphique, l’écran et les options enregistrées. Vous pouvez jouer hors ligne avec les fichiers déjà installés. Le launcher et le moteur se mettent à jour séparément.
 
-**Mzz Vice 2.0 repose sur Larp More Better 0.8.1, utilisé sans modification du moteur.** Le launcher expose les politiques et les mesures du runtime ; il ne garantit aucun gain de FPS.
+[Installer le launcher](https://github.com/MzzLabs/VI-Mzz/releases/latest) · [Guide Windows](docs/installation-windows.md) · [MZZvice 2.1](docs/vice-2.1-lmb.md) · [Notes de version](CHANGELOG.md)
 
-> **Statut au 25 décembre 2026 :** le code 2.0.0 est compilé, testé (160 tests Release) et installé hors jeu. La validation en jeu est en cours. **La dernière release publique reste la 1.1.56** ; aucune release 2.0.0 n’est publiée et la chaîne de mise à jour automatique n’est pas validée.
+Le moteur de référence **MZZvice 2.1** repose sur Larp More Better 0.9.0. L’installateur ne contient ni le titre, ni ce moteur, ni les données utilisateur. Les captures historiques ci-dessous illustrent l’interface.
 
 ## Aperçu de l’interface
 
@@ -32,34 +32,16 @@ Les captures ci-dessous ont été prises sur la version 1.1.69 puis recadrées p
 
 Le guide complet est dans [docs/FONCTIONNALITES.md](docs/FONCTIONNALITES.md).
 
-## Nouveautés Mzz Vice 2.0
+## Garder ses réglages d’une version à l’autre
 
-- **Base Larp More Better 0.8.1** : famille `larp`, manifeste vérifié, cache `v080-a`, session native et preload documentés.
-- **Trophées lus dans la sauvegarde** : les 54 drapeaux de récompenses de profil sont décodés ; les 13 correspondances prouvées sont attribuées directement, les 41 autres restent explicitement non résolues — aucun faux succès, platine seulement si les 54 sont prouvés.
-- **Synchronisation `lmb.toml`** : la section `[overrides]` est alignée sur le profil de lancement, les clés inconnues et les fins de ligne sont préservées.
-- **Profil « Mzz FG x2 »** : Frame Generation ×2 via MFG Unlocker 1.7.3, en plus du profil de référence FG off.
-- **Aucune modification du moteur** : le comportement d’origine de Larp More Better est conservé (shaders, ray tracing, streaming, textures, ombres, reflets).
-
-Détails : [Intégration 2.0](docs/vice-2.0-lmb.md) et [Frame Generation ×2](docs/vice-2.0-mfg-fgx2.md).
-
-## Optimisation : fait, en cours et prévu
-
-| État | Travaux côté launcher et runtime connecté |
-|---|---|
-| **Fait et vérifié hors jeu** | Launcher 2.0.0, runtime Mzz Vice 2.0 (Larp More Better 0.8.1), profils, caches, trophées, dossier Data externe, préflight, backup et rollback. |
-| **En cours** | Validation manuelle associée à la session RTX 3060 / Ryzen 5 5500 : compilation des pipelines, sauvegarde, FPS natifs, FG ×2, stabilité. |
-| **Prévu** | Exposer les résultats mesurés, ajuster les profils à partir des rapports du moteur, traiter les sujets mods/reflets/streaming et tester la chaîne de mise à jour avant toute release. |
+- Dans **Mods**, reprenez la partie principale ou faites une copie pour une expérience indépendante. La progression, les succès et le dossier ouvert dans Data suivent la sélection. Une copie ne fusionne jamais ses progrès dans l’original.
+- Dans **Runtimes**, choisissez un profil NVIDIA d’application existant. Le launcher vise le programme qui dessine les images. Il conserve les associations concurrentes et ne modifie aucun réglage global du pilote.
+- Dans **Paramètres**, choisissez l’écran. Avec MZZvice 2.1, le launcher identifie aussi la sortie vidéo et contrôle la position de la fenêtre au démarrage. Si l’écran manque, le principal prend le relais pour ce lancement.
+- Les demandes des packs et la réponse effective du moteur restent deux informations distinctes. Les succès exigent toujours une preuve. Les mods disponibles dépendent du moteur.
 
 ## Mises à jour
 
-Le launcher consulte le manifeste stable signé, puis peut utiliser la release GitHub publique. Tout artefact doit avoir un **SHA-256 et une signature valides** ; le remplacement de l’application est délégué à l’installateur NSIS après action explicite de l’utilisateur.
-
-- Manifeste public actuel : **1.1.56**, conservé.
-- Version du code dans cette branche : **2.0.0**.
-- Catalogue `updates/runtimes.json` : **vide** ; aucun runtime n’est proposé automatiquement par ce catalogue.
-- Publier du code ou fusionner une PR ne publie pas une release et ne doit pas modifier le manifeste vers 2.0.0.
-
-Voir [docs/mises-a-jour.md](docs/mises-a-jour.md) pour le fonctionnement et le protocole de test restant.
+L’[annonce stable signée](updates/launcher-stable.json) indique la version proposée. Vous pouvez différer l’installation ou utiliser le même installateur manuellement. Consultez le [protocole de publication et de retour arrière](docs/mises-a-jour.md).
 
 ## Compiler et tester
 
@@ -90,8 +72,4 @@ Vérifier également la syntaxe des scripts UI depuis la racine avec `Get-ChildI
 
 ## Crédits et licence
 
-**GPL-3.0-or-later.** Le launcher est un développement MzzLabs évoluant depuis la génération 0.6.x. **Mzz Vice 2.0 repose sur Larp More Better 0.8.1, distribué sous GPL-3.0-or-later et utilisé sans modification ; ses crédits et notices sont conservés dans `bin/legal` du paquet runtime et dans le dépôt du runtime.**
-
-Le catalogue de trophées et le journal citent **Save Garage**, PSNProfiles et GamesRadar. Le catalogue communautaire utilise **PortWatch VI**. Les mods connectés sont crédités dans [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) : Spotify Radio, ViceGarage, ViceGaragePics, Kerosene, Chainsaw, Homestead, Leonida Exchange, Companion Pets et VISE. Le MFG Unlocker 1.7.3 est crédité à dashdogy (MIT). Tauri et les dépendances Rust conservent leurs licences.
-
-Grand Theft Auto et les marques associées appartiennent à leurs propriétaires. Ce projet est indépendant et n’est affilié ni à Rockstar Games ni à Take-Two Interactive. Aucune installation du jeu, sauvegarde, cache ou clé privée n’est incluse. Les captures documentaires sont limitées à l’interface et aux éléments graphiques qu’elle affiche.
+VI Mzz Launcher est distribué sous GPL-3.0-or-later. Merci aux équipes de Larp More Better et aux contributeurs des projets mentionnés dans les notices. La documentation du moteur distingue les adaptations locales de la base amont.

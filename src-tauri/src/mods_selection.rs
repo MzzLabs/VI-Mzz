@@ -160,7 +160,7 @@ fn selection_value(base: &Path, mode: &str, key: &str) -> Result<String, String>
     .map_err(|e| e.to_string())
 }
 
-pub(super) fn selected(base: &Path) -> Result<Option<String>, String> {
+pub(crate) fn selected(base: &Path) -> Result<Option<String>, String> {
     match fs::read_to_string(base.join(PICK)) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Ok(id) if id.starts_with('{') => {
@@ -225,6 +225,7 @@ pub struct Options {
 }
 fn base() -> Result<PathBuf, String> {
     let root = crate::local_root();
+    if crate::progress::managed(&root,&crate::load_settings()) { return Ok(crate::progress::base(&root)); }
     let id = selected_id(&root).ok_or("Choix de partie indisponible pour ce moteur.")?;
     Ok(root.join("runtime-state").join(id))
 }
@@ -312,7 +313,9 @@ pub fn select_play_save(mode: String, key: String) -> Result<(), String> {
             {
                 return Ok(());
             }
-            if mode == "latest" && branch(&chosen.folder) {
+            if mode == "latest" && chosen.folder=="data" && crate::moonshot::selected(&crate::load_settings()) {
+                "auto".into()
+            } else if mode == "latest" && branch(&chosen.folder) {
                 chosen.folder.clone()
             } else {
                 fork(&base, chosen, mode == "latest")?

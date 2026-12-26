@@ -1356,7 +1356,7 @@ async function launchGame(background = false) {
   updateHome();
   try {
     await saveSettings(false);
-    const result = await invoke("launch_game", { settings: collectSettings() });
+    const result = await invoke("launch_game");
     launchGraceUntil = Date.now() + 20000;
     await refreshSaves();
     updateHome();
@@ -1747,7 +1747,7 @@ document.addEventListener("keydown", (event) => {
 $("create-shortcut").addEventListener("click", async () => {
   closeMoreMenu();
   try {
-    const result = await invoke("create_desktop_shortcut", { settings: collectSettings() });
+    const result = await invoke("create_desktop_shortcut");
     state.settings.shortcut_path = result.path;
     toast("Raccourcis créés sur le bureau : « Grand Theft Auto VI » et « VI Mzz Launcher ».");
   } catch (error) { toast(`Raccourci : ${error.message}`); }
@@ -1918,7 +1918,7 @@ async function finishWizard() {
     fillSettings(state.settings);
     if ($("w-shortcut").checked) {
       try {
-        const shortcut = await invoke("create_desktop_shortcut", { settings: collectSettings() });
+        const shortcut = await invoke("create_desktop_shortcut");
         state.settings.shortcut_path = shortcut.path;
         await invoke("save_settings", { settings: collectSettings() });
       } catch (error) { toast(`Raccourci non créé : ${error.message}`); }
@@ -2343,8 +2343,9 @@ $("rt-nvidia-profile").addEventListener("click", async () => {
     const association = await invoke("runtime_nvidia_profile");
     const hasProfile = Boolean(association.profile);
     const pending = openModal({
-      title: "Profil NVIDIA du renderer",
-      html: '<p><code>' + escapeHtml(association.executable) + '</code></p><p>' +
+      title: "Profil NVIDIA commun",
+      html: '<p><code>' + escapeHtml(association.executable) + '</code></p><p>Profil commun · ' +
+        escapeHtml(association.common_profile || "Non défini") + '</p><p>Les moteurs vérifiés sans association le reprendront au lancement. Les autres profils sont conservés.</p><p>' +
         escapeHtml(hasProfile
           ? association.profile + (association.specific_path ? " · chemin enregistré" : " · association renvoyée par le pilote")
           : association.suggested_profile
@@ -2352,12 +2353,13 @@ $("rt-nvidia-profile").addEventListener("click", async () => {
             : "Aucune association ni profil existant trouvé pour ce chemin.") +
         '</p>' + (hasProfile ? "" :
           '<label class="field"><span>Profil NVIDIA existant (vide = détection automatique)</span><input id="rt-nvidia-target" type="text" value="" placeholder="Détection automatique"></label>'),
-      okLabel: hasProfile ? t("common.close") : "Associer",
+      okLabel: hasProfile ? "Utiliser ce profil commun" : "Associer",
       cancelLabel: t("common.cancel"),
     });
     const input = $("rt-nvidia-target");
-    if (await pending && input) {
-      const updated = await invoke("runtime_associate_nvidia", { profile: input.value.trim() });
+    if (input && association.common_profile) input.value = association.common_profile;
+    if (await pending && (hasProfile || input)) {
+      const updated = await invoke("runtime_associate_nvidia", { profile: association.profile || input.value.trim() });
       toast(updated.profile ? "Profil NVIDIA associé · " + updated.profile : "Association non confirmée.");
     }
   } catch (error) {

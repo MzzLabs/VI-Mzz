@@ -25,6 +25,7 @@ const FILES: [&str; 9] = [
 pub struct Status {
     #[serde(skip)]
     bin: PathBuf,
+    lmb: bool,
     spotify: bool,
     garage: bool,
     pics: bool,
@@ -83,6 +84,7 @@ fn inspect_build(root: &Path, id: &str, running: bool) -> Status {
         && protected;
     Status {
         bin: b,
+        lmb: false,
         spotify,
         garage,
         pics,
@@ -151,6 +153,16 @@ pub fn route(root: &Path, exe: &str, data: &mut String) -> Result<(), String> {
 
     Ok(())
 }
+fn lmb_radio(bin: &Path) -> bool {
+    let plugins = bin.join("plugins");
+    let Ok(parent) = bin.canonicalize() else { return false };
+    if plugins.canonicalize().ok() != Some(parent.join("plugins")) { return false; }
+    let radio = plugins.join("vi_radio.asi");
+    let off = plugins.join("vi_radio.asi.off");
+    (radio.exists() ^ off.exists()) && [radio,off].iter().any(|p|
+        p.symlink_metadata().is_ok_and(|m| m.is_file()) &&
+        crate::hash_file(p).eq_ignore_ascii_case("f7b9aecec44b5daf5e2e439824b71426e5246b72572b4fa66020b239050c259d"))
+}
 fn current() -> Status {
     let root = super::local_root();
     let id = selected_id(&root);
@@ -158,6 +170,25 @@ fn current() -> Status {
         &root, id.unwrap_or("unmanaged"),
         super::any_game_running() || super::preload_status().state == "running",
     );
+    let cfg = crate::load_settings();
+    let exe = Path::new(&cfg.runtime_path);
+    let known = if crate::moonshot::selected(&cfg) { Some(("mzz-lmb-090", "larp.exe")) }
+        else if cfg.runtime_sha.eq_ignore_ascii_case(crate::ultimate::LMB_081) {
+            Some(("mzz-lmb-081","bin/Grand Theft Auto VI.exe"))
+        } else { None };
+    if let Some((build, renderer)) = known {
+        let home = root.join("runtimes").join(build);
+        if exe == home.join(renderer) &&
+            crate::runtime_manager::managed_manifest(&crate::app_paths(),exe)
+                .is_some_and(|(m,_)| m.build_id == build && m.sha256.eq_ignore_ascii_case(&cfg.runtime_sha)) {
+            let bin = exe.parent().unwrap();
+            let vise = ["xinput1_4.dll","vise_core.dll","ViceHook.dll","vise.ini"]
+                .iter().all(|p| bin.join(p).is_file());
+            return Status {bin:bin.to_owned(),lmb:true,spotify:bin.join("plugins/vi_radio.asi").is_file(),
+                vise,available:vise && lmb_radio(bin),running:state.running,protected:false,
+                garage:false,pics:false,kerosene:false,chainsaw:false,homestead:false,pets:false,exchange:false};
+        }
+    }
     state.available &= id.is_some();
     state
 }
@@ -169,6 +200,19 @@ pub fn mods_status() -> Result<Status, String> {
 fn change(root: &Path, old: Status, desired: [bool; 9], confirmed: bool) -> Result<(), String> {
     if old.running || !old.available {
         return Err("Ferme le jeu et vérifie le runtime et les fichiers des mods.".into());
+    }
+    if old.lmb {
+        if desired[1..].contains(&true) || !old.bin.starts_with(root.join("runtimes")) || !lmb_radio(&old.bin) {
+            return Err("Installation Spotify ou combinaison LMB incompatible.".into());
+        }
+        if old.spotify != desired[0] {
+            let on = old.bin.join("plugins/vi_radio.asi");
+            let off = old.bin.join("plugins/vi_radio.asi.off");
+            let (src,dst) = if desired[0] {(off,on)} else {(on,off)};
+            if dst.symlink_metadata().is_ok() {return Err("Destination Spotify occupée.".into());}
+            fs::rename(src,dst).map_err(|e|e.to_string())?;
+        }
+        return Ok(());
     }
     if old.garage && !desired[1] && !confirmed {
         return Err("Confirme le retour à la partie principale.".into());
