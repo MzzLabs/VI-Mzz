@@ -5201,9 +5201,8 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
         logs.join(format!("runtime-{stamp}.log"))
     };
     let mut log = fs::File::create(&log_path).map_err(|error| error.to_string())?;
-    let edition_key = if manifest.as_ref().is_some_and(moonshot::is_compat) {
-        moonshot::COMPAT_DLL
-    } else { runtime.sha256.as_str() };
+    let edition_key = manifest.as_ref().and_then(moonshot::verified_edition)
+        .unwrap_or(runtime.sha256.as_str());
     ultimate_runtime::mark(&mut log, edition_key).map_err(|error| error.to_string())?;
     #[cfg(windows)]
     if manifest.is_some() {

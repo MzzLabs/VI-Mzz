@@ -12,27 +12,71 @@ pub const SHA: &str = "4c84b798d380060bcdb57ef6c9a380d487873bcad927cfad85de20694
 pub(crate) const COMPAT_DLL: &str =
     "63fdda98f5cb3f2260039e42814b9c58383fa29cf70dccf4220ca747b65c3ad9";
 
-pub(crate) fn is_compat(manifest: &crate::runtime_manager::RuntimeManifest) -> bool {
-    manifest.build_id == "mzz-lmb-090"
-        && manifest.sha256.eq_ignore_ascii_case(SHA)
-        && manifest
-            .dependencies
-            .get("larp_runtime.dll")
-            .is_some_and(|h| h.eq_ignore_ascii_case(COMPAT_DLL))
+// Keep the verified 2.1 contract for rollback. NativeDirect reuses larp.exe,
+// so session evidence and recognition are scoped to the actual library.
+pub(crate) const HOTFIX_DLL: &str =
+    "a1e7a2a8478cfb0bf12de9398ace8a5701a37493150758212637c5a6bd7abb86";
+
+pub(crate) fn verified_edition(
+    m: &crate::runtime_manager::RuntimeManifest,
+) -> Option<&'static str> {
+    if m.build_id != "mzz-lmb-090" || !m.sha256.eq_ignore_ascii_case(SHA) {
+        return None;
+    }
+    let digest = m.dependencies.get("larp_runtime.dll")?;
+    if m.version == "2.2" && digest.eq_ignore_ascii_case(HOTFIX_DLL) {
+        Some(HOTFIX_DLL)
+    } else if m.version == "2.1" && digest.eq_ignore_ascii_case(COMPAT_DLL) {
+        Some(COMPAT_DLL)
+    } else {
+        None
+    }
+}
+
+pub(crate) fn is_compat(m: &crate::runtime_manager::RuntimeManifest) -> bool {
+    verified_edition(m).is_some()
 }
 
 pub(crate) fn edition_key(settings: &Settings) -> &str {
-    if selected(settings)
-        && crate::runtime_manager::managed_manifest(
+    if selected(settings) {
+        if let Some(key) = crate::runtime_manager::managed_manifest(
             &crate::app_paths(),
             Path::new(&settings.runtime_path),
         )
-        .is_some_and(|(m, _)| is_compat(&m))
-    {
-        COMPAT_DLL
-    } else {
-        &settings.runtime_sha
+        .and_then(|(manifest, _)| verified_edition(&manifest))
+        {
+            return key;
+        }
     }
+    &settings.runtime_sha
+}
+
+#[test]
+fn vice22_never_reuses_vice21_pack_responses() {
+    let mut m = crate::runtime_manager::RuntimeManifest {
+        build_id: "mzz-lmb-090".into(),
+        sha256: SHA.into(),
+        version: "2.2".into(),
+        ..Default::default()
+    };
+    m.dependencies
+        .insert("larp_runtime.dll".into(), COMPAT_DLL.into());
+    assert_eq!(verified_edition(&m), None);
+    m.dependencies
+        .insert("larp_runtime.dll".into(), HOTFIX_DLL.into());
+    assert_eq!(verified_edition(&m), Some(HOTFIX_DLL));
+    assert_ne!(HOTFIX_DLL, COMPAT_DLL);
+    assert_eq!(
+        crate::ultimate_runtime::version(HOTFIX_DLL),
+        Some("MZZvice 2.2")
+    );
+    m.version = "2.1".into();
+    assert_eq!(verified_edition(&m), None);
+    m.dependencies
+        .insert("larp_runtime.dll".into(), COMPAT_DLL.into());
+    assert_eq!(verified_edition(&m), Some(COMPAT_DLL));
+    m.sha256 = "stale".into();
+    assert_eq!(verified_edition(&m), None);
 }
 
 pub fn selected(settings: &Settings) -> bool {

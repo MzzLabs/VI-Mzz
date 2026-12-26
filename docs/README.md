@@ -2,6 +2,8 @@
 
 ## Guides courants
 
+- [MZZvice 2.2 et hotfix LMB 0.9.1](vice-2.2-lmb.md)
+
 - [Contrat MZZvice 2.1 et LMB 0.9.0](vice-2.1-lmb.md)
 
 - [Fonctionnalités](FONCTIONNALITES.md) — pages, commandes et limites historiques avec les évolutions 2.1.

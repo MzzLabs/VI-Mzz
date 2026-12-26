@@ -15,7 +15,7 @@ Les raccourcis du launcher et du jeu peuvent être créés par l’interface. Le
 
 1. Fermez le jeu et VI Mzz Launcher. Conservez une copie vérifiée de Data et des paramètres.
 2. Exécutez l’installateur Windows x64 dans le dossier déjà enregistré. Évitez les copies de développement sur le Bureau. La mise à jour par le launcher emploie le même paquet.
-3. Vérifiez le moteur actif dans Runtimes, la partie dans Mods, le dossier dans Data et l’écran dans Paramètres. [Le contrat MZZvice 2.1](vice-2.1-lmb.md) décrit les profils et le cache.
+3. Vérifiez le moteur actif dans Runtimes, la partie dans Mods, le dossier dans Data et l’écran dans Paramètres. [Le contrat MZZvice 2.2](vice-2.2-lmb.md) décrit les profils et le cache.
 4. Dans le menu à côté de Jouer, créez le raccourci du jeu. Il vise le programme installé avec `--launch-game --background` et garde son icône. Ne pointez pas le raccourci directement vers un moteur.
 5. Sélectionnez le profil NVIDIA existant dans Runtimes. Le même profil peut comporter plusieurs exécutables. Une association gérée par nom peut déjà couvrir plusieurs versions. En cas de conflit, le launcher conserve le choix du pilote.
 

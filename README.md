@@ -2,9 +2,9 @@
 
 **Une seule installation Windows, un raccourci de jeu, une partie que vous choisissez.** Le bouton Jouer et le raccourci Grand Theft Auto VI relisent le runtime actif, le profil graphique, l’écran et les options enregistrées. Vous pouvez jouer hors ligne avec les fichiers déjà installés. Le launcher et le moteur se mettent à jour séparément.
 
-[Installer le launcher](https://github.com/MzzLabs/VI-Mzz/releases/latest) · [Guide Windows](docs/installation-windows.md) · [MZZvice 2.1](docs/vice-2.1-lmb.md) · [Notes de version](CHANGELOG.md)
+[Installer le launcher](https://github.com/MzzLabs/VI-Mzz/releases/latest) · [Guide Windows](docs/installation-windows.md) · [MZZvice 2.2](docs/vice-2.2-lmb.md) · [Notes de version](CHANGELOG.md)
 
-Le moteur de référence **MZZvice 2.1** repose sur Larp More Better 0.9.0. L’installateur ne contient ni le titre, ni ce moteur, ni les données utilisateur. Les captures historiques ci-dessous illustrent l’interface.
+Le moteur de référence **MZZvice 2.2** reprend le hotfix Larp More Better 0.9.1. La version 2.1 reste prise en charge. L’installateur ne contient ni le titre, ni ce moteur, ni les données utilisateur. Les captures historiques ci-dessous illustrent l’interface.
 
 ## Aperçu de l’interface
 
@@ -36,7 +36,7 @@ Le guide complet est dans [docs/FONCTIONNALITES.md](docs/FONCTIONNALITES.md).
 
 - Dans **Mods**, reprenez la partie principale ou faites une copie pour une expérience indépendante. La progression, les succès et le dossier ouvert dans Data suivent la sélection. Une copie ne fusionne jamais ses progrès dans l’original.
 - Dans **Runtimes**, choisissez un profil NVIDIA d’application existant. Le launcher vise le programme qui dessine les images. Il conserve les associations concurrentes et ne modifie aucun réglage global du pilote.
-- Dans **Paramètres**, choisissez l’écran. Avec MZZvice 2.1, le launcher identifie aussi la sortie vidéo et contrôle la position de la fenêtre au démarrage. Si l’écran manque, le principal prend le relais pour ce lancement.
+- Dans **Paramètres**, choisissez l’écran. Avec MZZvice 2.1 et 2.2, le launcher identifie aussi la sortie vidéo et contrôle la position de la fenêtre au démarrage. Si l’écran manque, le principal prend le relais pour ce lancement.
 - Les demandes des packs et la réponse effective du moteur restent deux informations distinctes. Les succès exigent toujours une preuve. Les mods disponibles dépendent du moteur.
 
 ## Mises à jour
