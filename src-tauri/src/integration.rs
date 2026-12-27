@@ -84,7 +84,7 @@ fn write_graphics_profile(path: &Path, settings: &Settings) -> Result<(), String
     let mut graphics = serde_json::to_value(settings).map_err(|e| e.to_string())?;
     let fields = graphics.as_object_mut().ok_or("Format de profil invalide.")?;
     for key in ["game_dir", "runtime_path", "runtime_sha", "data_mode", "onboarding_done",
-        "save_profile_id", "shortcut_path", "monitor", "monitor_device", "language", "bg_animation", "bg_interval"] {
+        "save_profile_id", "shortcut_path", "monitor", "monitor_device", "vice", "language", "bg_animation", "bg_interval"] {
         fields.remove(key);
     }
     if let Some(menu) = fields.get_mut("f1_profile").and_then(serde_json::Value::as_object_mut) {
@@ -204,6 +204,7 @@ pub fn select_graphics_profile(name: String, create: bool) -> Result<AppState, S
     next.onboarding_done = current.onboarding_done;
     next.monitor = current.monitor;
     next.monitor_device = current.monitor_device;
+    next.vice = current.vice;
     next.language = current.language;
     next.bg_animation = current.bg_animation;
     next.bg_interval = current.bg_interval;
@@ -405,10 +406,14 @@ fn library_preflight(settings: &Settings) -> Result<serde_json::Value, String> {
             let game = detect_game(&launch.game_dir);
             if !game.valid { return Err(game.message); }
             moonshot::configure(&mut renderer,exe,Path::new(&game.exe),&profile)?;
+            moonshot::policy(&mut renderer, &launch, Some(&manifest));
+            renderer.env("LARP_MONITOR", crate::moonshot_display(&launch));
         }
         let flags: std::collections::BTreeMap<_,_> = renderer.get_envs()
             .filter_map(|(k,v)|Some((k.to_str()?.to_owned(),v?.to_str()?.to_owned())))
             .filter(|(k,_)| matches!(k.as_str(),
+                "MZZ_STREAM" | "MZZ_POOL_MAX_MIB" | "MZZ_FLIGHT" | "MZZ_MATERIAL_BACKOFF" |
+                "LARP_PC_RECORD_MIB" | "LARP_FRAME_GENERATION" | "LARP_MONITOR" | "LARP_REFLEX" |
                 "LARP_DISPLAY" | "MZZ_TROPHY_OVERLAY" | "MZZ_LITE_POLICIES" | "LARP_STREAM_SCORE" | "LARP_STREAM_SPEED_RULE" |
                 "LARP_KEPT_MIPS_MB" | "MZZ_ALLOW_FRAME_GENERATION" | "LARP_UPSCALER" |
                 "LARP_UPSCALER_SCALE" | "LARP_DLSS_PRESET" | "LARP_PERF_OVERLAY" |

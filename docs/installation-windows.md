@@ -11,6 +11,10 @@ VI Mzz Launcher s’installe avec le paquet NSIS. Les binaires de l’applicatio
 
 Les raccourcis du launcher et du jeu peuvent être créés par l’interface. Leur cible doit être vérifiée après une migration ou une réinstallation.
 
+## Mise à jour depuis la 2.1.4
+
+Ouvrez **VI Mzz Launcher** par son raccourci normal. Acceptez la proposition 2.1.5 ou vérifiez le canal stable dans **Paramètres → Avancé**. Le launcher vérifie le manifeste et le paquet avant installation. Si le réseau est indisponible, la version existante reste utilisable. Après redémarrage, la version du launcher figure en bas à gauche et le moteur reste celui de votre bibliothèque. [Contrôler le profil Stable](vice-2.3.md).
+
 ## Installer ou mettre à jour
 
 1. Fermez le jeu et VI Mzz Launcher. Conservez une copie vérifiée de Data et des paramètres.

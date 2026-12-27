@@ -872,6 +872,21 @@
               <h3 data-i18n="settings.launch">Lancement</h3>
               <div class="setting-row"><div class="setting-copy"><b data-i18n="settings.generatedCommand">Commande générée</b><small id="launch-command">—</small></div><button class="ghost small" id="copy-command" data-i18n="common.copy">Copier</button></div>
             </section>
+            <section id="vice-panel" class="panel" hidden>
+              <h3 data-i18n="vice.title">Profil Stable · LMB</h3>
+              <div class="setting-row"><div class="setting-copy"><b data-i18n="vice.next">Prochain lancement</b><small id="vice-next">—</small></div></div>
+              <div class="setting-row"><div class="setting-copy"><b data-i18n="vice.last">Dernier démarrage mesuré</b><small id="vice-last">—</small></div></div>
+              <p id="vice-custom" hidden><small data-i18n="vice.custom">Ces options sont réservées au profil Stable. Le profil personnalisé garde ses propres valeurs.</small></p>
+              <div id="vice-controls">
+              <div class="setting-row"><div class="setting-copy"><label for="vice-frame" class="vice-label" data-i18n="vice.frame">Génération d’images</label></div><select id="vice-frame"><option value="native" data-i18n="vice.native">Suivre F10</option><option value="2x">×2</option><option value="off" data-i18n="vice.off">Désactivée</option></select></div>
+              <div class="setting-row"><div class="setting-copy"><label for="vice-threads" class="vice-label" data-i18n="vice.threads">Threads de rendu</label></div><select id="vice-threads"><option value="0" data-i18n="vice.auto">Auto · moteur</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></div>
+              <div class="setting-row"><div class="setting-copy"><label for="vice-shadows" class="vice-label" data-i18n="vice.shadows">Ombres RT locales</label><small data-i18n="vice.shadowNote">Le test utilise une copie au lancement. Les réglages F10 de cette copie restent isolés.</small></div><select id="vice-shadows"><option value="0" data-i18n="vice.normal">Réglage actuel</option><option value="1" data-i18n="vice.low">Test · Low</option></select></div>
+              <div id="vice-engine">
+              <div class="setting-row"><div class="setting-copy"><label for="vice-stream" class="vice-label" data-i18n="vice.stream">Streaming · MZZvice 2.3</label></div><select id="vice-stream"><option value="adaptive" data-i18n="vice.adaptive">Adaptatif</option><option value="reference" data-i18n="vice.reference">Référence LMB</option><option value="memory" data-i18n="vice.memory">Textures seules</option><option value="materials" data-i18n="vice.materials">Matériaux seuls</option></select></div>
+              <div class="setting-row"><div class="setting-copy"><label for="vice-pool" class="vice-label" data-i18n="vice.pool">Plafond du streaming</label><small data-i18n="vice.poolNote">Extension au démarrage de 256 Mio au plus, selon la mémoire disponible.</small></div><select id="vice-pool"><option value="0" data-i18n="vice.base">Sans extension</option><option value="4105">4105 Mio</option><option value="4250">4250 Mio</option></select></div>
+              <div class="setting-row"><div class="setting-copy"><label for="vice-buffer" class="vice-label" data-i18n="vice.buffer">Tampon des matériaux</label></div><select id="vice-buffer"><option value="0" data-i18n="vice.default">Par défaut</option><option value="128">128 Mio</option><option value="192">192 Mio</option><option value="256">256 Mio</option></select></div>
+              </div></div>
+              </section>
             <section class="panel">
               <h3 data-i18n="settings.updates">Mises à jour</h3>
               <div class="setting-row"><div class="setting-copy"><b>Canal stable</b><small id="update-result">Aucune vérification effectuée.</small></div><button class="ghost" id="check-update">Vérifier</button></div>

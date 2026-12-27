@@ -1,4 +1,6 @@
 //! NativeDirect contract verified against the 0.9.0 launcher. Never send hosted CLI switches.
+mod vice;
+pub(crate) use vice::*;
 use crate::{larp::Profile, Settings};
 use std::{
     fs,
@@ -17,6 +19,8 @@ pub(crate) const COMPAT_DLL: &str =
 pub(crate) const HOTFIX_DLL: &str =
     "a1e7a2a8478cfb0bf12de9398ace8a5701a37493150758212637c5a6bd7abb86";
 
+pub(crate) const VICE23_DLL: &str = "503878d7d959c4d6ac240a4c1f297b86f758a35990ab6e8c7ddf1a9d9c327978";
+
 pub(crate) fn verified_edition(
     m: &crate::runtime_manager::RuntimeManifest,
 ) -> Option<&'static str> {
@@ -24,7 +28,9 @@ pub(crate) fn verified_edition(
         return None;
     }
     let digest = m.dependencies.get("larp_runtime.dll")?;
-    if m.version == "2.2" && digest.eq_ignore_ascii_case(HOTFIX_DLL) {
+    if m.version == "2.3" && digest.eq_ignore_ascii_case(VICE23_DLL) {
+        Some(VICE23_DLL)
+    } else if m.version == "2.2" && digest.eq_ignore_ascii_case(HOTFIX_DLL) {
         Some(HOTFIX_DLL)
     } else if m.version == "2.1" && digest.eq_ignore_ascii_case(COMPAT_DLL) {
         Some(COMPAT_DLL)
@@ -70,6 +76,12 @@ fn vice22_never_reuses_vice21_pack_responses() {
         crate::ultimate_runtime::version(HOTFIX_DLL),
         Some("MZZvice 2.2")
     );
+    m.version = "2.3".into();
+    assert_eq!(verified_edition(&m), None);
+    m.dependencies.insert("larp_runtime.dll".into(), VICE23_DLL.into());
+    assert_eq!(verified_edition(&m), Some(VICE23_DLL));
+    assert_ne!(VICE23_DLL, HOTFIX_DLL);
+    assert_eq!(crate::ultimate_runtime::version(VICE23_DLL), Some("MZZvice 2.3"));
     m.version = "2.1".into();
     assert_eq!(verified_edition(&m), None);
     m.dependencies
@@ -146,12 +158,14 @@ pub fn configure(cmd: &mut Command, exe: &Path, game: &Path, p: &Profile) -> Res
         .unwrap_or(false);
     let output = dir.join("logs");
     fs::create_dir_all(&output).map_err(|e| e.to_string())?;
-    if p.mfg_unlocker && p.frame_generation != "off" {
+    if p.mfg_unlocker {
         let proxy = dir.join("bin/mfg/MFGUnlocker.dll");
-        if !proxy.is_file() {
+        if !proxy.is_file() && p.frame_generation != "off" {
             return Err("MFG Unlocker absent de ce runtime.".into());
         }
-        cmd.env("LARP_MFG_UNLOCKER_DLL", proxy);
+        if proxy.is_file() {
+            cmd.env("LARP_MFG_UNLOCKER_DLL", proxy);
+        }
     }
     // Keep the 0.9.0 settings registry authoritative for F10. The launcher owns
     // display selection, data/cache isolation and the selected profile.
@@ -174,8 +188,8 @@ pub fn configure(cmd: &mut Command, exe: &Path, game: &Path, p: &Profile) -> Res
         .env("LARP_DLSS_RR", if rr { "1" } else { "0" })
         .env(
             "LARP_DLSS_RR_PRESET",
-            graphics
-                .get("rr_preset")
+            doc.get("overrides").and_then(|v| v.get("LARP_DLSS_RR_PRESET"))
+                .or_else(|| graphics.get("rr_preset"))
                 .and_then(|v| v.as_str())
                 .unwrap_or("E"),
         )

@@ -302,12 +302,25 @@ function collectSettings() {
   out.save_profile_id = state?.settings?.save_profile_id ?? "";
   out.shortcut_path = state?.settings?.shortcut_path ?? "";
   out.monitor = $("monitor-select")?.value ?? state?.settings?.monitor ?? "";
+  out.monitor_device = state?.settings?.monitor_device || "";
+  out.vice = {
+    mode: $("vice-stream").value, pool: Number($("vice-pool").value),
+    materials: Number($("vice-buffer").value), workers: Number($("vice-threads").value),
+    frame_gen: $("vice-frame").value, shadow_test: $("vice-shadows").value === "1"
+  };
   out.schema_version = 4;
   out.f1_profile = profileSettings;
   return out;
 }
 
 function fillSettings(settings) {
+  const vice = settings.vice || {};
+  $("vice-stream").value = vice.mode ?? "adaptive";
+  $("vice-pool").value = String(vice.pool ?? 4250);
+  $("vice-buffer").value = String(vice.materials ?? 0);
+  $("vice-threads").value = String(vice.workers ?? 0);
+  $("vice-frame").value = vice.frame_gen ?? "native";
+  $("vice-shadows").value = vice.shadow_test ? "1" : "0";
   profileSettings = settings.f1_profile ?? {};
   for (const key of textFields) $(idFor(key)).value = settings[key] ?? "";
   for (const key of selectFields) {
@@ -381,6 +394,27 @@ function localPlayCommand(s) {
   return args.join(" ");
 }
 
+function showVicePreview(view) {
+  $("vice-panel").hidden = !view;
+  if (!view) return;
+  const en = document.documentElement.lang === "en";
+  const mib = en ? "MiB" : "Mio";
+  const cpu = en ? "workers" : "threads";
+  $("vice-controls").hidden = !view.stable;
+  $("vice-custom").hidden = view.stable;
+  $("vice-engine").hidden = !view.adaptive;
+  $("vice-pool").disabled = ["reference", "materials"].includes($("vice-stream").value);
+  $("vice-buffer").disabled = ["reference", "memory"].includes($("vice-stream").value);
+  const fg = v => v === "off" ? "FG off" : v ? "FG ×" + v.replace("x","") : "";
+  $("vice-next").textContent = [view.engine, view.monitor?.replace(/^.*DISPLAY/, en ? "Display " : "Écran "),
+    view.scale, view.model, fg(view.fg), view.reflex && "Reflex " + view.reflex,
+    (view.workers || "Auto") + " " + cpu].filter(Boolean).join(" · ");
+  const last = view.last;
+  $("vice-last").textContent = (last && [fg(last.fg), last.workers && last.workers + " " + cpu,
+    last.pool && "Streaming " + last.pool + " " + mib].filter(Boolean).join(" · ")) ||
+    (en ? "No measurements for this runtime." : "Aucun relevé pour ce moteur.");
+}
+
 function updateCommand() {
   if (!state || !$("launch-command")) return;
   const s = collectSettings();
@@ -394,8 +428,14 @@ function updateCommand() {
       if (seq !== commandSeq) return;
       $("launch-command").textContent = preview.command;
       const f1 = preview.f1_imported?.length ? ` · ${preview.f1_imported.length} valeur(s) F1 à importer` : "";
-      $("launch-command").title = `F1 : ${preview.menu_file}${f1}`;
-    } catch {}
+      $("launch-command").title = preview.vice_preview ? preview.menu_file : "F1 · " + preview.menu_file + f1;
+      showVicePreview(preview.vice_preview);
+    } catch (error) {
+      if (seq === commandSeq) {
+        showVicePreview(null);
+        $("launch-command").title = String(error);
+      }
+    }
   }, 300);
 }
 
