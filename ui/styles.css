@@ -1306,3 +1306,6 @@ img { -webkit-user-drag: none; }
 .play-picker label {font-weight:650;font-size:.86rem}
 .play-picker select {flex:1 1 270px;min-width:0;max-width:100%;text-overflow:ellipsis}
 .play-picker small {flex-basis:100%;color:#c5c6dd;overflow-wrap:anywhere}
+
+#vice-panel .vice-label { font-weight: 600; }
+#vice-panel .setting-copy small { overflow-wrap: anywhere; }

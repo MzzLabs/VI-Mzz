@@ -1,3 +1,10 @@
+# 2.1.5
+
+- Le profil Stable relit les réglages enregistrés par LMB, dont le multiplicateur de génération d’images. Un ×2 enregistré dans F10 remplace ainsi un ancien ×3 au prochain lancement.
+- La page **Paramètres → Avancé** sépare les paramètres demandés des derniers relevés disponibles. Elle propose un test des ombres RT locales sur une copie de la configuration.
+- Les options de streaming adaptatif sont réservées à la bibliothèque MZZvice 2.3 identifiée. Les installations 2.1 et 2.2 restent utilisables. La mise à jour conserve le moteur, les sauvegardes et les caches en place.
+- Les performances en conduite et la qualité des ombres restent à vérifier en jeu. [Guide des réglages](https://github.com/MzzLabs/VI-Mzz/blob/main/docs/vice-2.3.md).
+
 # 2.1.4
 
 - Reconnaît le runtime local MZZvice 2.2 et maintient la compatibilité avec la 2.1.

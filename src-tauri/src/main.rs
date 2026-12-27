@@ -107,6 +107,7 @@ struct Settings {
     /// the primary display.
     monitor: String,
     monitor_device: String,
+    vice: moonshot::Options,
     /// Interface language, "fr" or "en". Never sent to the game.
     language: String,
     /// Future background slideshow: "0" off, "1" on. One image today.
@@ -153,6 +154,7 @@ impl Default for Settings {
             held_levels: "0".into(),
             monitor: String::new(),
             monitor_device: String::new(),
+            vice: moonshot::Options::default(),
             language: "fr".into(),
             bg_animation: "0".into(),
             bg_interval: "30".into(),
@@ -226,6 +228,7 @@ struct LaunchPreview {
     env: Vec<(String, String)>,
     cwd: String,
     menu_file: String,
+    vice_preview: Option<serde_json::Value>,
     f1_imported: Vec<String>,
     f1_conflicts: Vec<String>,
 }
@@ -5049,10 +5052,13 @@ fn launch_preview(settings: Settings) -> Result<LaunchPreview, String> {
         let mut env = if moonshot::selected(&settings) {
             let mut preview = larp::renderer_command(&settings, &profile);
             moonshot::configure(&mut preview, executable, Path::new(&game.exe), &profile)?;
+            moonshot::policy(&mut preview, &settings, manifest.as_ref());
             ultimate::configure_moonshot(&mut preview, &local_root(), manifest.as_ref())?;
             preview.env("LARP_MONITOR", moonshot_display(&settings));
             preview.get_envs().filter_map(|(k,v)|Some((k.to_str()?.to_owned(),v?.to_str()?.to_owned()))).collect()
         } else { larp::env(&settings, &profile) };
+        let vice_preview = manifest.as_ref().and_then(moonshot::verified_edition).map(|key|
+            moonshot::preview(&local_root(), &settings, key, &env));
         if manifest.is_some_and(|entry| entry.native_monitor_sync) {
             env.push(("MZZ_MONITOR".into(), monitor_environment(&settings.monitor)));
         }
@@ -5061,7 +5067,9 @@ fn launch_preview(settings: Settings) -> Result<LaunchPreview, String> {
             args,
             env,
             cwd: executable.parent().unwrap_or(Path::new(".")).display().to_string(),
-            menu_file: Path::new(&profile.data_dir).join("7952987A/settings.ini").display().to_string(),
+            menu_file: if moonshot::selected(&settings) { executable.with_file_name("lmb.toml") }
+                else { Path::new(&profile.data_dir).join("7952987A/settings.ini") }.display().to_string(),
+            vice_preview,
             f1_imported: Vec::new(),
             f1_conflicts: Vec::new(),
         });
@@ -5070,6 +5078,7 @@ fn launch_preview(settings: Settings) -> Result<LaunchPreview, String> {
     let args = play_args(&effective, Path::new(&game.exe));
     let cwd = Path::new(&runtime.exe).parent().unwrap_or(Path::new(".")).display().to_string();
     Ok(LaunchPreview {
+        vice_preview: None,
         command: display_runtime_command(&effective, &args),
         args,
         env: launch_env(&effective, &root),
@@ -5226,6 +5235,13 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     let mut cmd = larp::renderer_command(&settings, &profile);
     let requested_packs = if moonshot::selected(&settings) {
         moonshot::configure(&mut cmd, exe, Path::new(&game.exe), &profile)?;
+        moonshot::policy(&mut cmd, &settings, manifest.as_ref());
+        if settings.vice.shadow_test && settings.profile.eq_ignore_ascii_case("stable")
+            && manifest.as_ref().is_some_and(moonshot::is_compat) {
+            let copy = log_path.with_extension("shadows.toml");
+            moonshot::shadow_copy(&exe.with_file_name("lmb.toml"), &copy)?;
+            cmd.env("LARP_CONFIG", copy);
+        }
         // Native hitch recorder, separate per run. No synchronous debug logging.
         cmd.env("LARP_FLIGHT_RECORDER", log_path.with_extension("flight.csv"));
         ultimate::configure_moonshot(&mut cmd, &root, manifest.as_ref())?
@@ -5361,7 +5377,9 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
         "edition_key": edition_key, "requested_packs": requested_packs,
         "runtime": identity, "args": args, "cwd": cmd.get_current_dir(), "requested_profile": &profile,
         "flight_recorder": cmd.get_envs().find_map(|(k, v)| (k == "LARP_FLIGHT_RECORDER").then_some(v?).and_then(|v| v.to_str())),
-        "config_sha256": moonshot::selected(&settings).then(|| hash_file(&exe.with_file_name("lmb.toml"))),
+        "config_sha256": cmd.get_envs().find_map(|(k, v)| (k == "LARP_CONFIG").then(|| v.map(|p| hash_file(Path::new(p)))).flatten()),
+        "vice_requested": moonshot::selected(&settings).then_some(&settings.vice),
+        "vice_environment": moonshot::launch_values(&cmd),
         "cache": profile.cache_dir, "data": profile.data_dir, "monitor_preference": settings.monitor, "monitor_requested": monitor, "log": log_path,
         "nvidia": nvidia_profile::inspect_selected(&settings)
     });

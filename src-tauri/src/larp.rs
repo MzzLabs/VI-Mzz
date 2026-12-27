@@ -296,6 +296,9 @@ fn selected_named_profile(root: &Path, settings: &Settings, mut base: Profile) -
         crate::mods_manager::route(root, &settings.runtime_path, &mut base.data_dir)?;
     }
     if settings.profile.eq_ignore_ascii_case("stable") {
+        if crate::moonshot::selected(settings) {
+            crate::moonshot::sync_stable(settings, &mut base)?;
+        }
         return Ok(base);
     }
     let name = &settings.profile;
@@ -351,6 +354,10 @@ fn selected_named_profile(root: &Path, settings: &Settings, mut base: Profile) -
         base.data_dir = data;
         base.cache_dir = cache;
     }
+    if crate::moonshot::selected(settings) {
+        // The INI profile editor belongs to the legacy renderer.
+        base.native_picture_settings = false;
+    }
     base.runtime = settings.runtime_path.clone();
     base.name = name.clone();
     Ok(base)
@@ -369,7 +376,8 @@ fn named_graphics(path: &Path) -> Option<serde_json::Value> {
 }
 
 pub fn visible_profile_names(root: &Path, settings: &Settings) -> Vec<String> {
-    if read_profile(root, settings).ok().flatten().is_some_and(|profile| profile.native_picture_settings) {
+    if crate::moonshot::selected(settings) ||
+        read_profile(root, settings).ok().flatten().is_some_and(|profile| profile.native_picture_settings) {
         profile_names(root, settings)
     } else {
         vec!["stable".to_owned()]
@@ -1047,6 +1055,7 @@ pub fn renderer_command(settings: &Settings, profile: &Profile) -> std::process:
     for (name, _) in std::env::vars_os() {
         let upper = name.to_string_lossy().to_ascii_uppercase();
         if upper.starts_with("LARP_") || upper.starts_with("DARNER_") || upper.starts_with("VICTORY_")
+            || crate::moonshot::is_control(&upper)
             || upper == "MZZ_ALLOW_FRAME_GENERATION" || upper == "MZZ_MONITOR" || upper == "MZZ_LITE_POLICIES" || upper.starts_with("MZZ_TROPHY_")
         {
             command.env_remove(name);
