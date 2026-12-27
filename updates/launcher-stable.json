@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "channel": "stable",
-  "generated_at": "2026-12-26T21:49:11.028628+00:00",
+  "generated_at": "2026-12-27T01:53:19.866003+00:00",
   "launcher": {
-    "version": "2.1.4",
-    "url": "https://github.com/MzzLabs/VI-Mzz/releases/download/v2.1.4/VI.Mzz.Launcher_2.1.4_x64-setup.exe",
-    "sha256": "e764d9d683e2083fbd6e9d58b32abc625c2e1eee9fade45ee405f1e1d4263196",
-    "size": 7478197,
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVUlnUFFCUmhuY2JYMmtMbHlJZkVDdFc1WjhIelowdVJGRnk2aXIveC9QdkRvQXZtc0x1cmFPWDVwZkdWV2pCc3A0em1nZEN1S2pFblVKY1MyQ2Q5d0RpcHVPbkY2M0FVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzIxNzUwCWZpbGU6VkkuTXp6LkxhdW5jaGVyXzIuMS40X3g2NC1zZXR1cC5leGUKS0t2M3RnQmloU0xEWldVOUFWdzRnYkViajJXa2tvcndyZFIxVCtINzdlRkJMV3JKeG1NVERvRS90aG5qbHNBVDg2VHV1aHZrOFhEZ0dzS0lhWHVrQ1E9PQo=",
-    "notes": "Prise en charge de MZZvice 2.2 sur LMB 0.9.1 et maintien de la 2.1. Les réponses aux demandes Ultimate et Vintage Vice restent séparées par moteur. Le runtime est installé séparément."
+    "version": "2.1.5",
+    "url": "https://github.com/MzzLabs/VI-Mzz/releases/download/v2.1.5/VI.Mzz.Launcher_2.1.5_x64-setup.exe",
+    "sha256": "ec1e6d6282ba9b580e7e5904dcf140cddca62cd9281b11a5bc90a10f630e8b5c",
+    "size": 7522196,
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVUlnUFFCUmhuY1FiQ1NRRFlEcmQ5Y1ZvQXlmSitnelhmTlVCdGZKVUxoWXFqVjQwdHJ1RmR5V1ZKV2NTQVEzeXlZMktjdlF2WWh0SWVZemx5bEhGbEtOT3hYdHVweFFFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzM2Mzk5CWZpbGU6VkkuTXp6LkxhdW5jaGVyXzIuMS41X3g2NC1zZXR1cC5leGUKSjN1b1VQNjZiUXhCTzV2TkZDN1FUQW9JYnpQRktMRkRxS1MxY25ZR1ZtR3gxcGpHa0pxUWJpRGdZbC8yTFpvVTZZWmNrMWdhTGNxZmJrL01mU05HQUE9PQo=",
+    "notes": "Stable suit la génération d’images enregistrée dans F10. L’onglet Avancé distingue le prochain lancement du dernier démarrage mesuré et permet un essai isolé des ombres. Compatible avec les moteurs 2.1 et 2.2. Les options adaptatives nécessitent MZZvice 2.3, distribué séparément."
   }
 }
