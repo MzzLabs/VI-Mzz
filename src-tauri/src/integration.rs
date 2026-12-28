@@ -105,6 +105,21 @@ pub struct ShaderPreload {
 #[tauri::command]
 pub fn latest_shader_preload() -> Option<ShaderPreload> {
     let settings = load_settings();
+    if continued::selected(&settings) {
+        let root = crate::local_root();
+        let profile = crate::larp::profile_snapshot(&root, &settings).ok()?;
+        let folder = root.join("native-preparation");
+        let receipt = folder.join("continued-last.json");
+        let value: serde_json::Value = serde_json::from_slice(&fs::read(receipt).ok()?).ok()?;
+        let path = PathBuf::from(value["log"].as_str()?);
+        if !continued::compatible_cache(value["renderer"].as_str()?, &settings.runtime_sha) || value["console"].as_str()? != profile.console
+            || value["cache"].as_str()? != profile.cache_dir || !Path::new(&profile.cache_dir).join("shaders").is_dir()
+            || !path.canonicalize().ok()?.starts_with(folder.canonicalize().ok()?) { return None; }
+        let shaders = value["shaders"].as_u64()?;
+        let missing = value["total"].as_u64()?.checked_sub(shaders)?;
+        let modified = fs::metadata(&path).ok()?.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_secs();
+        return (shaders > 0).then_some(ShaderPreload { modified, shaders, untranslated:Some(missing), path });
+    }
     if darner::official(&settings).is_some() {
         let receipt = crate::cache_root(&settings).join("preparation.json");
         if let Ok(bytes) = fs::read(&receipt) {
@@ -284,6 +299,19 @@ pub struct RuntimePreflight {
 #[tauri::command(async)]
 pub fn runtime_preflight(settings: Settings) -> Result<RuntimePreflight, String> {
     let settings = verified(settings)?;
+    if continued::selected(&settings) {
+        // The vendor entrypoint need not run for a command preview.
+        let preview = launch_preview(settings.clone())?;
+        let resolved: BTreeMap<_,_> = preview.env.into_iter().collect();
+        let data = continued::active(&crate::local_root())?;
+        if !matches!(resolved.get("LARP_DATA_DIR"), Some(p) if Path::new(p) == data)
+            || !preview.args.iter().any(|a| a=="--execute")
+            || !data.join("7952987A/settings.ini").is_file() {
+            return Err("Profil ou données Vodka Continued incomplets.".into());
+        }
+        return Ok(RuntimePreflight { exe:settings.runtime_path, sha256:settings.runtime_sha,
+            profile:settings.profile,home:preview.cwd,data:data.display().to_string(),resolved });
+    }
     if moonshot::selected(&settings) {
         // NativeDirect starts the title even with an unknown argument. Never spawn it here.
         let preview = launch_preview(settings.clone())?;
@@ -408,12 +436,17 @@ fn library_preflight(settings: &Settings) -> Result<serde_json::Value, String> {
             moonshot::configure(&mut renderer,exe,Path::new(&game.exe),&profile)?;
             moonshot::policy(&mut renderer, &launch, Some(&manifest));
             renderer.env("LARP_MONITOR", crate::moonshot_display(&launch));
+        } else if continued::selected(&launch) {
+            continued::packs(&mut renderer, &paths.data_root)?;
         }
         let flags: std::collections::BTreeMap<_,_> = renderer.get_envs()
             .filter_map(|(k,v)|Some((k.to_str()?.to_owned(),v?.to_str()?.to_owned())))
             .filter(|(k,_)| matches!(k.as_str(),
+                "MZZ_NATIVE_CAMERA" | "MZZ_VIEW_REFRESH" | "MZZ_PRESSURE_GUARD" | "LARP_NO_LETTERBOX" |
+                "MZZ_RC2" | "MZZ_DISPATCH" | "MZZ_ADMISSION" | "MZZ_PREDICT" | "MZZ_REUSE" | "MZZ_POOL24" |
                 "MZZ_STREAM" | "MZZ_POOL_MAX_MIB" | "MZZ_FLIGHT" | "MZZ_MATERIAL_BACKOFF" |
                 "LARP_PC_RECORD_MIB" | "LARP_FRAME_GENERATION" | "LARP_MONITOR" | "LARP_REFLEX" |
+                "LARP_MFG_UNLOCKER" | "LARP_OWNED" | "LARP_SHADER_REPLACE" |
                 "LARP_DISPLAY" | "MZZ_TROPHY_OVERLAY" | "MZZ_LITE_POLICIES" | "LARP_STREAM_SCORE" | "LARP_STREAM_SPEED_RULE" |
                 "LARP_KEPT_MIPS_MB" | "MZZ_ALLOW_FRAME_GENERATION" | "LARP_UPSCALER" |
                 "LARP_UPSCALER_SCALE" | "LARP_DLSS_PRESET" | "LARP_PERF_OVERLAY" |
@@ -448,7 +481,7 @@ pub fn cli_preflight() -> bool {
     let action = args.next();
     if !matches!(
         action.as_deref(),
-        Some("--mzz-preflight" | "--mzz-preload-dry-run" | "--mzz-status" | "--mzz-update-check" | "--mzz-verify-bundle" | "--mzz-profile-selftest" | "--mzz-library-preflight")
+        Some("--mzz-preflight" | "--mzz-preload-dry-run" | "--mzz-status" | "--mzz-update-check" | "--mzz-verify-bundle" | "--mzz-profile-selftest" | "--mzz-library-preflight" | "--mzz-continued-check")
     ) {
         return false;
     }
@@ -458,6 +491,8 @@ pub fn cli_preflight() -> bool {
     let mode = restarting.then(|| args.next().unwrap_or_else(|| "only".into()));
     let result = if action.as_deref() == Some("--mzz-profile-selftest") {
         profile_selftest().map(|_| serde_json::json!({"profiles_roundtrip": true}))
+    } else if action.as_deref() == Some("--mzz-continued-check") {
+        continued::report(&settings)
     } else if action.as_deref() == Some("--mzz-library-preflight") {
         library_preflight(&settings)
     } else if action.as_deref() == Some("--mzz-verify-bundle") {
@@ -960,6 +995,9 @@ pub fn watch_game(mut child: Child, mut request: PathBuf, mut log: PathBuf, mut 
             eprintln!("Mzz: could not preserve exit receipt: {error}");
         }
         crate::ultimate_runtime::finish(&crate::local_root(), pid);
+        if exit.is_ok() && crate::moonshot::selected(&settings) {
+            crate::flight_rc2::after_exit(&log);
+        }
         let Ok(_guard) = TASK.lock() else { return };
         if LAST_GAME_PID
             .compare_exchange(pid, 0, Ordering::SeqCst, Ordering::SeqCst)

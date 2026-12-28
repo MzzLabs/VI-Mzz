@@ -215,7 +215,7 @@ function renderUltimate() {
     if (!Array.isArray(view.lite1_packs) && view.archived_preferences?.[index]) {
       const pref = document.createElement("small");
       pref.className = "ultimate-sync";
-      pref.textContent = ["MZZvice 2.1", "MZZvice 2.2", "MZZvice 2.3"].includes(view.runtime_version)
+      pref.textContent = ["MZZvice 2.1", "MZZvice 2.2", "MZZvice 2.3", "MZZvice 2.3 RC1", "MZZvice 2.3 RC2"].includes(view.runtime_version)
         ? "Version officielle sans prise en charge des packs. Préférence conservée pour les versions compatibles."
         : "Préférence Lite 1 conservée · sans effet sur ce moteur";
       panel.append(pref);

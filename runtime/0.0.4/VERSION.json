@@ -1,0 +1,18 @@
+{
+  "version": "0.0.4",
+  "base": "Larp More Better 0.6.3",
+  "revision": "bd962fd9efe917e31facf047a5fd067402ce8065",
+  "license": "LICENSE",
+  "external_files": {
+    "launcher/compat/v0.6/fixture.pub": "85be30c11e98d19d358feaa642593b8f3e983ca66912e4b7cead74cc9c7dbe52"
+  },
+  "submodules": {},
+  "omitted": [
+    "AGENTS.md",
+    "shaders/hdr/renodx/AGENTS.md"
+  ],
+  "edited": [
+    "README.md",
+    ".gitignore"
+  ]
+}

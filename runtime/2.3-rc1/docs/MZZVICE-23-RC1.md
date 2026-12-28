@@ -1,0 +1,21 @@
+# MZZvice 2.3 RC1 · base LMB 0.9.1
+
+Candidat Windows local. Le lanceur identifie la bibliothèque et l’exécutable séparément. La traduction des shaders, les clés du cache, les archives de textures et les préférences des extensions restent celles de l’installation existante. Aucune conclusion de performance ne découle des tests unitaires.
+
+## Chargement
+
+La caméra déjà lue par le moteur passe par le point commun de mise à l’échelle. Une observation au plus par présentation alimente l’anticipation. Une caméra absente, une coupure, un virage trop brusque ou une vitesse aberrante annule la marge. Le compteur de textures publiées avance au retour de l’échange de la ressource. Il ne prouve ni le premier échantillonnage par le GPU, ni l’arrivée des collisions.
+
+Le contrôleur relit la situation au plus quatre fois par seconde. Il utilise la pire durée entre présentations, une moyenne récente des changements publiés et l’âge des lots natifs, y compris les reprises CPU. Les lots partagent un témoin jusqu’à leur libération. Un dépassement de 256 lots surveillés interdit la montée, sans refuser de lecture. Les lectures classiques ne sont pas incluses dans cet âge. Le maximum des lots terminés inclut la durée de traitement. Ce n’est pas une mesure de la seule attente disque.
+
+Une lecture au-delà de 25 ms ou une occupation du budget graphique à partir de 87 % freine la montée. À 93 %, sur refus, pression ou lecture au-delà de 90 ms, le contrôleur coupe la marge et attend au moins cinq secondes avant reprise, sous 92 %. Des seuils de RAM, de mémoire engagée et de marge graphique restent applicables séparément. Les 4 250 Mio demandés au démarrage plafonnent une extension unique de 0, 128 ou 256 Mio, selon la mémoire disponible. Une base de 3 977 Mio peut donc rester à 3 977 ou atteindre 4 105 ou 4 233 Mio. La rétention de niveaux de détail garde son plafond indépendant de 512 Mio lorsque le budget de base le permet. La tranche de travail des mises à jour de textures reste comprise entre 2 et 4 ms en mode automatique. Les choix explicites de durée gardent la priorité.
+
+La mise à jour des dates des vues actives intervient tous les trois cadres en mode rapide afin de rester en dessous du seuil de retrait de quatre. Les priorités des lecteurs et le code des filtres d’ombre restent inchangés. Cette version ne prétend pas résoudre les défauts de géométrie ou de simulation.
+
+## Reproduire un essai
+
+Le lanceur transmet MZZ_STREAM=1 en mode adaptatif. Les variables MZZ_VIEW_REFRESH, MZZ_NATIVE_CAMERA et MZZ_PRESSURE_GUARD permettent de désactiver indépendamment les trois corrections en donnant la valeur 0 au démarrage du moteur. Le mode témoin 2.3 revient à la politique précédente pour ces trois points. Le comptage corrigé reste actif. Le mode Référence LMB désactive les adaptations MZZ. Aucun de ces modes ne remplace le binaire sur le disque.
+
+Avec MZZ_FLIGHT=1 et un chemin CSV fourni à LARP_FLIGHT_RECORDER, le moteur conserve les fenêtres de diagnostic et produit un fichier voisin portant le suffixe .frames.csv. Une file bornée de 512 mesures sépare le rendu et le rédacteur. Une saturation incrémente lost. Une fin brutale peut tronquer les dernières lignes. Les compteurs de streaming sont rééchantillonnés à la cadence du contrôleur. En mode référence, ne pas interpréter les zéros de ce contrôleur comme une absence de pression. Les valeurs dispatch_us, device_us et flush_us suivent les lots depuis la réservation. flush_us date la tentative de publication en ordre et ne mesure pas la prise en compte du statut par le programme. Une reprise ne remet pas le chronomètre à zéro.
+
+Après fermeture, utiliser par exemple python -B tools/vice_frames.py flight.frames.csv --renderer renderer.log --first 3000 --last 5000. Remplacer les bornes par celles du parcours réel. Ajouter --fg-off-confirmed uniquement pour une passe dédiée sans génération d’images. Le calcul du 1 % low exige au moins 100 intervalles consécutifs, un segment borné et aucune perte ni génération active. Un segment de menus ou de chargement doit être identifié à part. Les changements observés de mise à l’échelle sont datés selon le journal du moteur. Les intervalles utilisent l’horloge monotone du PC.

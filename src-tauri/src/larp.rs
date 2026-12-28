@@ -26,7 +26,7 @@ pub(crate) const MZZ_VODKA_REV1_SHA: &str = "3f6ab90f8cfccb669357052816d496cfc86
 /// The first is the game-facing, stable one; `larp.exe` remains accepted so
 /// the preload scripts and a rollback copy keep working; `vodka.exe` is the
 /// name VODKA ships, kept beside the renamed copy for its own commands.
-pub const RUNTIME_NAMES: [&str; 5] = ["Grand Theft Auto VI.exe", "larp.exe", "vodka.exe", "MiniXS.exe", "MiniVI.exe"];
+pub const RUNTIME_NAMES: [&str; 6] = ["Grand Theft Auto VI.exe", "larp.exe", "vodka.exe", "vodka-continued.exe", "MiniXS.exe", "MiniVI.exe"];
 
 /// Which compatibility layer a runtime folder holds. VODKA is a fork of larp:
 /// same `run` contract, same `LARP_*` names, same `data`/`cache` layout, but
@@ -288,7 +288,11 @@ fn profile_files<'a>(root: &Path, settings: &'a Settings) -> impl Iterator<Item 
 }
 
 fn selected_named_profile(root: &Path, settings: &Settings, mut base: Profile) -> Result<Profile, String> {
-    if crate::progress::managed(root, settings) {
+    if crate::continued::selected(settings) {
+        base.data_dir = crate::continued::active(root)?.display().to_string();
+        base.cache_dir = default_for(Path::new(&settings.runtime_path)).cache_dir;
+        base.native_picture_settings = true;
+    } else if crate::progress::managed(root, settings) {
         base.data_dir = crate::progress::active(root)?.display().to_string();
         let package = default_for(Path::new(&settings.runtime_path));
         base.cache_dir = package.cache_dir;
@@ -358,6 +362,7 @@ fn selected_named_profile(root: &Path, settings: &Settings, mut base: Profile) -
         // The INI profile editor belongs to the legacy renderer.
         base.native_picture_settings = false;
     }
+    if crate::continued::selected(settings) { base.native_picture_settings = true; }
     base.runtime = settings.runtime_path.clone();
     base.name = name.clone();
     Ok(base)
@@ -507,11 +512,14 @@ fn apply_native_picture(profile: &mut Profile, data: &str) {
         let value = value.split([';', '#']).next().unwrap_or("").trim();
         if value.is_empty() || value.eq_ignore_ascii_case("default") { continue; }
         if let Some(target) = match key.trim() {
-            "resolution" => Some(&mut profile.resolution),
+            // Continued treats output size as launch-only. A stale INI must
+            // never override the display resolution selected in the editor.
+            "resolution" if !Path::new(&profile.runtime).ends_with(crate::continued::EXE) => Some(&mut profile.resolution),
             "frame_generation" => Some(&mut profile.frame_generation),
             "display_mode" => Some(&mut profile.display_mode),
             "upscaler" => Some(&mut profile.upscaler),
             "upscaler_mode" => Some(&mut profile.upscaler_scale),
+            "perf_overlay" => Some(&mut profile.perf_overlay),
             "frame_rate" => Some(&mut profile.frame_rate),
             "reflex" => Some(&mut profile.reflex),
             _ => None,
@@ -771,6 +779,7 @@ fn write(path: &Path, profile: &Profile) -> Result<(), String> {
 
 /// `larp.exe run "<game>" --execute --console <console>`.
 pub fn play_args(settings: &Settings, game: &Path, profile: &Profile) -> Vec<String> {
+    if crate::continued::selected(settings) { return crate::continued::args(game, profile); }
     if crate::moonshot::selected(settings) { return Vec::new(); }
     let console = if profile.console.is_empty() {
         settings.console.clone()
@@ -951,6 +960,7 @@ pub fn env(settings: &Settings, profile: &Profile) -> Vec<(String, String)> {
             env.push(("LARP_DS_HAPTICS".into(), if profile.ds_haptics { "1" } else { "0" }.into()));
         }
     }
+    if crate::continued::selected(settings) { crate::continued::environment(settings,profile,&mut env); }
     env
 }
 
@@ -1044,9 +1054,13 @@ fn sync_lmb_overrides(runtime: &Path, profile: &Profile) {
 pub fn streaming_summary(command: &std::process::Command) -> String {
     let get = |key: &str| command.get_envs().find(|(k,_)| *k == key)
         .and_then(|(_,v)| v).and_then(|v| v.to_str());
-    format!("kept_mips_mb={} thin_stream_yield={}",
+    let mut summary = format!("kept_mips_mb={} thin_stream_yield={}",
         get("LARP_KEPT_MIPS_MB").unwrap_or("auto"),
-        get("LARP_THIN_STREAM_YIELD").unwrap_or("default"))
+        get("LARP_THIN_STREAM_YIELD").unwrap_or("default"));
+    if let Some(adaptive) = get("LARP_THIN_ADAPTIVE_SHED") {
+        summary.push_str(&format!(" adaptive_shed={adaptive}"));
+    }
+    summary
 }
 
 pub fn renderer_command(settings: &Settings, profile: &Profile) -> std::process::Command {
@@ -1089,6 +1103,9 @@ pub fn renderer_command(settings: &Settings, profile: &Profile) -> std::process:
 pub fn prepare_args(profile: &Profile, game_dir: &Path) -> Option<(String, Vec<String>)> {
     if Kind::of(Path::new(&profile.runtime)) != Kind::Vodka {
         return None;
+    }
+    if Path::new(&profile.runtime).ends_with(crate::continued::EXE) {
+        return Some((profile.runtime.clone(),crate::continued::prepare(game_dir,profile)));
     }
     let exe = Path::new(&profile.runtime).parent()?.join("vodka.exe");
     if !exe.is_file() {
@@ -1342,6 +1359,21 @@ mod tests {
         assert!(legacy.iter().any(|(name, value)| {
             name == "MZZ_LOCK_FRAME_GENERATION" && value == "1"
         }));
+    }
+
+    #[test]
+    fn continued_launch_size_survives_f10_but_live_settings_follow_the_game() {
+        let mut profile = Profile {
+            runtime: format!("C:/managed/{}",crate::continued::EXE),
+            resolution: "1920x1080".into(),
+            native_picture_settings: true,
+            ..Profile::default()
+        };
+        apply_native_picture(&mut profile, "[picture]\nresolution = 1280x720\nupscaler_mode = quality\nframe_generation = 2x\nreflex = boost\n");
+        assert_eq!(profile.resolution, "1920x1080");
+        assert_eq!(profile.frame_generation, "2x");
+        assert_eq!(profile.upscaler_scale, "quality");
+        assert_eq!(profile.reflex, "boost");
     }
 
     #[test]

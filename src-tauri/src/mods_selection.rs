@@ -186,19 +186,41 @@ pub struct Choice {
     folder: String,
     slot: crate::trophies::SaveSlot,
 }
+fn continued_base(base: &Path) -> bool {
+    base.file_name().and_then(|n| n.to_str()) == Some(crate::continued::ID)
+}
+
+fn allowed_folder(folder: &str, continued: bool) -> bool {
+    matches!(folder, "data" | "data-kerosene") || branch(folder)
+        || (!continued && matches!(folder, "data-garage" | "data-chainsaw" | "data-bbc"))
+}
+
+fn order_choices(list: &mut [Choice], continued: bool) {
+    // Match the story reader. Break identical timestamp/version ties in favour
+    // of an isolated copy, so toggling Kerosene cannot affect the main save.
+    list.sort_by(|a, b| {
+        b.slot.saved_unix.cmp(&a.slot.saved_unix)
+            .then(b.slot.version.cmp(&a.slot.version))
+            .then_with(|| if continued {
+                branch(&b.folder).cmp(&branch(&a.folder))
+                    .then((a.folder == "data").cmp(&(b.folder == "data")))
+                    .then(b.folder.cmp(&a.folder))
+            } else {
+                a.folder.cmp(&b.folder)
+            })
+    });
+}
+
 fn choices(base: &Path) -> Result<Vec<Choice>, String> {
     let mut list = Vec::new();
-    for entry in fs::read_dir(base).map_err(|e| e.to_string())?.flatten() {
+    let continued = continued_base(base);
+    for entry in fs::read_dir(base).map_err(|e| e.to_string())? {
+        let entry = entry.map_err(|e| e.to_string())?;
         let folder = entry.file_name().to_string_lossy().into_owned();
-        if !(matches!(
-            folder.as_str(),
-            "data" | "data-garage" | "data-kerosene" | "data-chainsaw" | "data-bbc"
-        ) || branch(&folder))
-            || !valid(base, &folder)
-        {
+        if !allowed_folder(&folder, continued) || !valid(base, &folder) {
             continue;
         }
-        for slot in crate::trophies::save_slots(&entry.path()) {
+        for slot in crate::trophies::save_slots(&entry.path().join(TITLE)) {
             if slot.profile == TITLE {
                 list.push(Choice {
                     folder: folder.clone(),
@@ -207,15 +229,24 @@ fn choices(base: &Path) -> Result<Vec<Choice>, String> {
             }
         }
     }
-    list.sort_by(|a, b| {
-        b.slot
-            .saved_unix
-            .cmp(&a.slot.saved_unix)
-            .then(b.slot.version.cmp(&a.slot.version))
-            .then(a.folder.cmp(&b.folder))
-    });
+    order_choices(&mut list, continued);
     Ok(list)
 }
+
+pub(crate) fn latest_folder(base: &Path) -> Result<Option<String>, String> {
+    Ok(choices(base)?.into_iter().next().map(|c| c.folder))
+}
+
+pub(super) fn check_kerosene(base: &Path, pinned: Option<&str>) -> Result<(), String> {
+    if pinned.is_none() {
+        let latest = latest_folder(base)?;
+        if latest.as_deref() == Some("data") || (latest.is_none() && !valid(base, "data-kerosene")) {
+            return Err("Choisis une copie de ta partie dans Mods avant d’utiliser Kerosene.".into());
+        }
+    }
+    Ok(())
+}
+
 #[derive(serde::Serialize)]
 pub struct Options {
     external: Option<String>,
@@ -225,6 +256,7 @@ pub struct Options {
 }
 fn base() -> Result<PathBuf, String> {
     let root = crate::local_root();
+    if crate::continued::selected(&crate::load_settings()) { return Ok(crate::continued::base(&root)); }
     if crate::progress::managed(&root,&crate::load_settings()) { return Ok(crate::progress::base(&root)); }
     let id = selected_id(&root).ok_or("Choix de partie indisponible pour ce moteur.")?;
     Ok(root.join("runtime-state").join(id))
@@ -291,7 +323,17 @@ pub fn select_play_save(mode: String, key: String) -> Result<(), String> {
     let base = base()?;
     let id = match mode.as_str() {
         "external" | "restore-data" => selection_value(&base, &mode, &key)?,
-        "auto" => "auto".to_string(),
+        "auto" => {
+            if continued_base(&base) {
+                super::require_pinned_for_local(&crate::local_root())?;
+            }
+            if continued_base(&base) && crate::local_root().join("runtimes")
+                .join(crate::continued::ID).join("bin/plugins/Kerosene.asi").is_file()
+            {
+                check_kerosene(&base, None)?;
+            }
+            "auto".to_string()
+        }
         "resume" if branch(&key) && valid(&base, &key) => key,
         "latest" | "slot" => {
             let list = choices(&base)?;
@@ -313,7 +355,8 @@ pub fn select_play_save(mode: String, key: String) -> Result<(), String> {
             {
                 return Ok(());
             }
-            if mode == "latest" && chosen.folder=="data" && crate::moonshot::selected(&crate::load_settings()) {
+            // "Latest" pins today's choice. Only explicit "auto" follows future saves on Continued.
+            if mode == "latest" && chosen.folder == "data" && crate::moonshot::selected(&crate::load_settings()) {
                 "auto".into()
             } else if mode == "latest" && branch(&chosen.folder) {
                 chosen.folder.clone()
@@ -354,6 +397,44 @@ mod tests {
         assert_eq!(selection_value(&base, "restore-data", "").unwrap(), "auto");
         fs::remove_dir_all(&temp).unwrap();
     }
+    #[test]
+    fn continued_empty_auto_and_missing_pin_are_distinct() {
+        let root = std::env::temp_dir().join(format!("mzz-vc-latest-{}", std::process::id()));
+        let base = root.join(crate::continued::ID);
+        fs::create_dir_all(base.join("data/7952987A/saves")).unwrap();
+        assert_eq!(latest_folder(&base).unwrap(), None);
+        assert!(check_kerosene(&base, None).is_err());
+        fs::create_dir_all(base.join("data-kerosene/7952987A/saves")).unwrap();
+        assert!(check_kerosene(&base, None).is_ok());
+        fs::write(base.join(PICK), "data-play-1797975214526867700").unwrap();
+        assert!(selected(&base).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn continued_orders_saved_dates_before_private_ties() {
+        fn entry(folder: &str, saved_unix: u64) -> Choice {
+            Choice {
+                folder: folder.into(),
+                slot: crate::trophies::SaveSlot {
+                    profile: TITLE.into(), slot: "SARC0001".into(), autosave: false,
+                    title: "Test".into(), saved_unix, completion: 0.0, version: 3,
+                    path: String::new(), size: 0, sha256: "aa".into(),
+                },
+            }
+        }
+        let private = "data-play-1797975214526867700";
+        let mut list = [entry("data", 10), entry("data-kerosene", 10), entry(private, 10)];
+        order_choices(&mut list, true);
+        assert_eq!(list[0].folder, private);
+        assert_eq!(list[1].folder, "data-kerosene");
+        list[2].slot.saved_unix = 11;
+        order_choices(&mut list, true);
+        assert_eq!(list[0].folder, "data");
+        assert!(!allowed_folder("data-chainsaw", true));
+        assert!(allowed_folder("data-chainsaw", false));
+        assert!(!allowed_folder("data-play-../evil", true));
+    }
+
     #[test]
     fn only_private_branches_can_be_pinned() {
         assert!(!branch("../data"));

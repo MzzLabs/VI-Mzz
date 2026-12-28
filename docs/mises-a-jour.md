@@ -8,6 +8,10 @@ Le téléchargement va dans le dossier utilisateur des mises à jour. Le launche
 
 L’installateur remplace **VI Mzz Launcher**. Le moteur actif reste celui de la bibliothèque. Vérifiez **Accueil → Configuration → Runtime actif**, puis consultez les [notes par version du moteur](VERSIONING.md). Il est inutile de vider les caches ou de déplacer la sauvegarde pour changer de version du launcher.
 
+## Sources et versions
+
+Les [versions du moteur](runtime/README.md) sont rangées par dossier. Une modification du code source ne met à jour ni le manifeste signé, ni les fichiers installés. Les sources du launcher peuvent donc être plus récentes que le paquet proposé au démarrage.
+
 ## Publication
 
 1. Vérifier la version dans Cargo, le verrou et Tauri. Exécuter les tests et compiler le paquet Windows x64. La CI génère un candidat, sans publier de binaire automatiquement.

@@ -26,7 +26,7 @@ const idFor = (key) => key === "language" ? "language-select" : key.replaceAll("
 // These executable names share the backend launch contract for runtimes
 // that own their cache. The inventory provides the display identity.
 function usesRuntimeManagedCache() {
-  return /(^|[\\/])(Grand Theft Auto VI|larp|vodka|MiniXS|MiniVI)\.exe$/i.test(state?.settings?.runtime_path ?? "");
+  return /(^|[\\/])(Grand Theft Auto VI|larp|vodka|vodka-continued|MiniXS|MiniVI)\.exe$/i.test(state?.settings?.runtime_path ?? "");
 }
 
 let state = null;
@@ -306,7 +306,7 @@ function collectSettings() {
   out.vice = {
     mode: $("vice-stream").value, pool: Number($("vice-pool").value),
     materials: Number($("vice-buffer").value), workers: Number($("vice-threads").value),
-    frame_gen: $("vice-frame").value, shadow_test: $("vice-shadows").value === "1"
+    frame_gen: $("vice-frame").value, shadow_test: $("vice-shadows").value === "1", shadow_medium: $("vice-shadows").value === "2"
   };
   out.schema_version = 4;
   out.f1_profile = profileSettings;
@@ -320,7 +320,7 @@ function fillSettings(settings) {
   $("vice-buffer").value = String(vice.materials ?? 0);
   $("vice-threads").value = String(vice.workers ?? 0);
   $("vice-frame").value = vice.frame_gen ?? "native";
-  $("vice-shadows").value = vice.shadow_test ? "1" : "0";
+  $("vice-shadows").value = vice.shadow_medium ? "2" : vice.shadow_test ? "1" : "0";
   profileSettings = settings.f1_profile ?? {};
   for (const key of textFields) $(idFor(key)).value = settings[key] ?? "";
   for (const key of selectFields) {
@@ -403,15 +403,30 @@ function showVicePreview(view) {
   $("vice-controls").hidden = !view.stable;
   $("vice-custom").hidden = view.stable;
   $("vice-engine").hidden = !view.adaptive;
+  for (const opt of $("vice-stream").options) {
+    if (["legacy23", "no_views"].includes(opt.value)) opt.hidden = !(view.rc1 || view.rc2);
+    if (["rc1_control", "dispatcher"].includes(opt.value)) opt.hidden = !view.rc2;
+  }
+  $("vice-next").title = view.hash ? "larp_runtime.dll · SHA-256 " + view.hash : "";
   $("vice-pool").disabled = ["reference", "materials"].includes($("vice-stream").value);
   $("vice-buffer").disabled = ["reference", "memory"].includes($("vice-stream").value);
   const fg = v => v === "off" ? "FG off" : v ? "FG ×" + v.replace("x","") : "";
   $("vice-next").textContent = [view.engine, view.monitor?.replace(/^.*DISPLAY/, en ? "Display " : "Écran "),
     view.scale, view.model, fg(view.fg), view.reflex && "Reflex " + view.reflex,
-    (view.workers || "Auto") + " " + cpu].filter(Boolean).join(" · ");
+    (view.workers || "Auto") + " " + cpu,
+    (view.rc1 || view.rc2) && view.stable && ($("vice-stream").selectedOptions[0]?.textContent || view.mode),
+    view.pool && (en ? "Limit " : "Plafond ") + view.pool + " " + mib,
+    (view.rc1 || view.rc2) && "DLL " + view.hash.slice(0, 10)].filter(Boolean).join(" · ");
   const last = view.last;
-  $("vice-last").textContent = (last && [fg(last.fg), last.workers && last.workers + " " + cpu,
-    last.pool && "Streaming " + last.pool + " " + mib].filter(Boolean).join(" · ")) ||
+  const reasons = en ? {disabled:"disabled", clamp:"safety lock", headroom_or_limit:"memory or limit", ceiling:"limit", reduced:"reduced"}
+    : {disabled:"désactivé", clamp:"verrou de sécurité", headroom_or_limit:"marge mémoire ou limite", ceiling:"plafond atteint", reduced:"réduit"};
+  $("vice-last").textContent = (last && [
+    last.fg && (en ? "Startup " : "Départ ") + fg(last.fg),
+    last.observed_fg && (en ? "Last frame " : "Dernière image ") + fg(last.observed_fg),
+    last.workers && last.workers + " " + cpu,
+    last.pool && "Streaming " + (last.base ? last.base + " → " : "") + last.pool + " " + mib,
+    last.asked && (en ? "Requested " : "Demandé ") + last.asked + " " + mib,
+    reasons[last.reason]].filter(Boolean).join(" · ")) ||
     (en ? "No measurements for this runtime." : "Aucun relevé pour ce moteur.");
 }
 

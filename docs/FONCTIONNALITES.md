@@ -1,5 +1,9 @@
 # Fonctionnalités de VI Mzz Launcher
 
+## Launcher 2.1.9 et Mzz Vice 3.0 RC1
+
+Le [guide Continued](vodka-continued.md) explique la sélection de la dernière partie, la reprise d’une copie et la gestion de Spotify et Kerosene. Les fichiers locaux compatibles se commandent séparément. La vérification hors jeu contrôle les demandes de packs et les chemins. La session en jeu confirme le chargement effectif.
+
 ## Bibliothèque Windows 2.1
 
 Le moteur actif décide des fonctionnalités disponibles. Pour MZZvice 2.1, le launcher suit les données de la partie choisie, gère Spotify Radio via VISE, demande les packs sélectionnés et présente séparément les résultats de la session et les acquisitions. Le choix du moniteur et le profil NVIDIA commun restent indépendants des réglages graphiques et des copies de progression.

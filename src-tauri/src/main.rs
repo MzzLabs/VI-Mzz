@@ -46,6 +46,8 @@ mod save_progress;
 mod trophies;
 mod mzz_trophies;
 mod moonshot;
+mod continued;
+mod flight_rc2;
 mod progress;
 mod ultimate;
 mod ultimate_runtime;
@@ -702,6 +704,8 @@ fn watch_game_window_icon(icon_source: &Path) {
 }
 
 fn runtime_monitor_path(settings: &Settings, profile: &larp::Profile) -> Option<PathBuf> {
+    // Continued selects the display before creating its swapchain, via LARP_DISPLAY.
+    if continued::selected(settings) { return None; }
     let (manifest, _) = runtime_manager::managed_manifest(&app_paths(), Path::new(&settings.runtime_path))?;
     (!manifest.native_monitor_sync
         && (manifest.cache_namespace == "native-mzz-vodka072-vsh5" || manifest.native_live_display))
@@ -711,7 +715,7 @@ fn runtime_monitor_path(settings: &Settings, profile: &larp::Profile) -> Option<
 // Mzz Vodka profiles carry a copied interface.ini. The display belongs to the
 // launcher, including the explicit automatic choice, not to the save slot.
 fn launcher_display(settings: &Settings) -> bool {
-    runtime_manager::managed_manifest(&app_paths(), Path::new(&settings.runtime_path))
+    continued::selected(settings) || runtime_manager::managed_manifest(&app_paths(), Path::new(&settings.runtime_path))
         .is_some_and(|(manifest, _)| runtime_manager::lite_id(&manifest.build_id).is_some())
 }
 
@@ -888,6 +892,11 @@ fn data_root(settings: &Settings) -> PathBuf {
 /// managed package). Backup, restore and progress must read that tree, not
 /// the historical `data` folder left by Darner.
 fn save_data_dir(settings: &Settings) -> PathBuf {
+    if continued::selected(settings) {
+        let root = local_root();
+        return continued::active(&root)
+            .unwrap_or_else(|_| continued::base(&root).join("missing-selection"));
+    }
     if progress::managed(&local_root(),settings) {
         return progress::active(&local_root()).unwrap_or_else(|_| progress::base(&local_root()).join("missing-selection"));
     }
@@ -1524,7 +1533,7 @@ fn load_settings() -> Settings {
         }
     }
     integration::resolve_portable(&mut settings);
-    if moonshot::selected(&settings) && !settings.monitor_device.is_empty() {
+    if (moonshot::selected(&settings) || continued::selected(&settings)) && !settings.monitor_device.is_empty() {
         if let Some(id) = monitors::find_device(&settings.monitor_device) {
             settings.monitor = id;
         }
@@ -2699,7 +2708,7 @@ fn save_settings(settings: Settings, register_runtime: Option<bool>, edited_fiel
     let old = load_settings();
     let mut settings = settings;
     // The dedicated monitor picker owns the selection, including while disconnected.
-    if moonshot::selected(&old) && settings.runtime_path == old.runtime_path {
+    if (moonshot::selected(&old) || continued::selected(&old)) && settings.runtime_path == old.runtime_path {
         settings.monitor = old.monitor.clone();
         settings.monitor_device = if old.monitor_device.is_empty() {
             monitors::device_for(&old.monitor)
@@ -4610,13 +4619,16 @@ fn runtime_native_preload() -> Result<String, String> {
     let settings = integration::verified(load_settings())?;
     let exe = Path::new(&settings.runtime_path);
     let manifest = runtime_manager::verify_launch(&app_paths(), exe, &settings.runtime_sha)?
-        .filter(|manifest| manifest.launch_family == "larp" && manifest.native_preload)
+        .filter(|manifest| (manifest.launch_family == "larp" || continued::selected(&settings)) && manifest.native_preload)
         .ok_or("Ce runtime ne déclare pas de précompilation native de ce type.")?;
     let game = detect_game(&settings.game_dir);
     if !game.valid { return Err(game.message); }
     let root = local_root();
     let mut profile = larp::profile_snapshot(&root, &settings)?;
-    let args = larp::play_args(&settings, Path::new(&game.exe), &profile);
+    let args = if continued::selected(&settings) {
+        if !hash_file(exe).eq_ignore_ascii_case(&settings.runtime_sha) {return Err("Binaire Vodka Continued modifié.".into());}
+        continued::prepare(Path::new(&settings.game_dir), &profile)
+    } else {larp::play_args(&settings, Path::new(&game.exe), &profile)};
     let run = save_staging_path(&root.join("native-preparation"), "preload")?;
     let data = run.join("data");
     let title_dir = data.join("7952987A");
@@ -4631,11 +4643,12 @@ fn runtime_native_preload() -> Result<String, String> {
     let err = output.try_clone().map_err(|error| error.to_string())?;
     let mut command = larp::renderer_command(&settings, &profile);
     let pipelines = Path::new(&profile.cache_dir).join("pipelines");
-    command.args(&args).env("LARP_PRELOAD", "1")
-        .env("LARP_PIPELINE_CACHE_DIR", &pipelines)
-        .env("LARP_LOG", "info");
-    if pipelines.join("mzz-preload-observed.txt").is_file() {
-        command.env("LARP_PRELOAD_MZZ_LIMIT", "96");
+    command.args(&args).env("LARP_LOG", "info");
+    if !continued::selected(&settings) {
+        command.env("LARP_PRELOAD", "1").env("LARP_PIPELINE_CACHE_DIR", &pipelines);
+        if pipelines.join("mzz-preload-observed.txt").is_file() {
+            command.env("LARP_PRELOAD_MZZ_LIMIT", "96");
+        }
     }
     command.stdin(Stdio::null()).stdout(output).stderr(err);
     let mut child = command.spawn().map_err(|error| error.to_string())?;
@@ -4646,6 +4659,14 @@ fn runtime_native_preload() -> Result<String, String> {
     atomic_write(&run.join("receipt.json"), &serde_json::to_vec_pretty(&receipt).map_err(|error| error.to_string())?)?;
     if !status.success() {
         return Err(format!("La précompilation s’est arrêtée avec une erreur. Journal : {}", log_path.display()));
+    }
+    if continued::selected(&settings) {
+        let summary = continued::preparation_summary(&log_path)
+            .ok_or("La préparation a fini sans bilan de shaders exploitable. Consulte le journal.")?;
+        let record = serde_json::json!({"renderer":settings.runtime_sha,"console":profile.console,
+            "cache":profile.cache_dir,"log":log_path,"shaders":summary.0,"total":summary.1});
+        atomic_write(&root.join("native-preparation/continued-last.json"),
+            &serde_json::to_vec_pretty(&record).map_err(|e|e.to_string())?)?;
     }
     Ok(log_path.display().to_string())
 }
@@ -5056,6 +5077,10 @@ fn launch_preview(settings: Settings) -> Result<LaunchPreview, String> {
             ultimate::configure_moonshot(&mut preview, &local_root(), manifest.as_ref())?;
             preview.env("LARP_MONITOR", moonshot_display(&settings));
             preview.get_envs().filter_map(|(k,v)|Some((k.to_str()?.to_owned(),v?.to_str()?.to_owned()))).collect()
+        } else if continued::selected(&settings) {
+            let mut preview = larp::renderer_command(&settings, &profile);
+            continued::packs(&mut preview, &local_root())?;
+            preview.get_envs().filter_map(|(k,v)|Some((k.to_str()?.to_owned(),v?.to_str()?.to_owned()))).collect()
         } else { larp::env(&settings, &profile) };
         let vice_preview = manifest.as_ref().and_then(moonshot::verified_edition).map(|key|
             moonshot::preview(&local_root(), &settings, key, &env));
@@ -5236,15 +5261,17 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     let requested_packs = if moonshot::selected(&settings) {
         moonshot::configure(&mut cmd, exe, Path::new(&game.exe), &profile)?;
         moonshot::policy(&mut cmd, &settings, manifest.as_ref());
-        if settings.vice.shadow_test && settings.profile.eq_ignore_ascii_case("stable")
+        if (settings.vice.shadow_test || settings.vice.shadow_medium) && settings.profile.eq_ignore_ascii_case("stable")
             && manifest.as_ref().is_some_and(moonshot::is_compat) {
             let copy = log_path.with_extension("shadows.toml");
-            moonshot::shadow_copy(&exe.with_file_name("lmb.toml"), &copy)?;
+            moonshot::shadow_copy(&exe.with_file_name("lmb.toml"), &copy, settings.vice.shadow_medium)?;
             cmd.env("LARP_CONFIG", copy);
         }
         // Native hitch recorder, separate per run. No synchronous debug logging.
         cmd.env("LARP_FLIGHT_RECORDER", log_path.with_extension("flight.csv"));
         ultimate::configure_moonshot(&mut cmd, &root, manifest.as_ref())?
+    } else if continued::selected(&settings) {
+        Some(continued::packs(&mut cmd, &root)?)
     } else {
         ultimate::configure_lite1(&mut cmd, &root, &runtime.sha256)?;
         None
@@ -5257,6 +5284,11 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     let native_monitor_sync = manifest.as_ref().is_some_and(|entry| entry.native_monitor_sync);
     let monitor = if moonshot::selected(&settings) {
         moonshot_display(&settings)
+    } else if continued::selected(&settings) && !settings.monitor_device.is_empty() {
+        let id = monitors::find_device(&settings.monitor_device)
+            .ok_or("Écran sélectionné absent. Rebranche-le ou choisis un autre écran.")?;
+        cmd.env("LARP_DISPLAY", &id);
+        id
     } else if launcher_display(&settings) {
         checked_display(&settings.monitor, monitor_preference)?
     } else if native_monitor_sync {
@@ -5336,10 +5368,17 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
         atomic_write(&evidence.join("launch-settings.json"), &serde_json::to_vec_pretty(&requested)
             .map_err(|error| error.to_string())?).map_err(|error| error.to_string())?;
     } else {
-        cmd.env("LARP_LOG", format!("{log_filter},larp_hle::modules::xstore=info"));
+        let extra = if continued::vice(&settings) { ",mzz_stream=info" } else { "" };
+        cmd.env("LARP_LOG", format!("{log_filter},larp_hle::modules::xstore=info{extra}"));
     }
     cmd.args(&args);
     cmd.stdout(Stdio::from(log)).stderr(Stdio::from(log_err)).stdin(Stdio::null());
+    let vice_telemetry = continued::vice(&settings).then(|| log_path.with_extension("system.csv"));
+    let (config_sha256, picture_at_launch) = if continued::selected(&settings) {
+        continued::session_picture(Path::new(&profile.data_dir))
+    } else {
+        moonshot::session_picture(&cmd)
+    };
     let monitor_started = SystemTime::now();
     let child = cmd.spawn().map_err(|error| format!("lancement : {error}"))?;
     #[cfg(windows)]
@@ -5368,8 +5407,20 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
             path: Path::new(&profile.data_dir).join("mzz-monitor.txt"),
         });
     }
-    if moonshot::selected(&settings) || runtime.sha256.eq_ignore_ascii_case(ultimate::LMB_081) {
+    if continued::selected(&settings) || moonshot::selected(&settings) || runtime.sha256.eq_ignore_ascii_case(ultimate::LMB_081) {
         mzz_trophies::start_lmb(pid, root.clone(), PathBuf::from(&profile.data_dir));
+    }
+    #[cfg(windows)]
+    if let Some(path) = vice_telemetry.as_ref() {
+        flight_rc2::hardware::start(pid, path.clone());
+    }
+    #[cfg(windows)]
+    if edition_key == moonshot::RC2_DLL {
+        if let Some(path) = cmd.get_envs().find_map(|(key, value)| {
+            (key == "LARP_FLIGHT_RECORDER").then_some(value?).map(PathBuf::from)
+        }) {
+            flight_rc2::hardware::start(pid, path.with_extension("system.csv"));
+        }
     }
     ultimate_runtime::start(&root, log_path.clone(), stamp, pid, edition_key, identity.as_deref(), requested_packs);
     let receipt = serde_json::json!({
@@ -5377,7 +5428,9 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
         "edition_key": edition_key, "requested_packs": requested_packs,
         "runtime": identity, "args": args, "cwd": cmd.get_current_dir(), "requested_profile": &profile,
         "flight_recorder": cmd.get_envs().find_map(|(k, v)| (k == "LARP_FLIGHT_RECORDER").then_some(v?).and_then(|v| v.to_str())),
-        "config_sha256": cmd.get_envs().find_map(|(k, v)| (k == "LARP_CONFIG").then(|| v.map(|p| hash_file(Path::new(p)))).flatten()),
+        "config_sha256": config_sha256, "picture_at_launch": picture_at_launch,
+        "system_samples": vice_telemetry,
+        "launcher_version": env!("CARGO_PKG_VERSION"),
         "vice_requested": moonshot::selected(&settings).then_some(&settings.vice),
         "vice_environment": moonshot::launch_values(&cmd),
         "cache": profile.cache_dir, "data": profile.data_dir, "monitor_preference": settings.monitor, "monitor_requested": monitor, "log": log_path,
@@ -5386,7 +5439,7 @@ fn launch_larp(settings: Settings) -> Result<(LaunchResult, Child, PathBuf), Str
     if let Ok(bytes) = serde_json::to_vec_pretty(&receipt) {
         let _ = atomic_write(&logs.join(format!("runtime-session-{stamp}.json")), &bytes);
     }
-    if moonshot::selected(&settings) {
+    if continued::selected(&settings) || moonshot::selected(&settings) {
         monitors::watch_startup(pid, &monitor, profile.display_mode == "borderless", log_path.with_extension("display.json"));
     } else if !native_session && !native_monitor_sync {
         monitors::place_game_window(pid, &monitor);
@@ -6671,7 +6724,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            mods_manager::selection::play_choices, mods_manager::selection::select_play_save, mods_manager::mods_status, mods_manager::set_mods, mods_manager::mod_homepage,
+            mods_manager::selection::play_choices, mods_manager::selection::select_play_save, mods_manager::mods_status, mods_manager::set_local_plugin, mods_manager::set_mods, mods_manager::mod_homepage,
             integration::runtime_preflight, integration::f1_values, integration::save_f1_values, integration::save_bindings,
             integration::select_graphics_profile, integration::latest_shader_preload,
             larp::editor::graphics_editor, larp::editor::save_graphics_editor, larp::editor::duplicate_graphics_profile,

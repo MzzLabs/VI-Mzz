@@ -32,8 +32,12 @@ pub(crate) struct Observation {
 
 pub(crate) fn version(sha: &str) -> Option<&'static str> {
     match sha {
+        crate::continued::SHA => Some(crate::continued::TITLE),
+        crate::continued::VICE_SHA => Some(crate::continued::VICE_TITLE),
         VODKA_071 => Some("VODKA 0.7.1"),
         crate::larp::MZZ_VODKA_REV1_SHA => Some("Mzz Vodka Fix 0.6.3 rev.1"),
+        crate::moonshot::RC2_DLL => Some("MZZvice 2.3 RC2"),
+        crate::moonshot::RC1_DLL => Some("MZZvice 2.3 RC1"),
         crate::moonshot::VICE23_DLL => Some("MZZvice 2.3"),
         crate::moonshot::HOTFIX_DLL => Some("MZZvice 2.2"),
         crate::moonshot::SHA | crate::moonshot::COMPAT_DLL => Some("MZZvice 2.1"),

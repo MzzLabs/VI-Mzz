@@ -4,9 +4,7 @@
 - The F1 menu key names and Darner interface constants in `src-tauri/src/darner.rs`
   describe a public, file/argv based interface. The runtime itself is executed as
   a separate process; no Darner code is linked into the launcher.
-- VI Mzz Engine is a separate GPL-3.0-or-later, independent continuation of the
-  **VODKA 0.9.2** code, maintained by MzzLabs. Its larp/VIctory/Darner and
-  VODKA contributor provenance is kept with the runtime, not embedded here.
+- The [runtime snapshots](docs/runtime/README.md) are independently versioned. Retain the license, credits and upstream history of each version.
 - The bundled background (`ui/assets/background.jpg`) and MzzLabs logo
   (`ui/assets/logo.png`) are original MzzLabs assets restored from the 0.6.x
   launcher source.

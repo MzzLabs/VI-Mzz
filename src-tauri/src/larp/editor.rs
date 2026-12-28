@@ -157,6 +157,7 @@ pub fn graphics_editor(name: String) -> Result<GraphicsEditor, String> {
     };
     let resolution = ini
         .as_deref()
+        .filter(|_| !crate::continued::selected(&settings))
         .and_then(|ini| option(ini, "resolution"))
         .filter(|value| screen_size_valid(value))
         .unwrap_or(profile.resolution);
@@ -205,7 +206,10 @@ pub fn save_graphics_editor(
     {
         return Err("Vérifiez les options de lancement.".into());
     }
-    let mut changes = vec![("resolution", launch.resolution.as_str())];
+    let mut changes = Vec::new();
+    if !crate::continued::selected(&settings) {
+        changes.push(("resolution", launch.resolution.as_str()));
+    }
     if let Some(preset) = preset.as_deref() {
         if !available_upscalers(Path::new(&settings.runtime_path)).contains(&preset) {
             return Err("Cette mise à l’échelle est indisponible sur ce système.".into());

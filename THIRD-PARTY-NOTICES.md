@@ -79,8 +79,4 @@ project.
 
 ## Runtime provenance
 
-Mzz Vice 1.1 is an independent continuation of the **VODKA 0.9.2** code,
-maintained by MzzLabs. Credits and notices of the original projects are preserved.
-VODKA is credited to skuza and its contributors. See the runtime repository's
-`ATTRIBUTION.md` and preserved `README.vodka.md` for the complete upstream
-credits: [MzzLabs/Mzz-Engine](https://github.com/MzzLabs/Mzz-Engine).
+Each snapshot under [runtime](runtime/) keeps its own license and upstream notices. See the [version index](docs/runtime/README.md), [Continued credits](runtime/3.0-rc1/README.md), [LMB credits](runtime/2.3-rc2/CREDITS.md) and [Vodka attribution](runtime/1.1/ATTRIBUTION.md).

@@ -1,5 +1,9 @@
 # Installation Windows et bibliothèque Mzz Engine
 
+## Choisir le bon paquet
+
+La [release Windows](https://github.com/MzzLabs/VI-Mzz/releases/latest) installe le launcher. Le dossier [runtime](../runtime/) rassemble les sources par version. Pour savoir si une fonction est disponible sur votre installation, comparez le numéro affiché dans le launcher et le moteur actif avec la [table des versions](VERSIONING.md).
+
 ## Emplacements
 
 VI Mzz Launcher s’installe avec le paquet NSIS. Les binaires de l’application et les données utilisateur sont séparés :
@@ -29,4 +33,4 @@ Si la télévision est absente, l’écran principal sert temporairement. Reconn
 
 Une copie de partie introuvable bloque le lancement. Choisissez Partie principale ou une copie disponible dans Mods. Une désactivation de Spotify ne modifie pas cette sélection.
 
-[Canal stable et retour arrière](mises-a-jour.md) · [Dépôt du moteur](https://github.com/MzzLabs/Mzz-Engine)
+[Canal stable et retour arrière](mises-a-jour.md) · [Versions du moteur](runtime/README.md)

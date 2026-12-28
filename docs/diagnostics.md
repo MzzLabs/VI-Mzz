@@ -76,3 +76,8 @@ Un dossier horodaté dans `D:\mzz-vice2\diagnostics\` puis son `.zip` :
 
 Un bouton **Diagnostic** (activer / collecter / ouvrir le dossier) sera ajouté
 à la page Paramètres ; il réutilisera ce script et affichera le dernier bundle.
+
+
+## Conduite et retards sous Mzz Vice 3.0 RC1
+
+Consulter le [protocole de comparaison](runtime/3.0-rc1.md) avant de modifier le profil. Ne publiez ni sauvegarde, ni journal brut, ni chemin personnel.

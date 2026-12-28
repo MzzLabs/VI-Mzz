@@ -160,7 +160,7 @@ pub(crate) fn runtime_process_present() -> Result<bool, String> {
         CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
     };
     let names = ["grand theft auto vi.exe", "game_scarlett_master.exe", "vi mzz engine.exe",
-        "larp.exe", "vodka.exe", "vodka-launcher.exe", "darner.exe", "victory.exe"];
+        "larp.exe", "vodka-continued.exe", "vodka.exe", "vodka-launcher.exe", "darner.exe", "victory.exe"];
     unsafe {
         let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
         if snapshot == INVALID_HANDLE_VALUE {

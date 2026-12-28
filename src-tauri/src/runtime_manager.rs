@@ -141,7 +141,7 @@ pub fn capabilities(exe: &Path) -> Option<RuntimeCapabilities> {
         contract: manifest.contract,
         full_preload: manifest.contract >= 1,
         used_preload: manifest.contract >= 1,
-        native_preload: manifest.launch_family == "larp" && manifest.native_preload,
+        native_preload: manifest.native_preload && (manifest.launch_family == "larp" || crate::continued::supported(&manifest.sha256)),
     })
 }
 
@@ -201,7 +201,7 @@ fn verify_dependencies(parent: &Path, manifest: &RuntimeManifest) -> Result<(), 
         // The radio is managed by Mzz. Its disabled file must still match the manifest.
         let mut file = package_file(parent, Path::new(relative));
         if (lite_id(&manifest.build_id).is_some() && relative == "mods/vi_radio.asi")
-            || (manifest.build_id == "mzz-lmb-090" && relative == "plugins/vi_radio.asi") {
+            || (matches!(manifest.build_id.as_str(), "mzz-lmb-090" | crate::continued::ID) && relative == "plugins/vi_radio.asi") {
             let off = package_file(parent, Path::new(&format!("{relative}.off")));
             if file.is_some() && off.is_some() { return Err("Deux versions de Spotify Radio détectées.".into()); }
             file = file.or(off);

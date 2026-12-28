@@ -1,0 +1,32 @@
+{
+  "version": "0.9.0-lite1",
+  "base": "Vodka 0.9.0",
+  "revision": "42a854b7c05eb07f6ef753c34fae595cfe044b87",
+  "license": "LICENSE",
+  "external_files": {
+    "crates/larp-formats/src/bcpack/bcpack-tables.bin": "1f1d4760419202bb5672f0c428ce51e456b5d08fbaec8f371d043fd94e01c36b",
+    "crates/larp-overlay/assets/Bold.ttf": "9d5ad9911fbac44c321ef9fe591cab26515bd185b6394509e9df8e26a4a0ba89",
+    "crates/larp-overlay/assets/Heading.ttf": "409854631c64c67d28c90a427475e5f2d8ef7b213ec145a4e6ae3d41a1553816",
+    "crates/larp-overlay/assets/ItalicBlack.ttf": "9428be2800b55653bee3d946023b5533ec324b50e85b3321271c74c478f03bc9",
+    "crates/larp-overlay/assets/ItalicBold.ttf": "b517b4b1cfca2becefdcbf9b59f12f8c2733d500f1caac988fbaa711eca56097",
+    "crates/larp-overlay/assets/Regular.ttf": "5da7e20cba098fae32db69afed5544261a28e74737414a39b473ae52ac349300",
+    "crates/larp-overlay/assets/SemiBold.ttf": "bec449e1cdeadc0c01ee04cd1eb2e21794914c1deb05fc4034821ce8c885972f",
+    "launcher/src-tauri/icons/icon.ico": "80469a73ed757e2d06aa85874f55ece89d172ef41c7f7396e500f4f790460038",
+    "launcher/src-tauri/icons/icon.png": "277f9936bcb12503d91702a66dbe72eb59208cb4783401b04aa2a2b59a66e3da",
+    "launcher/src/assets/virage-icon.png": "8f75ef07dc685df8f252b5d0490f3bc400c0ef1fd294ebd509fb0ac9a3d7c7a4",
+    "launcher/src/fonts/archivo-italic-latin.woff2": "d63de74ee5ad92cd506c8dd0f795e84bd084aea8eef90173b5d2464096c5fa4a",
+    "launcher/src/fonts/archivo-latin.woff2": "e3a28eade21a900c7155a247757f4b2834c07bb7ef07ad7efa55cebaac1e8f5e"
+  },
+  "submodules": {},
+  "omitted": [
+    ".github/assets/jason-reflection-hair-only.png"
+  ],
+  "edited": [
+    "ATTRIBUTION.md",
+    "CONTRIBUTING.md",
+    "README.md",
+    "docs/VERSIONS.md",
+    "docs/development/agents.md",
+    ".gitignore"
+  ]
+}

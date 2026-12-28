@@ -1,3 +1,25 @@
+# 2.1.9 · Sources de développement
+
+- Ajout de Mzz Vice 3.0 RC1 et maintien de la prise en charge de Continued 1.1.3. Les deux moteurs partagent un format de cache, avec des preuves de session distinctes.
+- Sélection automatique de la partie la plus récente sur Continued, priorité aux copies choisies et détection des modules locaux.
+- Mesures système horodatées et outil d’analyse des retards de lecture. [Guide du moteur](docs/runtime/3.0-rc1.md).
+
+# 2.1.8 · Sources de développement
+
+- Lancement direct de Vodka Continued 1.1.3, préparation native, profils F10, suivi des deux demandes de packs et lecture de la progression. [Guide Continued](docs/vodka-continued.md).
+
+# 2.1.7 · qualification locale
+
+- Identification de MZZvice 2.3 RC2 et maintien de la compatibilité avec la RC1.
+- Ajout des modes Distribution seule et Témoin RC1 au profil Stable.
+- Échantillonnage Windows depuis le launcher et synthèse des journaux après la partie. [Guide local](docs/vice-2.3-rc2.md).
+
+# 2.1.6 · qualification locale
+
+- MZZvice 2.3 RC1 est identifié par la version et les empreintes des deux exécutables. La 2.2 reste disponible pour un retour arrière.
+- Les paramètres avancés distinguent le plafond demandé, le budget mesuré au démarrage et le dernier état de génération observé par le moteur.
+- Les essais des ombres locales en Low ou Medium utilisent une copie. Les préférences graphiques au lancement sont conservées dans le reçu de session pour les contrôles ultérieurs.
+
 # 2.1.5
 
 - Le profil Stable relit les réglages enregistrés par LMB, dont le multiplicateur de génération d’images. Un ×2 enregistré dans F10 remplace ainsi un ancien ×3 au prochain lancement.

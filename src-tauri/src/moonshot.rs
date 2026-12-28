@@ -21,6 +21,9 @@ pub(crate) const HOTFIX_DLL: &str =
 
 pub(crate) const VICE23_DLL: &str = "503878d7d959c4d6ac240a4c1f297b86f758a35990ab6e8c7ddf1a9d9c327978";
 
+pub(crate) const RC2_DLL: &str = "8abcca10a9c83a0ec07037e10bb0ca0b951402202ed27441c0beb4c38e5e2f97";
+pub(crate) const RC1_DLL: &str = "8a7e892f72861f8c731c237095feca0006ae7fe04d749c892903c6361c3b6c57";
+
 pub(crate) fn verified_edition(
     m: &crate::runtime_manager::RuntimeManifest,
 ) -> Option<&'static str> {
@@ -28,7 +31,11 @@ pub(crate) fn verified_edition(
         return None;
     }
     let digest = m.dependencies.get("larp_runtime.dll")?;
-    if m.version == "2.3" && digest.eq_ignore_ascii_case(VICE23_DLL) {
+    if m.version == "2.3 RC2" && digest.eq_ignore_ascii_case(RC2_DLL) {
+        Some(RC2_DLL)
+    } else if m.version == "2.3 RC1" && digest.eq_ignore_ascii_case(RC1_DLL) {
+        Some(RC1_DLL)
+    } else if m.version == "2.3" && digest.eq_ignore_ascii_case(VICE23_DLL) {
         Some(VICE23_DLL)
     } else if m.version == "2.2" && digest.eq_ignore_ascii_case(HOTFIX_DLL) {
         Some(HOTFIX_DLL)
@@ -82,6 +89,20 @@ fn vice22_never_reuses_vice21_pack_responses() {
     assert_eq!(verified_edition(&m), Some(VICE23_DLL));
     assert_ne!(VICE23_DLL, HOTFIX_DLL);
     assert_eq!(crate::ultimate_runtime::version(VICE23_DLL), Some("MZZvice 2.3"));
+    m.version = "2.3 RC1".into();
+    assert_eq!(verified_edition(&m), None);
+    m.dependencies.insert("larp_runtime.dll".into(), RC1_DLL.into());
+    assert_eq!(verified_edition(&m), Some(RC1_DLL));
+    assert_eq!(crate::ultimate_runtime::version(RC1_DLL), Some("MZZvice 2.3 RC1"));
+    assert_ne!(RC1_DLL, VICE23_DLL);
+    m.version="2.3 RC2".into();
+    assert_eq!(verified_edition(&m),None);
+    m.dependencies.insert("larp_runtime.dll".into(),RC2_DLL.into());
+    assert_eq!(verified_edition(&m),Some(RC2_DLL));
+    assert_ne!(RC2_DLL,RC1_DLL);
+    assert_eq!(crate::ultimate_runtime::version(RC2_DLL),Some("MZZvice 2.3 RC2"));
+    m.version = "2.3".into();
+    assert_eq!(verified_edition(&m), None);
     m.version = "2.1".into();
     assert_eq!(verified_edition(&m), None);
     m.dependencies
