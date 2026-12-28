@@ -10,7 +10,7 @@
 |---|---|---|
 | Installer le launcher sur Windows | [Dernière version publiée](https://github.com/MzzLabs/VI-Mzz/releases/latest) | Le canal signé propose **2.1.5** à la date de la migration. L’installation conserve vos moteurs. |
 | Compiler les fonctions récentes | [Launcher 2.1.9](#compiler-et-tester) | Copies de progression, extensions locales et mesures de session. |
-| Étudier la version en essai | [Mzz Vice 3.0 RC1](runtime/3.0-rc1/) · [Guide](docs/runtime/3.0-rc1.md) | Sources basées sur Vodka Continued 1.1.3. Comportement en conduite à mesurer. |
+| Étudier la version en essai | [Mzz Vice 3.0 RC1](runtime/3.0-rc1/) · [Guide](docs/runtime/3.0-rc1.md) | Sources basées sur Vodka Continued 1.1.3. [Essai de 1 h 41 sur Ryzen 5 5500 et RTX 3060](docs/runtime/3.0-rc1-conduite.md). |
 | Comprendre une ancienne installation | [Table des versions](docs/VERSIONING.md) · [Historique du moteur](docs/runtime/README.md) | Bases techniques, changements, crédits et état des tests par version. |
 
 Le numéro en bas à gauche identifie le launcher. **Accueil → Configuration → Runtime actif** indique le moteur. Ces deux versions évoluent indépendamment dans ce dépôt. Publier du code dans `runtime/` ne modifie aucun fichier installé sur le PC.

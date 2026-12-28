@@ -4,7 +4,7 @@
 
 Le launcher accepte les deux binaires vérifiés séparément. La RC1 dérive de Continued 1.1.3 (base b2676aa6, révision locale 4cde527). La version indiquée dans le menu natif peut rester celle de la base. Le manifeste du runtime donne le nom du paquet. L’empreinte du binaire identifie la session pour les diagnostics et les réponses des packs.
 
-Le profil **Reflets RR Route** active la limitation du travail graphique anticipé quand les lectures prennent du retard. Le profil **Reflets RR** sert de témoin sur le même moteur. Les deux utilisent les réglages natifs de la partie sélectionnée. L’option ne relève aucun plafond fixe de RAM. L’effet sur les routes et les véhicules reste à vérifier sur un trajet reproductible.
+Le profil **Reflets RR Route** active la limitation du travail graphique anticipé quand les lectures prennent du retard. Le profil **Reflets RR** sert de témoin sur le même moteur. Les deux utilisent les réglages natifs de la partie sélectionnée. L’option ne relève aucun plafond fixe de RAM. Le [premier essai prolongé](runtime/3.0-rc1-conduite.md) décrit le résultat sur RTX 3060. Un trajet contrôlé reste nécessaire pour isoler l’effet du profil.
 
 Dans **Mods**, la sélection explicite d’une copie reste prioritaire. Sur Continued, **Automatique** suit le dossier contenant le dernier emplacement reconnu. **Dernière partie** conserve le choix effectué lors de la sélection. Une copie introuvable bloque le démarrage. La désactivation de tous les mods gérés conserve la sélection et les composants de VISE.
 

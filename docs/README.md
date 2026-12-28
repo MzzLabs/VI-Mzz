@@ -5,7 +5,7 @@
 | Installer ou récupérer une installation | [Windows](installation-windows.md) · [Mises à jour et restauration](mises-a-jour.md) |
 | Comprendre les commandes | [Fonctionnalités](FONCTIONNALITES.md) · [Continued et F10](vodka-continued.md) |
 | Identifier ce qui démarre | [Compatibilité par version](VERSIONING.md) · [Tous les moteurs](runtime/README.md) |
-| Signaler des ralentissements | [Diagnostic général](diagnostics.md) · [Mesures de la 3.0 RC1](runtime/3.0-rc1.md) |
+| Signaler des ralentissements | [Diagnostic général](diagnostics.md) · [Mesures de la 3.0 RC1](runtime/3.0-rc1.md) · [Profil et essai sur RTX 3060](runtime/3.0-rc1-conduite.md) |
 | Compiler ou contribuer | [Sources des moteurs](runtime/construire.md) · [Guide de contribution](../CONTRIBUTING.md) |
 
 ## Guides par fonctionnalité

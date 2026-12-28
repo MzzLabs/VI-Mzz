@@ -3,6 +3,7 @@
 - Ajout de Mzz Vice 3.0 RC1 et maintien de la prise en charge de Continued 1.1.3. Les deux moteurs partagent un format de cache, avec des preuves de session distinctes.
 - Sélection automatique de la partie la plus récente sur Continued, priorité aux copies choisies et détection des modules locaux.
 - Mesures système horodatées et outil d’analyse des retards de lecture. [Guide du moteur](docs/runtime/3.0-rc1.md).
+- [Retour de conduite sur RTX 3060](docs/runtime/3.0-rc1-conduite.md) et outil de comparaison des intervalles communs aux journaux de Continued 1.1.3 et de Mzz Vice 3.0 RC1.
 
 # 2.1.8 · Sources de développement
 
