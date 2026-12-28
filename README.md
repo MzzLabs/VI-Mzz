@@ -2,11 +2,21 @@
 
 **Une seule installation Windows, un raccourci de jeu, une partie que vous choisissez.** Le bouton Jouer et le raccourci Grand Theft Auto VI relisent le runtime actif, le profil graphique, l’écran et les options enregistrées. Vous pouvez jouer hors ligne avec les fichiers déjà installés. Le launcher et le moteur se mettent à jour séparément.
 
-[Installer le launcher](https://github.com/MzzLabs/VI-Mzz/releases/latest) · [Guide Windows](docs/installation-windows.md) · [Profil Stable et mesures](docs/vice-2.3.md) · [Notes de version](CHANGELOG.md)
+[Installer le launcher](https://github.com/MzzLabs/VI-Mzz/releases/latest) · [Guide Windows](docs/installation-windows.md) · [Quel moteur est actif ?](docs/VERSIONING.md) · [Profil Stable](docs/vice-2.3.md) · [Notes de version](CHANGELOG.md)
 
 **VI Mzz Launcher 2.1.5** relit les paramètres de génération d’images enregistrés par LMB dans F10 au prochain lancement du profil Stable. Dans **Paramètres → Avancé**, comparez les choix du prochain lancement et les derniers relevés disponibles pour le même moteur. Un essai des ombres locales utilise une copie isolée de la configuration.
 
-Le moteur de référence [MZZvice 2.2](docs/vice-2.2-lmb.md) reprend le hotfix Larp More Better 0.9.1. La 2.1 reste prise en charge. Les options de streaming adaptatif apparaissent avec le candidat local 2.3, installé séparément. L’installateur ne contient ni le titre, ni ce moteur, ni les données utilisateur. Les captures historiques ci-dessous illustrent l’interface.
+## Quel moteur est actif ?
+
+Lisez **Accueil → Configuration → Runtime actif**. Le numéro en bas à gauche identifie le launcher. Par exemple, après la mise à jour vers **2.1.5**, voir **MZZvice 2.2** sur l’accueil est normal. L’installateur Windows conserve le moteur, les caches et la partie sélectionnée.
+
+| Launcher | Moteur associé à cette étape | Ce qui change |
+|---|---|---|
+| [2.1.5 publié](https://github.com/MzzLabs/VI-Mzz/releases/tag/v2.1.5) | [MZZvice 2.2](docs/vice-2.2-lmb.md) ou [premier candidat 2.3](docs/vice-2.3.md) installé séparément | Le profil Stable relit F10. Les réglages adaptatifs dépendent du moteur détecté. |
+| 2.1.6 local | MZZvice 2.3 RC1 | Le launcher distingue le plafond demandé du budget de chargement observé. |
+| 2.1.7 local | MZZvice 2.3 RC2 | Deux modes de comparaison isolent la distribution des lectures. Un résumé local est produit après la partie. |
+
+Les deux dernières lignes décrivent des essais locaux. Leur effet sur la conduite reste à vérifier pour la RC2. [Versions et compatibilité](docs/VERSIONING.md) · [Guide des essais RC1 et RC2](docs/vice-2.3-rc.md) · [Notes du moteur](https://github.com/MzzLabs/Mzz-Engine)
 
 ## Aperçu de l’interface
 
