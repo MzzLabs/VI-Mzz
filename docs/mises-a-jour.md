@@ -4,6 +4,10 @@ Au démarrage normal, VI Mzz Launcher consulte le manifeste du canal stable. Une
 
 Le téléchargement va dans le dossier utilisateur des mises à jour. Le launcher vérifie le SHA-256 et la signature avec sa clé publique intégrée, puis demande à Windows d’exécuter l’installateur après accord. Une partie ou une préparation graphique en cours bloque le remplacement. Une erreur de signature impose de conserver la version installée.
 
+## Pourquoi le moteur affiche-t-il encore son ancien numéro ?
+
+L’installateur remplace **VI Mzz Launcher**. Le moteur actif reste celui de la bibliothèque. Vérifiez **Accueil → Configuration → Runtime actif**, puis consultez les [notes par version du moteur](VERSIONING.md). Il est inutile de vider les caches ou de déplacer la sauvegarde pour changer de version du launcher.
+
 ## Publication
 
 1. Vérifier la version dans Cargo, le verrou et Tauri. Exécuter les tests et compiler le paquet Windows x64. La CI génère un candidat, sans publier de binaire automatiquement.

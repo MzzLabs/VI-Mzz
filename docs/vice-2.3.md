@@ -1,5 +1,7 @@
 # VI Mzz Launcher 2.1.5 · Profil Stable
 
+Ce guide concerne la 2.1.5 et le premier candidat MZZvice 2.3. Pour les essais locaux suivants, voir [RC1 et RC2](vice-2.3-rc.md).
+
 ## Au prochain démarrage
 
 La version en bas à gauche identifie le launcher. La ligne **Runtime actif** identifie le moteur. La mise à jour du launcher ne livre aucun moteur. MZZvice 2.1 et 2.2 restent compatibles. Le candidat 2.3 dispose d’une empreinte distincte.
