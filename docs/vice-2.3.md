@@ -21,4 +21,4 @@ Le plafond limite une extension éventuelle de la réserve au démarrage. Selon 
 
 Pour comparer, conservez la même sauvegarde de test et la même qualité. Comparez les FPS réels sans génération puis le confort en ×2. Testez les ombres séparément. La présence des paramètres au lancement ne prouve ni un gain de performances ni une correction visuelle.
 
-[Documentation du moteur](https://github.com/MzzLabs/Mzz-Engine/blob/main/docs/MZZ-VICE-2.3.md) · [Installation](installation-windows.md)
+[Documentation du moteur](../runtime/0.9.0-lite1/docs/MZZ-VICE-2.3.md) · [Installation](installation-windows.md)

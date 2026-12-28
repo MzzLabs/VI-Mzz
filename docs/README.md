@@ -1,6 +1,14 @@
-# Documentation du launcher
+# Documentation de VI Mzz
 
-## Guides courants
+| Objectif | Guide |
+|---|---|
+| Installer ou récupérer une installation | [Windows](installation-windows.md) · [Mises à jour et restauration](mises-a-jour.md) |
+| Comprendre les commandes | [Fonctionnalités](FONCTIONNALITES.md) · [Continued et F10](vodka-continued.md) |
+| Identifier ce qui démarre | [Compatibilité par version](VERSIONING.md) · [Tous les moteurs](runtime/README.md) |
+| Signaler des ralentissements | [Diagnostic général](diagnostics.md) · [Mesures de la 3.0 RC1](runtime/3.0-rc1.md) |
+| Compiler ou contribuer | [Sources des moteurs](runtime/construire.md) · [Guide de contribution](../CONTRIBUTING.md) |
+
+## Guides par fonctionnalité
 
 - [Versions du launcher et du moteur](VERSIONING.md) — identifier le moteur actif et consulter les notes par version.
 - [Profil Stable en 2.1.5](vice-2.3.md) — réglages du launcher publié.

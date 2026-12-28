@@ -8,8 +8,10 @@ Le tableau donne les versions associées lors de chaque étape. Un launcher peut
 
 | Moteur | Base | Launcher associé | Changement visible |
 |---|---|---|---|
-| [MZZvice 2.3 RC2](vice-2.3-rc.md) | LMB 0.9.1 | 2.1.7 local | Comparaison entre distribution seule, logique RC1 et mode adaptatif. Résumé en fin de session. |
-| [MZZvice 2.3 RC1](vice-2.3-rc.md) | LMB 0.9.1 | 2.1.6 local | Contrôle de l’exécutable et de sa bibliothèque. Les relevés distinguent le démarrage de la dernière image mesurée. |
+| [Mzz Vice 3.0 RC1](runtime/3.0-rc1.md) | Vodka Continued 1.1.3 | 2.1.9, sources | Régulation du travail anticipé et mesures du streaming. |
+| [Vodka Continued 1.1.3](vodka-continued.md) | Continued | 2.1.8 et 2.1.9, sources | Lancement direct et profils F10. |
+| [MZZvice 2.3 RC2](vice-2.3-rc.md) | LMB 0.9.1 | 2.1.7, sources | Comparaison entre distribution seule, logique RC1 et mode adaptatif. Résumé en fin de session. |
+| [MZZvice 2.3 RC1](vice-2.3-rc.md) | LMB 0.9.1 | 2.1.6, sources | Contrôle de l’exécutable et de sa bibliothèque. Les relevés distinguent le démarrage de la dernière image mesurée. |
 | [MZZvice 2.3 initial](vice-2.3.md) | LMB 0.9.1 | 2.1.5 | Choix de la régulation des textures et des matériaux pour le moteur local reconnu. |
 | [MZZvice 2.2](vice-2.2-lmb.md) | LMB 0.9.1 | 2.1.4 | Les réponses des packs suivent la bibliothèque chargée. La première session établit son propre état. |
 | [MZZvice 2.1](vice-2.1-lmb.md) | LMB 0.9.0 | 2.1.1 à 2.1.3 | Lancement natif. La 2.1.2 synchronise le raccourci, l’écran et le profil NVIDIA. La 2.1.3 teste la diffusion des mêmes fonctions. |
@@ -30,4 +32,4 @@ LMB signifie Larp More Better. RC désigne une version candidate. Les fonctions 
 
 Le nom et l’identifiant Windows du launcher restent stables. `Cargo.toml`, `Cargo.lock` et `tauri.conf.json` portent sa version. Une release stable utilise le tag `vX.Y.Z`. Le [manifeste signé](../updates/launcher-stable.json) indique la version diffusée. La branche principale et les essais locaux peuvent être plus récents.
 
-[Notes du moteur](https://github.com/MzzLabs/Mzz-Engine) · [Historique du launcher](../CHANGELOG.md) · [Publication et restauration](mises-a-jour.md)
+[Notes du moteur](runtime/README.md) · [Historique du launcher](../CHANGELOG.md) · [Publication et restauration](mises-a-jour.md)

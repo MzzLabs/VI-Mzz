@@ -1,22 +1,26 @@
 # VI Mzz Launcher
 
-**Une seule installation Windows, un raccourci de jeu, une partie que vous choisissez.** Le bouton Jouer et le raccourci Grand Theft Auto VI relisent le runtime actif, le profil graphique, l’écran et les options enregistrées. Vous pouvez jouer hors ligne avec les fichiers déjà installés. Le launcher et le moteur se mettent à jour séparément.
+**Choisissez le moteur, la partie et l’écran depuis une seule application Windows.** Le bouton **Jouer** et le raccourci de jeu relisent les mêmes choix. Une fois les fichiers installés, la bibliothèque reste utilisable hors ligne.
 
-[Installer le launcher](https://github.com/MzzLabs/VI-Mzz/releases/latest) · [Guide Windows](docs/installation-windows.md) · [Quel moteur est actif ?](docs/VERSIONING.md) · [Profil Stable](docs/vice-2.3.md) · [Notes de version](CHANGELOG.md)
+[Installer la version stable](https://github.com/MzzLabs/VI-Mzz/releases/latest) · [Guide Windows](docs/installation-windows.md) · [Documentation](docs/README.md) · [Sources des moteurs](runtime/) · [Historique](CHANGELOG.md)
 
-**VI Mzz Launcher 2.1.5** relit les paramètres de génération d’images enregistrés par LMB dans F10 au prochain lancement du profil Stable. Dans **Paramètres → Avancé**, comparez les choix du prochain lancement et les derniers relevés disponibles pour le même moteur. Un essai des ombres locales utilise une copie isolée de la configuration.
+## Choisir une version
 
-## Quel moteur est actif ?
-
-Lisez **Accueil → Configuration → Runtime actif**. Le numéro en bas à gauche identifie le launcher. Par exemple, après la mise à jour vers **2.1.5**, voir **MZZvice 2.2** sur l’accueil est normal. L’installateur Windows conserve le moteur, les caches et la partie sélectionnée.
-
-| Launcher | Moteur associé à cette étape | Ce qui change |
+| Vous voulez… | Point de départ | Ce que vous obtenez |
 |---|---|---|
-| [2.1.5 publié](https://github.com/MzzLabs/VI-Mzz/releases/tag/v2.1.5) | [MZZvice 2.2](docs/vice-2.2-lmb.md) ou [premier candidat 2.3](docs/vice-2.3.md) installé séparément | Le profil Stable relit F10. Les réglages adaptatifs dépendent du moteur détecté. |
-| 2.1.6 local | MZZvice 2.3 RC1 | Le launcher distingue le plafond demandé du budget de chargement observé. |
-| 2.1.7 local | MZZvice 2.3 RC2 | Deux modes de comparaison isolent la distribution des lectures. Un résumé local est produit après la partie. |
+| Installer le launcher sur Windows | [Dernière version publiée](https://github.com/MzzLabs/VI-Mzz/releases/latest) | Le canal signé propose **2.1.5** à la date de la migration. L’installation conserve vos moteurs. |
+| Compiler les fonctions récentes | [Launcher 2.1.9](#compiler-et-tester) | Copies de progression, extensions locales et mesures de session. |
+| Étudier la version en essai | [Mzz Vice 3.0 RC1](runtime/3.0-rc1/) · [Guide](docs/runtime/3.0-rc1.md) | Sources basées sur Vodka Continued 1.1.3. Comportement en conduite à mesurer. |
+| Comprendre une ancienne installation | [Table des versions](docs/VERSIONING.md) · [Historique du moteur](docs/runtime/README.md) | Bases techniques, changements, crédits et état des tests par version. |
 
-Les deux dernières lignes décrivent des essais locaux. Leur effet sur la conduite reste à vérifier pour la RC2. [Versions et compatibilité](docs/VERSIONING.md) · [Guide des essais RC1 et RC2](docs/vice-2.3-rc.md) · [Notes du moteur](https://github.com/MzzLabs/Mzz-Engine)
+Le numéro en bas à gauche identifie le launcher. **Accueil → Configuration → Runtime actif** indique le moteur. Ces deux versions évoluent indépendamment dans ce dépôt. Publier du code dans `runtime/` ne modifie aucun fichier installé sur le PC.
+
+## Avant de jouer
+
+1. Dans **Runtimes**, choisissez un moteur installé et vérifié. Le jeu et les dépendances externes restent à fournir séparément.
+2. Dans **Mods**, sélectionnez la partie à reprendre. Vérifiez le dossier dans **Data** avant de créer une copie ou de tester un nouveau module.
+3. Dans **Paramètres**, choisissez l’écran. Sur **Accueil**, contrôlez le profil graphique et la dernière sauvegarde.
+4. Cliquez sur **Jouer**. Pour un diagnostic, comparez les [réglages et mesures de la même session](docs/diagnostics.md).
 
 ## Aperçu de l’interface
 
@@ -57,15 +61,17 @@ L’[annonce stable signée](updates/launcher-stable.json) indique la version pr
 
 ## Compiler et tester
 
-Prérequis : Rust, Visual Studio Build Tools avec la charge C++ x64, SDK Windows, Node.js et WebView2. Depuis `src-tauri` :
+Installez Rust stable, Visual Studio Build Tools avec la charge C++ x64, le SDK Windows, Node.js et WebView2. Ouvrez PowerShell à la racine du dépôt.
 
-```powershell
-cargo check --locked --features custom-protocol -j 2
-cargo test --release --locked --features custom-protocol -j 2 -- trophies save_reader:: save_progress:: mods larp:: ultimate:: ultimate_runtime:: runtime_manager:: integration::crash_context integration::abnormal_renderer_exit library_preflight_skips_only_incomplete_inactive_runtimes --test-threads=2
-cargo build --release --locked --features custom-protocol -j 2
-```
+~~~powershell
+node tools/test-vice-rc1.cjs
+node tools/test-vice30-mods.cjs
+cargo check --locked --features custom-protocol --manifest-path src-tauri/Cargo.toml
+cargo test --release --locked --features custom-protocol --manifest-path src-tauri/Cargo.toml
+cargo build --release --locked --features custom-protocol --manifest-path src-tauri/Cargo.toml
+~~~
 
-Vérifier également la syntaxe des scripts UI depuis la racine avec `Get-ChildItem ui/*.js | ForEach-Object { node --check $_.FullName }`. Les commandes d’installation NSIS et de signature sont celles du workflow de release ; elles ne sont pas exécutées par cette documentation.
+Ces commandes ciblent le launcher. Pour un moteur, suivez le [guide des sources et des dépendances](docs/runtime/construire.md). Les [règles de contribution](CONTRIBUTING.md) expliquent comment ajouter une version sans déplacer les précédentes.
 
 ## Documentation
 
@@ -80,7 +86,7 @@ Vérifier également la syntaxe des scripts UI depuis la racine avec `Get-ChildI
 - [Lancement](LAUNCH.md)
 - [Provenance](PROVENANCE.md) et [notices tierces](THIRD-PARTY-NOTICES.md)
 - [Changelog](CHANGELOG.md)
-- [Runtime Mzz Vice, dépôt séparé](https://github.com/MzzLabs/Mzz-Engine)
+- [Versions et sources du moteur](docs/runtime/README.md)
 
 ## Crédits et licence
 

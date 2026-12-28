@@ -1,0 +1,32 @@
+{
+  "version": "0.5.1-lite1-r2",
+  "base": "Tequila 0.5.1",
+  "revision": "a3161c5619c80c1b1319f296ac9b0a0aba37eee3",
+  "license": "LICENSE",
+  "external_files": {
+    "crates/larp-formats/src/bcpack/bcpack-tables.bin": "1f1d4760419202bb5672f0c428ce51e456b5d08fbaec8f371d043fd94e01c36b",
+    "crates/larp-gpu/src/overlay/fonts/Unbounded-ExtraBold.ttf": "2f1f467b85c320c52e054b6d937fc98b0b2e8319bd181f3857e3ab844255bf42",
+    "crates/larp-gpu/src/overlay/fonts/Unbounded-SemiBold.ttf": "5d85f700bcc2a4be1b69c30c6d00c57f0d3848a505aceaaa1a22ba61ebc5b394",
+    "crates/larp-gpu/src/overlay/tequila_logo.rgba.zlib": "a3e392c91b310ac4d361363282e1176dc3b716435b7826fd4a55647ea298e16d",
+    "launcher/src-tauri/icons/icon.ico": "f98b5abfd248527377676133f4e8c237b122fb7618267264519be8fa5582b9be",
+    "launcher/src/assets/cinema-stage.jpg": "be3b1d10e7a7151137f4b87bce83cf7981802223e25f664bcd7829012fd97e5a",
+    "launcher/src/assets/hero-banner.jpg": "a772ffb12d86ad2821e7320c5f6166336621b704e717d2aae36806655a82331f",
+    "launcher/src/assets/tequila-logo.png": "d1138255f8fbcaa76e6d278f1049edcca19848d2e53b1fbb00d2b16325546c28",
+    "launcher/src/fonts/archivo-italic-latin.woff2": "d63de74ee5ad92cd506c8dd0f795e84bd084aea8eef90173b5d2464096c5fa4a",
+    "launcher/src/fonts/archivo-latin.woff2": "e3a28eade21a900c7155a247757f4b2834c07bb7ef07ad7efa55cebaac1e8f5e",
+    "launcher/src/fonts/unbounded-latin.woff2": "22f9b928aa3928a896340422b54d690fbb5875c30eae4c106f029c61f2289fd6",
+    "launcher/src/fonts/yellowtail-latin.woff2": "78f5413a0d04f3331122d49f10507a6c290afe4d441fc49a968c7779331aedb4"
+  },
+  "submodules": {},
+  "omitted": [
+    ".github/ISSUE_TEMPLATE/bug_report.yml",
+    ".github/ISSUE_TEMPLATE/config.yml",
+    ".github/ISSUE_TEMPLATE/feature_request.yml",
+    ".github/ISSUE_TEMPLATE/graphics.md",
+    ".github/assets/jason-reflection-hair-only.png"
+  ],
+  "edited": [
+    "README.md",
+    ".gitignore"
+  ]
+}

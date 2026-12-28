@@ -1,4 +1,4 @@
-//! Windows HUD for native LMB. No hooks, input injection, per-frame callbacks or writes to saves.
+//! Windows HUD for native LMB and Continued. No hooks or writes to saves.
 use super::{card, record_evidence, trophies, Session};
 use std::{
     collections::HashMap,
@@ -15,6 +15,11 @@ use windows_sys::Win32::{
 };
 
 pub(crate) fn start_lmb(pid: u32, root: PathBuf, data: PathBuf) {
+    let event = if data.starts_with(crate::continued::base(&root)) {
+        "Vodka Continued save commit"
+    } else {
+        "LMB save commit"
+    };
     let (cards, receiver) = mpsc::sync_channel(55);
     std::thread::spawn(move || unsafe { overlay(pid, receiver) });
     std::thread::spawn(move || {
@@ -97,7 +102,7 @@ pub(crate) fn start_lmb(pid: u32, root: PathBuf, data: PathBuf) {
                 }
                 let _ = record_evidence(
                     &root,
-                    serde_json::json!({"event":"LMB save commit","slot":slot.slot,"version":slot.version,"sha256":slot.sha256,"new_ids":ids}),
+                    serde_json::json!({"event":event,"slot":slot.slot,"version":slot.version,"sha256":slot.sha256,"new_ids":ids}),
                 );
                 for id in ids {
                     if let Ok(bytes) = card(&id) {

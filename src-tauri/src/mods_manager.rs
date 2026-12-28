@@ -26,6 +26,9 @@ pub struct Status {
     #[serde(skip)]
     bin: PathBuf,
     lmb: bool,
+    continued: bool,
+    kerosene_available: bool,
+    local_plugins: Vec<LocalPlugin>,
     spotify: bool,
     garage: bool,
     pics: bool,
@@ -85,6 +88,9 @@ fn inspect_build(root: &Path, id: &str, running: bool) -> Status {
     Status {
         bin: b,
         lmb: false,
+        continued: false,
+        kerosene_available: false,
+        local_plugins: vec![],
         spotify,
         garage,
         pics,
@@ -153,16 +159,144 @@ pub fn route(root: &Path, exe: &str, data: &mut String) -> Result<(), String> {
 
     Ok(())
 }
-fn lmb_radio(bin: &Path) -> bool {
-    let plugins = bin.join("plugins");
-    let Ok(parent) = bin.canonicalize() else { return false };
-    if plugins.canonicalize().ok() != Some(parent.join("plugins")) { return false; }
-    let radio = plugins.join("vi_radio.asi");
-    let off = plugins.join("vi_radio.asi.off");
-    (radio.exists() ^ off.exists()) && [radio,off].iter().any(|p|
-        p.symlink_metadata().is_ok_and(|m| m.is_file()) &&
-        crate::hash_file(p).eq_ignore_ascii_case("f7b9aecec44b5daf5e2e439824b71426e5246b72572b4fa66020b239050c259d"))
+fn plugin_state(bin: &Path, name: &str, digest: &str) -> Option<bool> {
+    let dir = bin.join("plugins");
+    if !crate::data_library::plain_dir(&dir) || dir.canonicalize().ok()? != bin.canonicalize().ok()?.join("plugins") {
+        return None;
+    }
+    let on = dir.join(name);
+    let off = dir.join(format!("{name}.off"));
+    let plain = |p: &Path| -> Option<bool> {
+        match p.symlink_metadata() {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(false),
+            Ok(m) if m.is_file() => Some(true),
+            _ => None,
+        }
+    };
+    let (active, file) = match (plain(&on)?, plain(&off)?) {
+        (true, false) => (true, on),
+        (false, true) => (false, off),
+        _ => return None,
+    };
+    crate::hash_file(&file).eq_ignore_ascii_case(digest).then_some(active)
 }
+
+fn lmb_radio(bin: &Path) -> bool {
+    plugin_state(bin, "vi_radio.asi", "f7b9aecec44b5daf5e2e439824b71426e5246b72572b4fa66020b239050c259d").is_some()
+}
+
+fn kerosene_plugin(bin: &Path) -> Option<bool> {
+    plugin_state(bin, "Kerosene.asi", "b494e73be65becad41958e3625811750addaa68816007e312dca3c85bfa19b99")
+}
+
+fn continued_kerosene(bin: &Path) -> bool {
+    let dir = bin.join("plugins/Kerosene");
+    let items = dir.join("items.txt");
+    kerosene_plugin(bin).is_some()
+        && crate::data_library::plain_dir(&dir)
+        && items.symlink_metadata().is_ok_and(|m| m.is_file())
+        && crate::hash_file(&items)
+            .eq_ignore_ascii_case("f4e05266be4321dbe94b9c84ac51340532f8951336819f3ed72cedec638cc356")
+}
+
+// Do not replace an existing destination, including broken links. Revert earlier
+// renames if a later switch failed. The VISE loader is never part of these moves.
+fn switch_plugins(moves: Vec<(PathBuf, PathBuf)>) -> Result<(), String> {
+    let rename = |src: &Path, dst: &Path| {
+        dst.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+            && src.symlink_metadata().is_ok_and(|m| m.is_file())
+            && fs::rename(src, dst).is_ok()
+    };
+    let mut done: Vec<(PathBuf, PathBuf)> = Vec::new();
+    for (src, dst) in moves {
+        if !rename(&src, &dst) {
+            let mut failed = false;
+            for (s, d) in done.iter().rev() {
+                failed |= !rename(d, s);
+            }
+            return Err(if failed {
+                "Retour incomplet, vérifie les mods."
+            } else {
+                "Fichier de mod verrouillé, absent ou en double."
+            }.into());
+        }
+        done.push((src, dst));
+    }
+    Ok(())
+}
+
+#[derive(serde::Serialize)]
+struct LocalPlugin {
+    key: String,
+    enabled: bool,
+    conflict: bool,
+}
+
+// Only top-level user files in the three plugin directories. Never walk into
+// libraries, helpers, stream overrides, the VISE proxy or the game's folder.
+fn discover(bin: &Path) -> Vec<LocalPlugin> {
+    let mut found = Vec::new();
+    if !crate::data_library::plain_dir(bin) {return found;}
+    for (folder, suffix) in [("plugins",".asi"), ("scripts",".luau"), ("mods",".dll")] {
+        let dir = bin.join(folder);
+        if !crate::data_library::plain_dir(&dir) {continue;}
+        let Ok(entries) = fs::read_dir(&dir) else { continue };
+        for item in entries.flatten() {
+            if !item.file_type().is_ok_and(|f| f.is_file()) {continue;}
+            let Ok(name) = item.file_name().into_string() else {continue};
+            let lower = name.to_ascii_lowercase();
+            let base = lower.strip_suffix(".off").unwrap_or(&lower);
+            if !base.ends_with(suffix) || base.len() <= suffix.len() || base.starts_with('.')
+                || !base.bytes().all(|b| b.is_ascii_alphanumeric() || b" ._-()".contains(&b))
+                || matches!(base, "vi_radio.asi"|"kerosene.asi"|"vise-mnk.asi"|"vise-luau.asi"|
+                     "xinput1_4.dll"|"vise_core.dll"|"vicehook.dll") {continue;}
+            let enabled = base.len() == name.len();
+            let key = format!("{folder}/{}", &name[..base.len()]);
+            let other = if enabled {bin.join(format!("{key}.off"))} else {bin.join(&key)};
+            let conflict = !other.symlink_metadata().is_err_and(|e| e.kind()==std::io::ErrorKind::NotFound);
+            found.push(LocalPlugin { key, enabled, conflict });
+        }
+    }
+    found.sort_by_key(|e| (e.key.to_ascii_lowercase(), !e.enabled));
+    found.dedup_by(|a,b| a.key.eq_ignore_ascii_case(&b.key));
+    found
+}
+
+pub(crate) fn require_pinned_for_local(root: &Path) -> Result<(), String> {
+    let bin = root.join("runtimes").join(crate::continued::ID).join("bin");
+    if discover(&bin).iter().any(|entry| entry.enabled) {
+        return Err("Garde une copie sélectionnée ou désactive les mods locaux avant le mode automatique.".into());
+    }
+    Ok(())
+}
+
+fn plugin_move(bin: &Path, p: &LocalPlugin, enabled: bool) -> Result<(PathBuf,PathBuf),String> {
+    if p.conflict || enabled == p.enabled {
+        return Err("État du mod modifié ou en double. Actualise la liste.".into());
+    }
+    let on = bin.join(&p.key);
+    let off = bin.join(format!("{}.off", p.key));
+    Ok(if enabled {(off,on)} else {(on,off)})
+}
+
+#[tauri::command]
+pub fn set_local_plugin(key: String, enabled: bool) -> Result<Status,String> {
+    let _idle = crate::data_library::lock_idle()?;
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    let old = current();
+    if !old.continued || old.running || !old.vise {return Err("Mod indisponible pendant le jeu ou sans VISE.".into());}
+    // Resolve the key from our fresh scan. Never use a caller-supplied path.
+    let p = old.local_plugins.iter().find(|p| p.key==key).ok_or("Mod introuvable.")?;
+    if enabled {
+        let dir = crate::continued::base(&crate::local_root());
+        if selection::selected(&dir)?.is_none() {
+            return Err("Sélectionne une copie de ta partie avant d’activer un mod local.".into());
+        }
+    }
+    switch_plugins(vec![plugin_move(&old.bin,p,enabled)?])?;
+    Ok(current())
+}
+
 fn current() -> Status {
     let root = super::local_root();
     let id = selected_id(&root);
@@ -173,6 +307,7 @@ fn current() -> Status {
     let cfg = crate::load_settings();
     let exe = Path::new(&cfg.runtime_path);
     let known = if crate::moonshot::selected(&cfg) { Some(("mzz-lmb-090", "larp.exe")) }
+        else if crate::continued::selected(&cfg) { Some((crate::continued::ID,crate::continued::EXE)) }
         else if cfg.runtime_sha.eq_ignore_ascii_case(crate::ultimate::LMB_081) {
             Some(("mzz-lmb-081","bin/Grand Theft Auto VI.exe"))
         } else { None };
@@ -184,9 +319,14 @@ fn current() -> Status {
             let bin = exe.parent().unwrap();
             let vise = ["xinput1_4.dll","vise_core.dll","ViceHook.dll","vise.ini"]
                 .iter().all(|p| bin.join(p).is_file());
-            return Status {bin:bin.to_owned(),lmb:true,spotify:bin.join("plugins/vi_radio.asi").is_file(),
-                vise,available:vise && lmb_radio(bin),running:state.running,protected:false,
-                garage:false,pics:false,kerosene:false,chainsaw:false,homestead:false,pets:false,exchange:false};
+            let continued = build == crate::continued::ID;
+            let kerosene_available = continued && (kerosene_plugin(bin) == Some(true) || continued_kerosene(bin));
+            let local_plugins = if continued { discover(bin) } else { Vec::new() };
+            return Status {bin:bin.to_owned(),lmb:true,continued,kerosene_available,local_plugins,
+                spotify:bin.join("plugins/vi_radio.asi").is_file(),vise,available:vise && lmb_radio(bin),
+                running:state.running,protected:continued,garage:false,pics:false,
+                kerosene:continued && bin.join("plugins/Kerosene.asi").is_file(),
+                chainsaw:false,homestead:false,pets:false,exchange:false};
         }
     }
     state.available &= id.is_some();
@@ -197,22 +337,51 @@ pub fn mods_status() -> Result<Status, String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     Ok(current())
 }
+fn limited_combination(old: &Status, desired: &[bool; 9]) -> bool {
+    !desired[1] && !desired[2] && !desired[4] && !desired[5] && !desired[6] && !desired[7] && !desired[8]
+        && (old.continued || !desired[3])
+}
+
+#[cfg(test)]
 fn change(root: &Path, old: Status, desired: [bool; 9], confirmed: bool) -> Result<(), String> {
+    change_group(root, old, desired, confirmed, false)
+}
+
+fn change_group(root: &Path, old: Status, desired: [bool; 9], confirmed: bool, disable_local: bool) -> Result<(), String> {
     if old.running || !old.available {
         return Err("Ferme le jeu et vérifie le runtime et les fichiers des mods.".into());
     }
     if old.lmb {
-        if desired[1..].contains(&true) || !old.bin.starts_with(root.join("runtimes")) || !lmb_radio(&old.bin) {
-            return Err("Installation Spotify ou combinaison LMB incompatible.".into());
+        if !limited_combination(&old, &desired)
+            || !old.bin.starts_with(root.join("runtimes"))
+            || !lmb_radio(&old.bin)
+            || (old.kerosene != desired[3] && kerosene_plugin(&old.bin) != Some(old.kerosene))
+        {
+            return Err("Installation Spotify ou combinaison incompatible avec le moteur.".into());
         }
-        if old.spotify != desired[0] {
-            let on = old.bin.join("plugins/vi_radio.asi");
-            let off = old.bin.join("plugins/vi_radio.asi.off");
-            let (src,dst) = if desired[0] {(off,on)} else {(on,off)};
-            if dst.symlink_metadata().is_ok() {return Err("Destination Spotify occupée.".into());}
-            fs::rename(src,dst).map_err(|e|e.to_string())?;
+        if desired[3] && !old.kerosene {
+            if !continued_kerosene(&old.bin) {
+                return Err("Installation de Kerosene absente ou incomplète.".into());
+            }
+            let base = crate::continued::base(root);
+            let pinned = selection::selected(&base)?;
+            selection::check_kerosene(&base, pinned.as_deref())?;
         }
-        return Ok(());
+        let mut files = vec![("plugins/vi_radio.asi", desired[0])];
+        if old.continued { files.push(("plugins/Kerosene.asi", desired[3])); }
+        let mut moves = Vec::new();
+        for (file, want) in files {
+            let on = old.bin.join(file);
+            if on.is_file() == want { continue; }
+            let off = old.bin.join(format!("{file}.off"));
+            moves.push(if want { (off, on) } else { (on, off) });
+        }
+        if disable_local && old.continued {
+            for plugin in old.local_plugins.iter().filter(|p| p.enabled) {
+                moves.push(plugin_move(&old.bin,plugin,false)?);
+            }
+        }
+        return switch_plugins(moves);
     }
     if old.garage && !desired[1] && !confirmed {
         return Err("Confirme le retour à la partie principale.".into());
@@ -273,14 +442,16 @@ pub fn set_mods(
     pets: bool,
     exchange: bool,
     confirmed: bool,
+    disable_local: Option<bool>,
 ) -> Result<Status, String> {
     let _idle = crate::data_library::lock_idle()?;
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    change(
+    change_group(
         &super::local_root(),
         current(),
         [spotify, garage, pics, kerosene, chainsaw, chainsaw, homestead, pets, exchange],
         confirmed,
+        disable_local.unwrap_or(false),
     )?;
     Ok(current())
 }
@@ -382,5 +553,66 @@ mod tests {
         route(&r, &exe, &mut data).unwrap();
         assert!(data.ends_with("data-garage"));
         fs::remove_dir_all(r).unwrap()
+    }
+    #[test]
+    fn managed_plugins_are_exclusive_and_rollback_preserves_vise() {
+        let root = std::env::temp_dir().join(format!("mzz-switch-{}", std::process::id()));
+        let plugins = root.join("plugins");
+        fs::create_dir_all(&plugins).unwrap();
+        let radio = plugins.join("vi_radio.asi");
+        let off = plugins.join("vi_radio.asi.off");
+        let other = plugins.join("Kerosene.asi");
+        let other_off = plugins.join("Kerosene.asi.off");
+        let loader = root.join("xinput1_4.dll");
+        fs::write(&loader, "loader").unwrap();
+        fs::write(&radio, "radio").unwrap();
+        fs::write(&other, "one").unwrap();
+        fs::write(&other_off, "two").unwrap();
+        let digest = crate::hash_file(&radio);
+        assert_eq!(plugin_state(&root, "vi_radio.asi", &digest), Some(true));
+        assert_eq!(plugin_state(&root, "vi_radio.asi", "incorrect"), None);
+        assert_eq!(plugin_state(&root, "Kerosene.asi", &crate::hash_file(&other)), None);
+        assert!(switch_plugins(vec![(radio.clone(), off.clone()), (other.clone(), other_off.clone())]).is_err());
+        assert_eq!(fs::read_to_string(other_off).unwrap(), "two");
+        assert_eq!(fs::read_to_string(other).unwrap(), "one");
+        assert_eq!(plugin_state(&root, "vi_radio.asi", &digest), Some(true));
+        switch_plugins(vec![(radio, off)]).unwrap();
+        assert_eq!(plugin_state(&root, "vi_radio.asi", &digest), Some(false));
+        assert_eq!(fs::read_to_string(loader).unwrap(), "loader");
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn local_plugin_discovery_rejects_helpers_and_conflicts() {
+        let root = std::env::temp_dir().join(format!("vice-plugins-{}",std::process::id()));
+        for name in ["plugins/Kerosene.asi","plugins/vise-mnk.asi.off","plugins/vi_radio.asi.off",
+            "plugins/Taxi.asi","scripts/phone.luau.off","scripts/lib/helper.luau",
+            "mods/Demo.dll","mods/stream/a.dll","mods/xinput1_4.dll","xinput1_4.dll"] {
+            let path=root.join(name);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "fixture").unwrap();
+        }
+        let plugins=discover(&root);
+        assert_eq!(plugins.len(),3);
+        assert_eq!(plugins[1].key,"plugins/Taxi.asi");
+        switch_plugins(vec![plugin_move(&root,&plugins[1],false).unwrap()]).unwrap();
+        assert!(!discover(&root)[1].enabled);
+        fs::write(root.join("plugins/Taxi.asi"),"other").unwrap();
+        assert!(discover(&root)[1].conflict);
+        assert!(plugin_move(&root,&discover(&root)[1],false).is_err());
+        assert_eq!(fs::read(root.join("xinput1_4.dll")).unwrap(), b"fixture");
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn continued_limit_allows_only_radio_and_kerosene() {
+        let mut status = inspect_build(Path::new("test-root"), "unmanaged", false);
+        status.lmb = true;
+        status.continued = true;
+        assert!(limited_combination(&status, &[true, false, false, true, false, false, false, false, false]));
+        assert!(!limited_combination(&status, &[true, true, false, true, false, false, false, false, false]));
+        assert!(!limited_combination(&status, &[true, false, true, true, false, false, false, false, false]));
+        assert!(!limited_combination(&status, &[true, false, false, true, true, false, false, false, false]));
+        status.continued = false;
+        assert!(!limited_combination(&status, &[true, false, false, true, false, false, false, false, false]));
+        assert!(limited_combination(&status, &[true, false, false, false, false, false, false, false, false]));
     }
 }

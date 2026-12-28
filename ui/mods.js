@@ -7,12 +7,15 @@ let modsError = "";
 
 function renderMods() {
   const master = $("mods-master");
-  const count = modIds.filter(id => modsStatus?.[id]).length;
+  const extras = modsStatus?.local_plugins || [];
+  const count = modIds.filter(id => modsStatus?.[id]).length + extras.filter(p => p.enabled).length;
   const locked = !modsStatus?.available || modsStatus.running || gameRunning;
-  const pinned = playOptions?.selected;
-  $("play-source").disabled = $("play-apply").disabled = locked || modsPending || !playOptions;
+  const missing = playOptions?.selected === "missing";
+  const pinned = playOptions?.selected && !missing;
+  const saveLocked = modsPending || modsStatus?.running || gameRunning || !playOptions;
+  $("play-source").disabled = $("play-apply").disabled = saveLocked;
   $("play-open").disabled = modsPending || (!modsStatus?.available && !playOptions);
-  const externalLocked = locked || modsPending || !playOptions;
+  const externalLocked = saveLocked;
   $("play-external").hidden = !playOptions?.can_pick_external;
   $("play-external").disabled = externalLocked;
   $("play-restore").hidden = !playOptions?.external;
@@ -23,8 +26,12 @@ function renderMods() {
   for (const id of modIds) {
     const input = $(`mod-${id}`);
     input.checked = Boolean(modsStatus?.[id]);
-    input.disabled = modsPending || locked || (modsStatus?.lmb && id !== "spotify");
+    const limited = modsStatus?.lmb && id !== "spotify" &&
+      !(modsStatus.continued && id === "kerosene" && modsStatus.kerosene_available);
+    input.disabled = modsPending || locked || limited;
+    input.title = limited ? t("mods.unsupported") : "";
   }
+  renderLocalPlugins(extras, modsPending || locked, pinned);
   $("mods-refresh").disabled = modsPending;
   $("mods-summary").textContent = !modsStatus
     ? t(modsPending ? "common.loading" : "mods.readError")
@@ -32,16 +39,77 @@ function renderMods() {
       ? t("mods.unavailable")
       : modsStatus.running || gameRunning
         ? t("mods.running")
-        : t("mods.count", { count }) + " · " + (pinned ? "Partie indépendante" : t("mods.path." + (modsStatus.chainsaw ? "chainsaw" : modsStatus.kerosene ? "kerosene" : modsStatus.garage ? "garage" : "main")));
-  $("mod-vise-status").textContent = modsStatus?.available
-    ? t(modsStatus.vise ? "mods.visePresent" : "mods.viseMissing")
+        : t("mods.count", { count }) + " · " + (missing ? t("mods.missingSave") : pinned ? "Partie indépendante" : modsStatus.continued ? t("mods.latestAuto") : t("mods.path." + (modsStatus.chainsaw ? "chainsaw" : modsStatus.kerosene ? "kerosene" : modsStatus.garage ? "garage" : "main")));
+  $("mod-vise-status").textContent = modsStatus?.lmb || modsStatus?.available
+    ? t(modsStatus.vise
+      ? (modsStatus.continued ? "mods.visePresentContinued" : "mods.visePresent")
+      : (modsStatus.continued ? "mods.viseMissingContinued" : "mods.viseMissing"))
     : t("common.unknown");
+  const keroseneCopy = $("mod-kerosene-copy");
+  if (keroseneCopy) keroseneCopy.textContent = t(modsStatus?.continued ? "mods.keroseneContinued" : "mods.kerosene");
   $("mods-protected").hidden = !modsStatus?.protected;
-  if (modsStatus?.protected) $("mods-protected").textContent = pinned
+  if (modsStatus?.protected) $("mods-protected").textContent = modsStatus.continued
+    ? t(pinned ? "mods.pinnedContinued" : "mods.protectedContinued")
+    : pinned
     ? "Les interrupteurs conservent cette copie. Les éléments propres aux mods peuvent manquer quand ils sont désactivés."
     : "Mode automatique : chaque combinaison de menus utilise sa propre progression. Pour garder la même partie, choisis une copie ci-dessus.";
   $("mods-error").textContent = modsError;
   $("mods-error").hidden = !modsError;
+}
+
+function renderLocalPlugins(plugins, locked, pinned) {
+  const box = $("mods-local");
+  if (!box) return;
+  box.replaceChildren();
+  box.hidden = !plugins.length;
+  for (const plugin of plugins) {
+    // All names are display data. Never interpolate a file name into HTML.
+    const row = document.createElement("div");
+    row.className = "mods-row";
+    const icon = document.createElement("span");
+    icon.className = "mods-icon";
+    icon.textContent = plugin.key.split(".").pop().toUpperCase();
+    const copy = document.createElement("div");
+    copy.className = "mods-copy";
+    const title = document.createElement("h3");
+    title.textContent = plugin.key;
+    const hint = document.createElement("p");
+    hint.textContent = t(plugin.conflict ? "mods.localConflict" :
+      !pinned && !plugin.enabled ? "mods.localCopy" : "mods.localWarning");
+    copy.append(title, hint);
+    const label = document.createElement("label");
+    label.className = "switch mods-switch";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.setAttribute("role", "switch");
+    input.setAttribute("aria-label", plugin.key);
+    input.checked = plugin.enabled;
+    input.disabled = locked || plugin.conflict || (!pinned && !plugin.enabled);
+    input.addEventListener("change", async () => {
+      if (modsPending || gameRunning) return;
+      const enabled = input.checked;
+      modsPending = true;
+      modsError = "";
+      renderMods();
+      try {
+        if (enabled && !(await openModal({
+          title:t("mods.localConfirm"), html:"<p>"+escapeHtml(plugin.key)+"</p><p>"+escapeHtml(t("mods.localWarning"))+"</p>",
+          okLabel:t("mods.localEnable"), cancelLabel:t("common.cancel")
+        }))) return;
+        modsStatus = await invoke("set_local_plugin", { key:plugin.key, enabled });
+        await syncPlay();
+      } catch (error) {
+        modsError = launcherError(error);
+        modsStatus = await invoke("mods_status").catch(() => null);
+      } finally {
+        modsPending = false;
+        renderMods();
+      }
+    });
+    label.append(input, document.createElement("span"));
+    row.append(icon, copy, document.createElement("span"), label);
+    box.append(row);
+  }
 }
 
 async function refreshMods() {
@@ -51,10 +119,16 @@ async function refreshMods() {
   renderMods();
   try {
     modsStatus = await invoke("mods_status");
-    playOptions = (modsStatus.available || modsStatus.lmb) ? await invoke("play_choices").catch(() => null) : null;
+    playOptions = null;
+    if (modsStatus.available || modsStatus.lmb) {
+      try { playOptions = await invoke("play_choices"); }
+      catch (error) { modsError = launcherError(error); }
+    }
     renderChoices();
   } catch (error) {
     modsStatus = null;
+    playOptions = null;
+    renderChoices();
     modsError = launcherError(error);
   } finally {
     modsPending = false;
@@ -71,10 +145,16 @@ async function updateMods(id, enabled, input) {
     mod, id === "master" || id === mod ? enabled : modsStatus[mod],
   ]));
   if (modsStatus.lmb) {
-    for (const mod of modIds) requested[mod] = mod === "spotify" && enabled;
+    for (const mod of modIds) {
+      if (mod !== "spotify" && !(mod === "kerosene" && modsStatus.continued)) requested[mod] = false;
+    }
+    if (id === "master") {
+      requested.spotify = enabled;
+      if (modsStatus.continued) requested.kerosene = modsStatus.kerosene_available ? enabled : modsStatus.kerosene;
+    }
   }
   if (id === "garage" && !enabled) requested.pics = requested.kerosene = requested.chainsaw = requested.exchange = false;
-  if (enabled && ["pics", "kerosene", "chainsaw", "exchange"].includes(id)) requested.garage = true;
+  if (enabled && !modsStatus.lmb && ["pics", "kerosene", "chainsaw", "exchange"].includes(id)) requested.garage = true;
   modsPending = true;
   modsError = "";
   renderMods();
@@ -83,7 +163,7 @@ async function updateMods(id, enabled, input) {
     if (playOptions?.selected && modsStatus.garage && !requested.garage) {
       confirmed = await openModal({title:"Désactiver ViceGarage ?",html:"<p>Une sauvegarde sans ViceGarage peut entraîner la perte de véhicules. Utilise une autre copie pour jouer sans garages. Leonida Exchange sera aussi désactivé.</p>",okLabel:t("mods.confirmDisable"),cancelLabel:t("common.cancel"),danger:true});
       if (!confirmed) return;
-    } else if (playOptions?.selected) confirmed = true;
+    } else if (playOptions?.selected || modsStatus.continued) confirmed = true;
     else if (["chainsaw","kerosene","garage"].some(k => requested[k] !== modsStatus[k])) {
       confirmed = await openModal({
         title: t("mods.confirmTitle"),
@@ -94,12 +174,16 @@ async function updateMods(id, enabled, input) {
       });
       if (!confirmed) return;
     }
-    modsStatus = await invoke("set_mods", { ...requested, confirmed });
+    modsStatus = await invoke("set_mods", { ...requested, confirmed, disableLocal: id === "master" && !enabled });
     await syncPlay();
   } catch (error) {
     modsError = launcherError(error);
-    try { modsStatus = await invoke("mods_status"); }
-    catch { modsStatus = null; }
+    try {
+      modsStatus = await invoke("mods_status");
+      playOptions = await invoke("play_choices").catch(() => null);
+      renderChoices();
+    }
+    catch { modsStatus = null; playOptions = null; renderChoices(); }
   } finally {
     modsPending = false;
     renderMods();
@@ -118,7 +202,7 @@ document.querySelectorAll("[data-mod-source]").forEach(button => {
     catch (error) { toast(launcherError(error)); }
   });
 });
-window.addEventListener("mzz-language", renderMods);
+window.addEventListener("mzz-language", () => { renderMods(); renderChoices(); });
 renderMods();
 
 function renderChoices() {
@@ -127,8 +211,10 @@ function renderChoices() {
   $("play-active").textContent = "";
   if (!playOptions) {
     if (modsStatus?.lmb) {
-      box.add(new Option("Data du profil LMB",""));
-      $("play-active").textContent = "VISE · Seul Spotify Radio est géré ici. Les autres mods requièrent une version compatible LMB.";
+      box.add(new Option("Données du profil actif",""));
+      $("play-active").textContent = modsStatus.continued
+        ? t("mods.readError")
+        : "VISE · Seul Spotify Radio est géré ici. Les autres mods doivent être vérifiés pour ce moteur.";
     }
     return;
   }
@@ -146,9 +232,15 @@ function renderChoices() {
     box.add(option);
     box.selectedIndex = box.length-1;
   }
-  if (entries.length) add("Dernière partie · "+title(entries[0]),"latest");
-  add(modsStatus.lmb ? "Partie principale" : "Automatique · selon les mods","auto");
+  if (entries.length) add((modsStatus.continued ? "Épingler la dernière partie · " : "Dernière partie · ")+title(entries[0]),"latest");
+  add(modsStatus.continued ? t("mods.latestAuto") : modsStatus.lmb ? "Partie principale" : "Automatique · selon les mods","auto");
   if (!selected && !external) box.selectedIndex = box.length-1;
+  if (selected === "missing" && !external) {
+    const option = new Option(t("mods.missingSave"), JSON.stringify({mode:"missing"}));
+    option.disabled = true;
+    box.add(option);
+    box.selectedIndex = box.length-1;
+  }
   const seen = new Set();
   for (const entry of entries) {
     if ((entry.folder !== "data-mods" && !entry.folder.startsWith("data-play-")) || seen.has(entry.folder)) continue;
@@ -158,14 +250,15 @@ function renderChoices() {
   }
   for (const {folder,slot} of entries)
     add("Copier · "+title({folder,slot}),"slot",slot.path+"|"+slot.sha256);
-  const folder = selected || (modsStatus.chainsaw ? "data-chainsaw" : modsStatus.kerosene ? "data-kerosene" : modsStatus.garage ? "data-garage" : "data");
+  const folder = selected || (modsStatus.continued && entries[0]?.folder) || (modsStatus.chainsaw ? "data-chainsaw" : modsStatus.kerosene ? "data-kerosene" : modsStatus.garage ? "data-garage" : "data");
   const current = entries.find(e=>e.folder===folder);
   $("play-active").textContent = selected==="missing" ? "Copie introuvable. Choisis une autre partie." :
     external ? "Active · Dossier Data externe · "+external :
     "Active · "+(current ? title(current) : name(folder))+" · "+folder;
 }
 async function syncPlay() {
-  if (!playOptions && modsStatus?.lmb) return;
+  playOptions = null;
+  renderChoices();
   trophiesSlot = "";
   ultimateSlot = "";
   playOptions = await invoke("play_choices");
@@ -177,7 +270,7 @@ $("play-open").onclick = () => invoke("open_saves").catch(e=>toast(launcherError
 $("play-apply").onclick = async () => {
   if (modsPending || !playOptions || gameRunning) return;
   const choice = JSON.parse($("play-source").value);
-  if (choice.mode === "external-current") return;
+  if (choice.mode === "external-current" || choice.mode === "missing") return;
   modsPending = true;
   modsError = "";
   renderMods();

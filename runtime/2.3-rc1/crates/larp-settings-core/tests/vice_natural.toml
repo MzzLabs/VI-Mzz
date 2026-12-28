@@ -1,0 +1,70 @@
+[meta]
+console = "series-s"
+profile = "custom"
+
+[display]
+frame_rate = 60
+resolution = "1920x1080"
+vsync = false
+window_mode = "borderless"
+
+[graphics]
+low_memory = "auto"
+dlss_nr = false
+stream_budget = 0
+sun_shadow_sharpness = "100"
+hair_tile_shadows = true
+aniso_16 = true
+soft_shadows = "high"
+vignette = false
+motion_blur = false
+texture_bias = "auto"
+aim_vignette = false
+card_budget = 0
+depth_of_field = false
+directional_shadow_quality = "high"
+dlss_nr_intensity = 0
+dlss_preset = "k"
+fg_backend = "dlss_streamline"
+fg_multiplier = "2x"
+latency_mode = "reflex_boost"
+local_shadow_quality = "medium"
+mfg_unlocker = "auto"
+path_tracing = "off"
+prewarm_tier = "smart"
+ray_reconstruction = false
+reflection_quality = "ultra"
+rr_mode = "default"
+rt_distant_full = false
+rt_gi_ultra = false
+rt_ultra = "off"
+sharpen_mode = "cas"
+sharpening = 0.0
+texture_detail = "full"
+upscaler = "dlss"
+upscaler_mode = "ultra-quality"
+view_distance = 1.25
+vram_limit = "off"
+
+[raw_block]
+bvh_quality = "high"
+global_illumination_quality = "high"
+hair_gpu_memory_budget = "high"
+hair_simulation_quality = "high"
+mirror_quality = "ultra"
+rt_dynamic_shadows = true
+rt_local_shadows = "low"
+rt_lod_light_shadows = false
+shadow_alpha_shadow_quality = "medium"
+shadow_grass_shadows = "medium"
+ssro_sample_count = "8"
+tex_lod_scale_global = "1"
+texture_quality = "high"
+texture_streaming_quality = "high"
+water_lighting_quality = "high"
+water_reflection_res_x = "1024"
+water_reflection_res_y = "512"
+water_reflection_ssr = true
+water_simulation_quality = "high"
+water_surface_wave_sim_quality = "high"
+water_tessellation_quality = "high"

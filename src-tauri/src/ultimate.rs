@@ -211,7 +211,8 @@ const LITE1_090: &str = "f942c533f4ead9c04112cb18e6a5b0d05ede6d72d875f9865d1f9fe
 const LITE1_081: &str = "7c93b472a37935636e38e6ccefae2d58a3529df576ffbeec600fc829d52b535d";
 
 fn supports_packs(sha: &str) -> bool {
-    [crate::moonshot::VICE23_DLL, crate::moonshot::HOTFIX_DLL, crate::moonshot::COMPAT_DLL, VICE_110, VICE_100, LMB_081, LITE1_092, LITE1_091, LITE1_081, LITE1_090].iter().any(|id| sha.eq_ignore_ascii_case(id))
+    if crate::continued::supported(sha) { return true; }
+    [crate::moonshot::RC2_DLL, crate::moonshot::RC1_DLL, crate::moonshot::VICE23_DLL, crate::moonshot::HOTFIX_DLL, crate::moonshot::COMPAT_DLL, VICE_110, VICE_100, LMB_081, LITE1_092, LITE1_091, LITE1_081, LITE1_090].iter().any(|id| sha.eq_ignore_ascii_case(id))
 }
 
 pub(crate) fn configure_moonshot(
@@ -246,7 +247,15 @@ pub(crate) fn configure_lite1(cmd: &mut std::process::Command, root: &Path, sha:
     Ok(())
 }
 
-fn apply_packs(cmd: &mut std::process::Command, options: [bool; 2]) {
+pub(crate) fn continued_preferences(root: &Path) -> Result<[bool;2],String> {
+    let path = root.join("ultimate-preferences.json");
+    if !path.is_file() {
+        return Err("Préférences Ultimate et Vintage absentes. Vérifie la page Ultimate.".into());
+    }
+    Ok(load_tracking(&path)?.lite1_packs)
+}
+
+pub(crate) fn apply_packs(cmd: &mut std::process::Command, options: [bool; 2]) {
     let ids = ultimate_runtime::PRODUCTS.into_iter().zip(options)
         .filter_map(|(id, enabled)| enabled.then_some(id)).collect::<Vec<_>>();
     if ids.is_empty() {
@@ -434,6 +443,15 @@ mod tests {
             let mut cmd = std::process::Command::new("unused");
             configure_lite1(&mut cmd, &root, "other").unwrap();
             assert_eq!(cmd.get_envs().count(), 0);
+            assert!(supports_packs(crate::continued::SHA));
+            assert!(supports_packs(crate::continued::VICE_SHA));
+            assert_eq!(crate::ultimate_runtime::version(crate::continued::VICE_SHA), Some(crate::continued::VICE_TITLE));
+            let mut vc = std::process::Command::new("unused");
+            vc.env("LARP_OWNED", "ignored");
+            assert_eq!(crate::continued::packs(&mut vc, &root).unwrap(), options);
+            let (key, value) = vc.get_envs().next().unwrap();
+            assert_eq!(key,"LARP_OWNED");
+            assert_eq!(value.and_then(|v| v.to_str()),expected);
             for sha in [LMB_081, VICE_110, VICE_100, LITE1_092, LITE1_091, LITE1_081, LITE1_090, &LITE1_090.to_ascii_uppercase()] {
                 let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
                 configure_lite1(&mut cmd, &root, sha).unwrap();
