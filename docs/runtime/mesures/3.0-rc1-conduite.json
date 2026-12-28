@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "comparison_order": [
+    "Continued 1.1.3 / Reflets RR",
+    "Mzz Vice 3.0 RC1 / Reflets RR Route"
+  ],
+  "comparison": [
+    {
+      "frame_generation_menu_changes": 0,
+      "all": {
+        "windows": 212,
+        "seconds": 1085.319,
+        "engine_intervals": 28871,
+        "engine_fps": 26.6,
+        "median_of_window_medians_ms": 50.9,
+        "median_of_window_p95_ms": 74.4,
+        "median_of_window_p99_ms": 91.9,
+        "max_ms": 1447.3,
+        "windows_above_ms": {
+          "70": 164,
+          "100": 110,
+          "250": 12,
+          "500": 5
+        }
+      },
+      "after_rr_plus_60s": {
+        "windows": 183,
+        "seconds": 938.566,
+        "engine_intervals": 22860,
+        "engine_fps": 24.36,
+        "median_of_window_medians_ms": 52.1,
+        "median_of_window_p95_ms": 75.9,
+        "median_of_window_p99_ms": 92.9,
+        "max_ms": 1345.7,
+        "windows_above_ms": {
+          "70": 145,
+          "100": 95,
+          "250": 7,
+          "500": 1
+        }
+      },
+      "rr_plus_60_to_540s": {
+        "windows": 93,
+        "seconds": 475.575,
+        "engine_intervals": 13657,
+        "engine_fps": 28.72,
+        "median_of_window_medians_ms": 54.3,
+        "median_of_window_p95_ms": 75.9,
+        "median_of_window_p99_ms": 90.7,
+        "max_ms": 262.8,
+        "windows_above_ms": {
+          "70": 66,
+          "100": 43,
+          "250": 1,
+          "500": 0
+        }
+      }
+    },
+    {
+      "frame_generation_menu_changes": 4,
+      "all": {
+        "windows": 1184,
+        "seconds": 6058.439,
+        "engine_intervals": 150764,
+        "engine_fps": 24.88,
+        "median_of_window_medians_ms": 49.5,
+        "median_of_window_p95_ms": 59.2,
+        "median_of_window_p99_ms": 63.8,
+        "max_ms": 1103.8,
+        "windows_above_ms": {
+          "70": 559,
+          "100": 144,
+          "250": 7,
+          "500": 4
+        }
+      },
+      "after_rr_plus_60s": {
+        "windows": 1164,
+        "seconds": 5955.944,
+        "engine_intervals": 147257,
+        "engine_fps": 24.72,
+        "median_of_window_medians_ms": 49.6,
+        "median_of_window_p95_ms": 59.2,
+        "median_of_window_p99_ms": 63.8,
+        "max_ms": 1069.0,
+        "windows_above_ms": {
+          "70": 543,
+          "100": 136,
+          "250": 2,
+          "500": 1
+        }
+      },
+      "rr_plus_60_to_540s": {
+        "windows": 93,
+        "seconds": 478.372,
+        "engine_intervals": 9665,
+        "engine_fps": 20.2,
+        "median_of_window_medians_ms": 55.3,
+        "median_of_window_p95_ms": 65.8,
+        "median_of_window_p99_ms": 70.9,
+        "max_ms": 148.4,
+        "windows_above_ms": {
+          "70": 60,
+          "100": 13,
+          "250": 0,
+          "500": 0
+        }
+      }
+    }
+  ],
+  "rc1_full": {
+    "windows": {
+      "frames": 1184,
+      "dispatch": 1182,
+      "service": 1182,
+      "memory": 1184
+    },
+    "issues": {},
+    "intervals": {
+      "frames": 150764,
+      "gt70": 3713,
+      "gt100": 178,
+      "gt250": 7,
+      "gt500": 4
+    },
+    "reads": {
+      "reads": 3343721,
+      "ge70": 375552,
+      "ge250": 95717,
+      "ge500": 13770,
+      "staging_blocks": 0
+    },
+    "failures": 0,
+    "worst_dispatch_us": 1226075,
+    "free_ram_min_mib": 380,
+    "system_samples": 5841,
+    "system_min_available_mib": 329.0,
+    "peak_pages_in_sec": 154987.72,
+    "gpu_engine_peak_pct": {
+      "3d": 100.0,
+      "compute": null,
+      "copy": 16.44
+    },
+    "worst_window_p999_us": 1103771,
+    "note": "Window end times in UTC. Null means unavailable. Engine intervals differ from displayed frames. Dispatch excludes storage service."
+  },
+  "rc1_residency_and_scheduler": {
+    "max": {
+      "kept_ceiling_mb": 457,
+      "used_vram_mib": 7991,
+      "budget_vram_mib": 11345,
+      "budget_refused_total": 0,
+      "space_refused_total": 0
+    },
+    "sum": {
+      "to_one": 5749,
+      "to_two": 1913,
+      "back_to_zero": 3836,
+      "reused": 1578427,
+      "retained": 2330846,
+      "evicted": 748305
+    },
+    "system_available_mib_median": 1400.0
+  }
+}

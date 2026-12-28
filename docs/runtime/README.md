@@ -4,7 +4,7 @@
 
 Chaque lien de version ouvre les sources de cette génération. Le fichier `VERSION.json` donne la révision complète d’origine, les dépendances à fournir et les éventuelles adaptations de publication. Les révisions identifient les dépôts d’origine. Elles ne sont pas des commits de la branche principale de VI-Mzz.
 
-Pour l’essai en cours, lire le [guide Mzz Vice 3.0 RC1](3.0-rc1.md). Pour une ancienne installation, relever le moteur dans **Accueil → Configuration**, puis suivre sa ligne. Les dossiers représentent des états du code, y compris les expériences et les versions candidates. Ils ne constituent pas une liste de binaires approuvés.
+Pour la dernière version, consulter le [guide Mzz Vice 3.0 RC1](3.0-rc1.md) et le [retour de conduite avec les réglages et mesures](3.0-rc1-conduite.md). Pour une ancienne installation, relever le moteur dans **Accueil → Configuration**, puis suivre sa ligne. Les dossiers représentent des états du code, y compris les expériences et les versions candidates. Ils ne constituent pas une liste de binaires approuvés.
 
 | Version | Base | Révision source | Changement ou objectif |
 |---|---|---|---|
